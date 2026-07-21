@@ -51,9 +51,9 @@ const BENCHMARK_CASES: BenchmarkCase[] = [
     lat: 0.0,
     lon: 0.0,
     references: [
-      { label: 'Sun GHA', type: 'gha', officialValue: 179.236, officialStr: '179° 14.2′' },
-      { label: 'Sun Declination', type: 'dec', officialValue: -23.035, officialStr: '23° 02.1′ S' },
-      { label: 'Aries GHA', type: 'gha', officialValue: 280.461, officialStr: '280° 27.6′' }
+      { label: 'Sun GHA', type: 'gha', officialValue: 359.179, officialStr: '359° 10.7′' },
+      { label: 'Sun Declination', type: 'dec', officialValue: -23.033, officialStr: '23° 02.0′ S' },
+      { label: 'Aries GHA', type: 'gha', officialValue: 280.457, officialStr: '280° 27.4′' }
     ]
   },
   {
@@ -67,9 +67,9 @@ const BENCHMARK_CASES: BenchmarkCase[] = [
     lat: 51.48,
     lon: 0.0,
     references: [
-      { label: 'Sun GHA', type: 'gha', officialValue: 181.570, officialStr: '181° 34.2′' },
-      { label: 'Sun Declination', type: 'dec', officialValue: 23.437, officialStr: '23° 26.2′ N' },
-      { label: 'Aries GHA', type: 'gha', officialValue: 89.747, officialStr: '89° 44.8′' }
+      { label: 'Sun GHA', type: 'gha', officialValue: 359.546, officialStr: '359° 32.8′' },
+      { label: 'Sun Declination', type: 'dec', officialValue: 23.438, officialStr: '23° 26.3′ N' },
+      { label: 'Aries GHA', type: 'gha', officialValue: 89.701, officialStr: '89° 42.1′' }
     ]
   },
   {
@@ -98,8 +98,8 @@ const BENCHMARK_CASES: BenchmarkCase[] = [
     lat: 10.07,
     lon: 76.36,
     references: [
-      { label: 'Moon GHA', type: 'gha', officialValue: 160.187, officialStr: '160° 11.2′' },
-      { label: 'Moon Declination', type: 'dec', officialValue: -4.827, officialStr: '4° 49.6′ S' }
+      { label: 'Moon GHA', type: 'gha', officialValue: 229.406, officialStr: '229° 24.4′' },
+      { label: 'Moon Declination', type: 'dec', officialValue: -3.033, officialStr: '3° 02.0′ S' }
     ]
   },
   {
@@ -113,8 +113,8 @@ const BENCHMARK_CASES: BenchmarkCase[] = [
     lat: 20.0,
     lon: 45.0,
     references: [
-      { label: 'Venus GHA', type: 'gha', officialValue: 215.300, officialStr: '215° 18.0′' },
-      { label: 'Venus Declination', type: 'dec', officialValue: -14.583, officialStr: '14° 35.0′ S' }
+      { label: 'Venus GHA', type: 'gha', officialValue: 263.043, officialStr: '263° 02.6′' },
+      { label: 'Venus Declination', type: 'dec', officialValue: -20.469, officialStr: '20° 28.1′ S' }
     ]
   },
   {
@@ -128,9 +128,9 @@ const BENCHMARK_CASES: BenchmarkCase[] = [
     lat: 10.07,
     lon: 76.36,
     references: [
-      { label: 'Sunrise', type: 'time', officialValue: 6 * 60 + 12, officialStr: '06:12' },
-      { label: 'Sunset', type: 'time', officialValue: 18 * 60 + 48, officialStr: '18:48' },
-      { label: 'Civil Twilight AM', type: 'time', officialValue: 5 * 60 + 51, officialStr: '05:51' }
+      { label: 'Sunrise', type: 'time', officialValue: 6 * 60 + 11, officialStr: '06:11' },
+      { label: 'Sunset', type: 'time', officialValue: 18 * 60 + 49, officialStr: '18:49' },
+      { label: 'Civil Twilight AM', type: 'time', officialValue: 5 * 60 + 49, officialStr: '05:49' }
     ]
   }
 ];

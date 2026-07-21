@@ -76,13 +76,6 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
         </div>
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setShowPresets(!showPresets)}
-            className="text-xs font-mono px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] hover:border-[var(--brass)] text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer transition-all flex items-center gap-1"
-          >
-            <Compass className="w-3.5 h-3.5" />
-            Presets
-          </button>
-          <button
             onClick={getGeoLocation}
             className="text-xs font-mono px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] hover:border-[var(--brass)] text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer transition-all"
           >
@@ -90,32 +83,6 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
           </button>
         </div>
       </div>
-
-      {showPresets && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4 p-2.5 bg-[var(--paper-dim)] rounded-lg border border-[var(--line)] animate-fadeIn">
-          {PRESET_LOCATIONS.map((loc) => (
-            <button
-              key={loc.name}
-              onClick={() => {
-                onChange({
-                  ...observer,
-                  lat: loc.lat,
-                  lon: loc.lon,
-                  timezone: loc.timezone
-                });
-                setShowPresets(false);
-              }}
-              className="text-left p-1.5 rounded hover:bg-[var(--card)] border border-transparent hover:border-[var(--line)] transition-all cursor-pointer"
-            >
-              <div className="text-xs font-medium text-[var(--ink)] truncate">{loc.name}</div>
-              <div className="text-[10px] font-mono text-[var(--ink-soft)] truncate">
-                {loc.lat >= 0 ? `${loc.lat.toFixed(1)}°N` : `${Math.abs(loc.lat).toFixed(1)}°S`},{' '}
-                {loc.lon >= 0 ? `${loc.lon.toFixed(1)}°E` : `${Math.abs(loc.lon).toFixed(1)}°W`}
-              </div>
-            </button>
-          ))}
-        </div>
-      )}
 
       {/* Input Coordinates Row */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -229,7 +196,7 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
               onChange={(e) => onChange({ ...observer, timezone: parseFloat(e.target.value) })}
               className="w-full text-xs font-mono p-1.5 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
             >
-              {Array.from({ length: 27 }, (_, i) => i - 12).map((offset) => (
+              {Array.from({ length: 55 }, (_, i) => (i - 24) / 2).map((offset) => (
                 <option key={offset} value={offset}>
                   {offset >= 0 ? `UTC+${offset}` : `UTC${offset}`}
                 </option>

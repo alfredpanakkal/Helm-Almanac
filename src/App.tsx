@@ -5,14 +5,32 @@ import { AlmanacTab } from './components/AlmanacTab';
 import { StarChartTab } from './components/StarChartTab';
 import { CompassTab } from './components/CompassTab';
 import { AccuracyTab } from './components/AccuracyTab';
+import { AboutTab } from './components/AboutTab';
 import { formatNautical } from './utils/astronomy';
-import { Sun, Moon, Compass, MapPin, Calendar, Clock, Anchor, Ship, Info, Navigation, Award } from 'lucide-react';
+import { Sun, Moon, Compass, MapPin, Calendar, Clock, Anchor, Ship, Info, Navigation, Award, LogIn, LogOut } from 'lucide-react';
+
+import { auth, db, handleFirestoreError, OperationType } from './firebase';
+import { signInWithPopup, GoogleAuthProvider, onAuthStateChanged, User, signOut } from 'firebase/auth';
+import { doc, getDoc, setDoc, serverTimestamp, increment } from 'firebase/firestore';
 
 export default function App() {
   const [theme, setTheme] = useState<'day' | 'night'>('day');
-  const [activeTab, setActiveTab] = useState<'almanac' | 'stars' | 'compass' | 'accuracy'>('almanac');
+  const [activeTab, setActiveTab] = useState<'almanac' | 'stars' | 'compass' | 'accuracy' | 'about'>('almanac');
   const [selectedStar, setSelectedStar] = useState<string>('Vega');
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [adminPasswordInput, setAdminPasswordInput] = useState('');
+
+  // Initialize observer state to Cochin Port, India (10° 04.2' N, 76° 21.6' E) as in the mock
+  const [observer, setObserver] = useState<ObserverPosition>({
+    lat: 10.07, // 10° 04.2' N
+    lon: 76.36, // 76° 21.6' E
+    date: '2026-07-19',
+    time: '13:04:19',
+    timezone: 5.5, // UTC+5:30
+  });
 
   // Fetch the logged-in user's email from the API endpoint
   useEffect(() => {
@@ -28,36 +46,99 @@ export default function App() {
       });
   }, []);
 
-  // Initialize observer state to Cochin Port, India (10° 04.2' N, 76° 21.6' E) as in the mock
-  const [observer, setObserver] = useState<ObserverPosition>({
-    lat: 10.07, // 10° 04.2' N
-    lon: 76.36, // 76° 21.6' E
-    date: '2026-07-19',
-    time: '13:04:19',
-    timezone: 5.5, // UTC+5:30
-  });
+  // Record site visit
+  useEffect(() => {
+    const recordVisit = async () => {
+      try {
+        await setDoc(doc(db, 'logs', 'site_stats'), {
+          totalVisits: increment(1),
+          lastVisitAt: serverTimestamp()
+        }, { merge: true });
+      } catch (err) {
+        console.error('Failed to log site visit:', err);
+      }
+    };
+    recordVisit();
+  }, []);
+
+  // Firebase Auth Listener
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      setUser(currentUser);
+      setAuthReady(true);
+      if (currentUser) {
+        setUserEmail(currentUser.email);
+        // Load default settings
+        try {
+          const settingsDoc = await getDoc(doc(db, 'users', currentUser.uid, 'settings', 'default'));
+          if (settingsDoc.exists()) {
+            const data = settingsDoc.data();
+            setObserver(prev => ({
+              ...prev,
+              lat: typeof data.defaultLat === 'number' ? data.defaultLat : prev.lat,
+              lon: typeof data.defaultLon === 'number' ? data.defaultLon : prev.lon,
+              timezone: typeof data.defaultTimezone === 'number' ? data.defaultTimezone : prev.timezone,
+            }));
+          }
+        } catch (error) {
+          handleFirestoreError(error, OperationType.GET, `users/${currentUser.uid}/settings/default`);
+        }
+      }
+    });
+    return () => unsubscribe();
+  }, []);
+
+  const handleLogin = async () => {
+    const provider = new GoogleAuthProvider();
+    try {
+      await signInWithPopup(auth, provider);
+    } catch (error) {
+      console.error("Login failed:", error);
+    }
+  };
+
+  const handleLogout = async () => {
+    await signOut(auth);
+  };
+
+  const handleSaveSettings = async () => {
+    if (!user) return;
+    try {
+      await setDoc(doc(db, 'users', user.uid, 'settings', 'default'), {
+        userId: user.uid,
+        defaultLat: observer.lat,
+        defaultLon: observer.lon,
+        defaultTimezone: observer.timezone,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+      alert("Settings saved securely to Firebase!");
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, `users/${user.uid}/settings/default`);
+    }
+  };
 
   // Apply theme to document element
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
 
+  if (!authReady) {
+    return <div className="min-h-screen bg-[var(--paper)] flex items-center justify-center text-[var(--ink)]">Loading...</div>;
+  }
+
   return (
-    <div className="min-h-screen flex flex-col transition-all bg-[var(--paper)]">
+    <main className="min-h-screen flex flex-col transition-all bg-[var(--paper)]">
       {/* Full-screen Celestial App Wrapper */}
       <div className="w-full flex-1 bg-[var(--paper)] overflow-hidden flex flex-col min-h-screen transition-colors duration-300">
         
         {/* UPPER SHIP HEADER */}
-        <div className="bg-[var(--paper-dim)] border-b border-[var(--line)] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <header className="bg-[var(--paper-dim)] border-b border-[var(--line)] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Ship className="w-6 h-6 text-[var(--brass)]" />
             <div>
               <h1 className="font-serif font-semibold text-lg sm:text-xl text-[var(--ink)] tracking-tight">
-                Nautical Almanac Calculator
+                Helm <span className="font-sans font-normal text-xs sm:text-sm text-[var(--brass)] uppercase tracking-wider bg-[var(--paper-dim)] px-2 py-0.5 rounded border border-[var(--line)]">Nautical Calculator</span>
               </h1>
-              <p className="text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-widest">
-                Celestial Navigation Bridge Assistant
-              </p>
             </div>
           </div>
 
@@ -89,14 +170,50 @@ export default function App() {
                 </>
               )}
             </button>
+            
+            {user ? (
+              <div className="flex items-center gap-2">
+                {user.photoURL && (
+                  <img src={user.photoURL} alt="Profile" className="w-8 h-8 rounded-full border border-[var(--line)]" referrerPolicy="no-referrer" />
+                )}
+                <button
+                  onClick={handleLogout}
+                  className="p-2 rounded border border-[var(--line)] bg-[var(--card)] hover:border-[var(--brass)] cursor-pointer transition-all flex items-center justify-center gap-1"
+                  title="Logout"
+                >
+                  <LogOut className="w-4 h-4 text-[var(--ink-soft)]" />
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={handleLogin}
+                className="px-3 py-1.5 rounded border border-[var(--line)] bg-[var(--card)] hover:border-[var(--brass)] cursor-pointer transition-all flex items-center justify-center gap-1.5 text-xs font-medium text-[var(--ink-soft)] hover:text-[var(--ink)]"
+                title="Login to Save Settings"
+              >
+                <LogIn className="w-4 h-4" />
+                <span>Log In</span>
+              </button>
+            )}
           </div>
-        </div>
+        </header>
 
         {/* MAIN BODY LAYOUT */}
-        <div className="flex-1 p-3 sm:p-5 flex flex-col space-y-4">
+        <article className="flex-1 p-3 sm:p-5 flex flex-col space-y-4">
           
           {/* ASSUMED Observer Controls */}
-          <HeaderControls observer={observer} onChange={setObserver} />
+          <div>
+            <HeaderControls observer={observer} onChange={setObserver} />
+            {user && (
+              <div className="flex justify-end mt-1 mb-3">
+                <button
+                  onClick={handleSaveSettings}
+                  className="text-[10px] font-mono px-3 py-1 bg-[var(--card)] border border-[var(--line)] rounded text-[var(--ink-soft)] hover:text-[var(--ink)] hover:border-[var(--brass)] transition-colors"
+                >
+                  Save Position to Cloud
+                </button>
+              </div>
+            )}
+          </div>
 
           {/* TAB NAVIGATION ROW */}
           <div className="flex border-b border-[var(--line)] pb-1.5 gap-1.5 sm:gap-2 overflow-x-auto">
@@ -104,7 +221,8 @@ export default function App() {
               { id: 'almanac', label: 'Celestial Almanac', icon: Calendar },
               { id: 'stars', label: 'Interactive Star Chart', icon: Compass },
               { id: 'compass', label: 'Compass Error Calc', icon: Navigation },
-              { id: 'accuracy', label: 'Accuracy Benchmark', icon: Award }
+              { id: 'accuracy', label: 'Accuracy Benchmark', icon: Award },
+              { id: 'about', label: 'About', icon: Info }
             ].filter(tab => tab.id !== 'accuracy' || userEmail === 'yoursalfred@gmail.com').map((tab) => {
               const Icon = tab.icon;
               return (
@@ -136,30 +254,96 @@ export default function App() {
               />
             )}
             {activeTab === 'stars' && (
-              <StarChartTab
-                observer={observer}
-                selectedStarName={selectedStar}
-                onSelectStar={setSelectedStar}
-              />
+              <div className="relative h-full flex flex-col">
+                {!user && (
+                  <div className="absolute inset-0 z-10 bg-[var(--paper)]/60 backdrop-blur-[2px] flex flex-col items-center justify-center p-6 text-center rounded-xl">
+                    <div className="bg-[var(--card)] p-6 rounded-lg shadow-lg border border-[var(--line)] max-w-sm">
+                      <Compass className="w-8 h-8 text-[var(--brass)] mx-auto mb-3" />
+                      <h3 className="font-serif text-lg text-[var(--ink)] font-semibold mb-2">Login to Access</h3>
+                      <p className="text-sm text-[var(--ink-soft)] mb-4">Please log in to your account to use the interactive star chart.</p>
+                      <button onClick={handleLogin} className="px-4 py-2 bg-[var(--brass)] text-[var(--bg-dark)] font-medium rounded hover:opacity-90 transition-opacity flex items-center justify-center gap-2 mx-auto">
+                        <LogIn className="w-4 h-4" /> Sign in with Google
+                      </button>
+                    </div>
+                  </div>
+                )}
+                <div className={`flex-1 transition-opacity ${!user ? 'opacity-30 pointer-events-none' : ''}`}>
+                  <StarChartTab
+                    observer={observer}
+                    selectedStarName={selectedStar}
+                    onSelectStar={setSelectedStar}
+                  />
+                </div>
+              </div>
             )}
             {activeTab === 'compass' && (
-              <CompassTab
-                observer={observer}
-                selectedStarName={selectedStar}
-              />
+              <div className="relative h-full flex flex-col">
+                {!user && (
+                  <div className="absolute inset-0 z-10 bg-[var(--paper)]/60 backdrop-blur-[2px] flex flex-col items-center justify-center p-6 text-center rounded-xl">
+                    <div className="bg-[var(--card)] p-6 rounded-lg shadow-lg border border-[var(--line)] max-w-sm">
+                      <Navigation className="w-8 h-8 text-[var(--brass)] mx-auto mb-3" />
+                      <h3 className="font-serif text-lg text-[var(--ink)] font-semibold mb-2">Login to Access</h3>
+                      <p className="text-sm text-[var(--ink-soft)] mb-4">Please log in to your account to use the compass error calculation tools.</p>
+                      <button onClick={handleLogin} className="px-4 py-2 bg-[var(--brass)] text-[var(--bg-dark)] font-medium rounded hover:opacity-90 transition-opacity flex items-center justify-center gap-2 mx-auto">
+                        <LogIn className="w-4 h-4" /> Sign in with Google
+                      </button>
+                    </div>
+                  </div>
+                )}
+                <div className={`flex-1 transition-opacity ${!user ? 'opacity-30 pointer-events-none' : ''}`}>
+                  <CompassTab
+                    observer={observer}
+                    selectedStarName={selectedStar}
+                  />
+                </div>
+              </div>
             )}
-            {activeTab === 'accuracy' && userEmail === 'yoursalfred@gmail.com' && (
-              <AccuracyTab
-                observer={observer}
-                onChangeObserver={setObserver}
-              />
+            {activeTab === 'accuracy' && (
+              <div className="h-full flex flex-col">
+                {(userEmail === 'yoursalfred@gmail.com' || isAdmin) ? (
+                  <AccuracyTab
+                    observer={observer}
+                    onChangeObserver={setObserver}
+                  />
+                ) : (
+                  <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
+                    <div className="bg-[var(--card)] p-6 rounded-lg shadow-lg border border-[var(--line)] max-w-sm w-full">
+                      <Award className="w-8 h-8 text-[var(--brass)] mx-auto mb-3" />
+                      <h3 className="font-serif text-lg text-[var(--ink)] font-semibold mb-2">Admin Access Required</h3>
+                      <p className="text-sm text-[var(--ink-soft)] mb-4">Please enter the admin password to access the accuracy benchmark.</p>
+                      <form onSubmit={(e) => {
+                        e.preventDefault();
+                        if (adminPasswordInput === 'Helm15#') {
+                          setIsAdmin(true);
+                        } else {
+                          alert('Incorrect password');
+                        }
+                      }} className="flex flex-col gap-3">
+                        <input
+                          type="password"
+                          placeholder="Admin Password"
+                          value={adminPasswordInput}
+                          onChange={(e) => setAdminPasswordInput(e.target.value)}
+                          className="px-3 py-2 bg-[var(--paper-dim)] border border-[var(--line)] rounded focus:outline-none focus:border-[var(--brass)] text-[var(--ink)] w-full"
+                        />
+                        <button type="submit" className="w-full px-4 py-2 bg-[var(--brass)] text-[var(--bg-dark)] font-medium rounded hover:opacity-90 transition-opacity">
+                          Unlock
+                        </button>
+                      </form>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+            {activeTab === 'about' && (
+              <AboutTab />
             )}
           </div>
 
-        </div>
+        </article>
 
         {/* SHIP BOARDING TELEMETRY FOOTER */}
-        <div className="bg-[var(--paper-dim)] border-t border-[var(--line)] px-4 py-2 flex flex-col sm:flex-row items-center justify-between text-[10px] font-mono text-[var(--ink-soft)] gap-1.5">
+        <footer className="bg-[var(--paper-dim)] border-t border-[var(--line)] px-4 py-2 flex flex-col sm:flex-row items-center justify-between text-[10px] font-mono text-[var(--ink-soft)] gap-1.5">
           <div className="flex items-center gap-1">
             <Info className="w-3.5 h-3.5 text-[var(--brass)]" />
             <span>Astronomical Epoch: J2000.0 Propagator Active</span>
@@ -167,9 +351,9 @@ export default function App() {
           <div>
             <span>UTC Clock: {new Date().toISOString().substring(11,19)} UTC</span>
           </div>
-        </div>
+        </footer>
 
       </div>
-    </div>
+    </main>
   );
 }

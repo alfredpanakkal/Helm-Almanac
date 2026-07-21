@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { ObserverPosition, NAV_STARS } from '../types';
 import {
   getJulianDate,
+  getGHAAries,
   getSunCoordinates,
   getMoonCoordinates,
   getPlanetCoordinates,
@@ -44,7 +45,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
       default:
         const star = NAV_STARS.find(s => s.name.toLowerCase() === bodyName.toLowerCase());
         if (star) {
-          const ariesGHA = getSunCoordinates(jdUTC).gha; // approximate
+          const ariesGHA = getGHAAries(jdUTC);
           const starGHA = norm360(ariesGHA + star.sha);
           return { dec: star.dec, gha: starGHA };
         }

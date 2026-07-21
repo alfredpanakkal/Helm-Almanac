@@ -1,0 +1,40 @@
+{
+  "entities": {
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "User specific settings such as their default observer position.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "User ID matching the authentication UID",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "defaultLat": {
+          "type": "number",
+          "description": "Default latitude"
+        },
+        "defaultLon": {
+          "type": "number",
+          "description": "Default longitude"
+        },
+        "defaultTimezone": {
+          "type": "number",
+          "description": "Default timezone"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO timestamp of the last update"
+        }
+      },
+      "required": ["userId", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/settings/default": {
+      "schema": "UserSettings",
+      "description": "Default settings for the user"
+    }
+  }
+}
