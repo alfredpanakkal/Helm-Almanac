@@ -1,0 +1,335 @@
+import React, { useState } from 'react';
+import { ObserverPosition, NAV_STARS, Star, CelestialBody } from '../types';
+import {
+  getJulianDate,
+  getGHAAries,
+  getSunCoordinates,
+  getMoonCoordinates,
+  getPlanetCoordinates,
+  getAltAz,
+  norm360,
+  formatNautical,
+  toRad
+} from '../utils/astronomy';
+import { Search, Eye, EyeOff, Sparkles, Star as StarIcon } from 'lucide-react';
+
+interface StarChartTabProps {
+  observer: ObserverPosition;
+  selectedStarName: string;
+  onSelectStar: (name: string) => void;
+}
+
+export const StarChartTab: React.FC<StarChartTabProps> = ({
+  observer,
+  selectedStarName,
+  onSelectStar
+}) => {
+  const [search, setSearch] = useState("");
+  const [filterVisible, setFilterVisible] = useState(true);
+
+  // Compute astronomical positions
+  const jdLocal = getJulianDate(observer.date, observer.time);
+  const tzOffsetDays = observer.timezone / 24;
+  const jdUTC = jdLocal - tzOffsetDays;
+
+  const ghaAries = getGHAAries(jdUTC);
+  const sunCoords = getSunCoordinates(jdUTC);
+  const moonCoords = getMoonCoordinates(jdUTC);
+  const venusCoords = getPlanetCoordinates('venus', jdUTC);
+  const marsCoords = getPlanetCoordinates('mars', jdUTC);
+  const jupiterCoords = getPlanetCoordinates('jupiter', jdUTC);
+  const saturnCoords = getPlanetCoordinates('saturn', jdUTC);
+
+  // Compile active data points
+  const activeBodies: CelestialBody[] = [
+    { name: "Sun", gha: sunCoords.gha, dec: sunCoords.dec, mag: -26.7, type: "sun" },
+    { name: "Moon", gha: moonCoords.gha, dec: moonCoords.dec, mag: -12.7, type: "moon" },
+    { name: "Venus", gha: venusCoords.gha, dec: venusCoords.dec, mag: venusCoords.mag, type: "planet" },
+    { name: "Mars", gha: marsCoords.gha, dec: marsCoords.dec, mag: marsCoords.mag, type: "planet" },
+    { name: "Jupiter", gha: jupiterCoords.gha, dec: jupiterCoords.dec, mag: jupiterCoords.mag, type: "planet" },
+    { name: "Saturn", gha: saturnCoords.gha, dec: saturnCoords.dec, mag: saturnCoords.mag, type: "planet" },
+  ];
+
+  // Process stars
+  const processedStars = NAV_STARS.map((star) => {
+    const starGHA = norm360(ghaAries + star.sha);
+    const { alt, az, lha } = getAltAz(starGHA, star.dec, observer.lat, observer.lon);
+    return {
+      ...star,
+      alt,
+      az,
+      lha,
+      type: "star" as const
+    };
+  });
+
+  // Calculate coordinates for processed bodies
+  const processedBodies = activeBodies.map((b) => {
+    const { alt, az, lha } = getAltAz(b.gha, b.dec, observer.lat, observer.lon);
+    return { ...b, alt, az, lha };
+  });
+
+  // Projection setup: center (150, 150), horizon radius 130
+  const cx = 150;
+  const cy = 150;
+  const horizonR = 130;
+
+  const getProjectionCoords = (alt: number, az: number) => {
+    const r = horizonR * (1 - alt / 90);
+    const theta = toRad(az - 90); // 0° Azimuth is North, pointing straight UP
+    return {
+      x: cx + r * Math.cos(theta),
+      y: cy + r * Math.sin(theta)
+    };
+  };
+
+  // Build list of star items for searching/filtering
+  const allListItems = processedStars.filter((s) =>
+    s.name.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const displayListItems = filterVisible
+    ? allListItems.filter((s) => s.alt > 0)
+    : allListItems;
+
+  // Sorted list: visible ones at the top, then alphabetically
+  const sortedListItems = [...displayListItems].sort((a, b) => {
+    if (a.alt > 0 && b.alt <= 0) return -1;
+    if (a.alt <= 0 && b.alt > 0) return 1;
+    return a.name.localeCompare(b.name);
+  });
+
+  const selectedBody =
+    processedStars.find((s) => s.name === selectedStarName) ||
+    processedBodies.find((b) => b.name === selectedStarName);
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-12 gap-4 animate-fadeIn">
+      {/* LEFT COLUMN: THE INTERACTIVE CELESTIAL CANVAS (7 cols) */}
+      <div className="md:col-span-7 flex flex-col items-center">
+        <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-4 w-full flex flex-col items-center shadow-sm">
+          <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--brass)] mb-3 text-center">
+            Sky View (Stereographic Polar Projection)
+          </div>
+
+          <div className="w-full max-w-[320px] aspect-square relative">
+            <svg viewBox="0 0 300 300" className="w-full h-full select-none">
+              {/* Grid Lines */}
+              {/* Outer Horizon Circle */}
+              <circle
+                cx={cx}
+                cy={cy}
+                r={horizonR}
+                className="fill-none stroke-[var(--brass)] stroke-[1.5px]"
+              />
+              {/* 30° and 60° Altitude concentric circles */}
+              <circle
+                cx={cx}
+                cy={cy}
+                r={horizonR * (2 / 3)}
+                className="fill-none stroke-[var(--line)] stroke-[1px] stroke-dasharray-[2,2]"
+              />
+              <circle
+                cx={cx}
+                cy={cy}
+                r={horizonR * (1 / 3)}
+                className="fill-none stroke-[var(--line)] stroke-[1px] stroke-dasharray-[2,2]"
+              />
+
+              {/* Azimuth Spokes (Compass directions) */}
+              <line x1={cx} y1={cy - horizonR} x2={cx} y2={cy + horizonR} className="stroke-[var(--line)] stroke-[0.5px]" />
+              <line x1={cx - horizonR} y1={cy} x2={cx + horizonR} y2={cy} className="stroke-[var(--line)] stroke-[0.5px]" />
+              <line
+                x1={cx - horizonR * Math.cos(toRad(45))}
+                y1={cy - horizonR * Math.sin(toRad(45))}
+                x2={cx + horizonR * Math.cos(toRad(45))}
+                y2={cy + horizonR * Math.sin(toRad(45))}
+                className="stroke-[var(--line)] stroke-[0.5px] stroke-dasharray-[1,3]"
+              />
+              <line
+                x1={cx - horizonR * Math.cos(toRad(45))}
+                y1={cy + horizonR * Math.sin(toRad(45))}
+                x2={cx + horizonR * Math.cos(toRad(45))}
+                y2={cy - horizonR * Math.sin(toRad(45))}
+                className="stroke-[var(--line)] stroke-[0.5px] stroke-dasharray-[1,3]"
+              />
+
+              {/* Directional Labels */}
+              <text x={cx} y={cy - horizonR - 4} className="fill-[var(--ink)] font-mono text-[10px] font-bold text-middle" textAnchor="middle">N</text>
+              <text x={cx + horizonR + 8} y={cy + 3} className="fill-[var(--ink)] font-mono text-[10px] font-bold text-middle" textAnchor="middle">E</text>
+              <text x={cx} y={cy + horizonR + 10} className="fill-[var(--ink)] font-mono text-[10px] font-bold text-middle" textAnchor="middle">S</text>
+              <text x={cx - horizonR - 8} y={cy + 3} className="fill-[var(--ink)] font-mono text-[10px] font-bold text-middle" textAnchor="middle">W</text>
+              <text x={cx + 3} y={cy - 3} className="fill-[var(--ink-soft)] font-mono text-[8px]">Z</text>
+
+              {/* 1. Plot Celestial Bodies (Sun, Moon, Planets) */}
+              {processedBodies.map((b) => {
+                if (b.alt === undefined || b.alt < -5) return null; // hide significantly below horizon
+                const { x, y } = getProjectionCoords(b.alt, b.az || 0);
+                const isSelected = selectedStarName === b.name;
+
+                let color = "fill-amber-500";
+                let size = isSelected ? 8 : 6;
+                if (b.type === "moon") color = "fill-slate-400";
+                if (b.type === "planet") color = "fill-teal-600";
+
+                return (
+                  <g key={b.name} className="cursor-pointer" onClick={() => onSelectStar(b.name)}>
+                    <circle
+                      cx={x}
+                      cy={y}
+                      r={size}
+                      className={`${color} hover:opacity-80 transition-all ${
+                        isSelected ? "stroke-[var(--brass)] stroke-2" : ""
+                      }`}
+                    />
+                    <text
+                      x={x + 7}
+                      y={y + 3}
+                      className={`font-mono text-[8px] ${
+                        isSelected ? "fill-[var(--brass)] font-semibold" : "fill-[var(--ink-soft)]"
+                      }`}
+                    >
+                      {b.name}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* 2. Plot Navigational Stars */}
+              {processedStars.map((star) => {
+                if (star.alt <= 0) return null; // hide stars below horizon
+                const { x, y } = getProjectionCoords(star.alt, star.az);
+                const isSelected = selectedStarName === star.name;
+
+                // Magnitude based scaling
+                const r = isSelected ? 5.5 : Math.max(1.5, 3.5 - star.mag * 0.7);
+
+                return (
+                  <g key={star.name} className="cursor-pointer" onClick={() => onSelectStar(star.name)}>
+                    <circle
+                      cx={x}
+                      cy={y}
+                      r={r}
+                      className={`transition-all hover:fill-[var(--brass)] ${
+                        isSelected ? "fill-[var(--brass)] stroke-[var(--ink)] stroke-1" : "fill-[var(--ink)] opacity-75"
+                      }`}
+                    />
+                    {(isSelected || star.mag < 1.0) && (
+                      <text
+                        x={x + 5}
+                        y={y - 3}
+                        className={`font-mono text-[7px] ${
+                          isSelected ? "fill-[var(--brass)] font-semibold text-[8px]" : "fill-[var(--ink-soft)]"
+                        }`}
+                      >
+                        {star.name}
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+
+          {/* Quick Selection Readout Card */}
+          {selectedBody && (
+            <div className="w-full mt-4 bg-[var(--paper-dim)] border border-[var(--line)] rounded-xl p-3 flex justify-between items-center">
+              <div>
+                <div className="font-serif font-semibold text-[var(--ink)] flex items-center gap-1">
+                  <StarIcon className="w-4 h-4 text-[var(--brass)] fill-[var(--brass)]" />
+                  {selectedBody.name}
+                </div>
+                <div className="text-[10px] font-mono text-[var(--ink-soft)]">
+                  {selectedBody.alt !== undefined && selectedBody.alt > 0
+                    ? `Visible · Altitude: ${selectedBody.alt.toFixed(1)}°`
+                    : "Not visible · Below horizon"}
+                </div>
+              </div>
+              <div className="text-right font-mono text-xs">
+                <div className="text-[var(--ink-soft)] text-[10px]">Zn (Azimuth)</div>
+                <div className="font-bold text-[var(--brass)]">
+                  {selectedBody.az !== undefined ? `${selectedBody.az.toFixed(1)}° (T)` : "—"}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* RIGHT COLUMN: SEARCH CATALOGUE & STAR LIST (5 cols) */}
+      <div className="md:col-span-5 flex flex-col space-y-3">
+        <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-4 shadow-sm flex-1 flex flex-col h-[400px] md:h-[460px]">
+          <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--brass)] mb-2 flex items-center gap-1">
+            <Sparkles className="w-3.5 h-3.5" /> Stars Catalogue
+          </div>
+
+          {/* Filters and Search */}
+          <div className="space-y-2 mb-3">
+            <div className="relative">
+              <Search className="w-4 h-4 text-[var(--ink-soft)] absolute left-2.5 top-2.5" />
+              <input
+                type="text"
+                placeholder="Search stars catalog..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full text-xs font-mono pl-9 pr-3 py-2 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
+              />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-mono text-[var(--ink-soft)]">
+                {sortedListItems.length} Navigational Stars
+              </span>
+              <button
+                onClick={() => setFilterVisible(!filterVisible)}
+                className={`text-[10px] font-mono px-2 py-1 rounded border cursor-pointer transition-all flex items-center gap-1 ${
+                  filterVisible
+                    ? "bg-[var(--brass)] text-white border-[var(--brass)]"
+                    : "bg-[var(--paper-dim)] border-[var(--line)] text-[var(--ink-soft)]"
+                }`}
+              >
+                {filterVisible ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                {filterVisible ? "Above Horizon Only" : "Show All Stars"}
+              </button>
+            </div>
+          </div>
+
+          {/* Star list elements */}
+          <div className="flex-1 overflow-y-auto divide-y divide-[var(--line)] pr-1 scrollbar-thin">
+            {sortedListItems.map((star) => {
+              const isSelected = selectedStarName === star.name;
+              return (
+                <div
+                  key={star.name}
+                  onClick={() => onSelectStar(star.name)}
+                  className={`py-2 px-1 flex justify-between items-center cursor-pointer hover:bg-[var(--paper-dim)] transition-colors rounded ${
+                    isSelected ? "bg-[var(--paper-dim)]" : ""
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center gap-1 text-xs font-mono font-medium text-[var(--ink)]">
+                      <span className={`inline-block w-1.5 h-1.5 rounded-full ${star.alt > 0 ? "bg-[var(--brass)]" : "bg-slate-300"}`}></span>
+                      {star.name}
+                    </div>
+                    <div className="text-[10px] font-mono text-[var(--ink-soft)]">
+                      mag {star.mag} · Dec {star.dec >= 0 ? `N${star.dec.toFixed(0)}°` : `S${Math.abs(star.dec).toFixed(0)}°`}
+                    </div>
+                  </div>
+                  <div className="text-right font-mono text-xs">
+                    {star.alt > 0 ? (
+                      <div className="text-[var(--brass)] font-semibold">
+                        {star.alt.toFixed(0)}° / {star.az.toFixed(0)}°
+                      </div>
+                    ) : (
+                      <div className="text-[var(--ink-soft)] text-[10px] opacity-60">below horizon</div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

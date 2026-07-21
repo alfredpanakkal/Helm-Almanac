@@ -1,0 +1,307 @@
+import React, { useState } from 'react';
+import { ObserverPosition, NAV_STARS, Star, CelestialBody } from '../types';
+import {
+  getJulianDate,
+  getGHAAries,
+  getSunCoordinates,
+  getMoonCoordinates,
+  getPlanetCoordinates,
+  calculateRiseSetTwilight,
+  formatTime,
+  formatNautical,
+  getAltAz,
+  norm360
+} from '../utils/astronomy';
+import { Sun, Moon, Sparkles, Star as StarIcon, Compass, BookOpen, Clock } from 'lucide-react';
+
+interface AlmanacTabProps {
+  observer: ObserverPosition;
+  selectedStarName: string;
+  onSelectStar: (name: string) => void;
+}
+
+export const AlmanacTab: React.FC<AlmanacTabProps> = ({
+  observer,
+  selectedStarName,
+  onSelectStar
+}) => {
+  const [starSearch, setStarSearch] = useState("");
+
+  // Convert observer date & time to UTC Julian Date
+  const jdLocal = getJulianDate(observer.date, observer.time);
+  const tzOffsetDays = observer.timezone / 24;
+  const jdUTC = jdLocal - tzOffsetDays;
+
+  // Almanac calculations
+  const ghaAries = getGHAAries(jdUTC);
+  const sunCoords = getSunCoordinates(jdUTC);
+  const moonCoords = getMoonCoordinates(jdUTC);
+
+  const venusCoords = getPlanetCoordinates('venus', jdUTC);
+  const marsCoords = getPlanetCoordinates('mars', jdUTC);
+  const jupiterCoords = getPlanetCoordinates('jupiter', jdUTC);
+  const saturnCoords = getPlanetCoordinates('saturn', jdUTC);
+
+  // Compute Alt/Az for bodies
+  const sunAltAz = getAltAz(sunCoords.gha, sunCoords.dec, observer.lat, observer.lon);
+  const moonAltAz = getAltAz(moonCoords.gha, moonCoords.dec, observer.lat, observer.lon);
+  const venusAltAz = getAltAz(venusCoords.gha, venusCoords.dec, observer.lat, observer.lon);
+  const marsAltAz = getAltAz(marsCoords.gha, marsCoords.dec, observer.lat, observer.lon);
+  const jupiterAltAz = getAltAz(jupiterCoords.gha, jupiterCoords.dec, observer.lat, observer.lon);
+  const saturnAltAz = getAltAz(saturnCoords.gha, saturnCoords.dec, observer.lat, observer.lon);
+
+  // Calculate rising, setting, and twilight times
+  const times = calculateRiseSetTwilight(
+    observer.lat,
+    observer.lon,
+    observer.date,
+    observer.timezone
+  );
+
+  // Selected star details
+  const activeStar = NAV_STARS.find((s) => s.name === selectedStarName) || NAV_STARS[0];
+  const starGHA = norm360(ghaAries + activeStar.sha);
+  const starAltAz = getAltAz(starGHA, activeStar.dec, observer.lat, observer.lon);
+
+  // Filter stars for search
+  const filteredStars = NAV_STARS.filter((s) =>
+    s.name.toLowerCase().includes(starSearch.toLowerCase())
+  ).slice(0, 5);
+
+  return (
+    <div className="space-y-4 animate-fadeIn">
+      {/* 1. SUN & MOON TIMES CARD */}
+      <div>
+        <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--brass)] mb-2 flex items-center gap-1">
+          <Clock className="w-3.5 h-3.5" /> Sunrise, Sunset &amp; Twilight
+        </div>
+        <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-4 shadow-sm">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div>
+              <span className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Sunrise / Sunset</span>
+              <span className="text-sm font-mono font-semibold text-[var(--ink)] flex items-center gap-1">
+                <Sun className="w-4 h-4 text-amber-500" />
+                {times.sunrise} / {times.sunset}
+              </span>
+            </div>
+
+            <div>
+              <span className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Civil Twilight</span>
+              <span className="text-sm font-mono font-semibold text-[var(--ink)]">
+                {times.civilTwilightAM} / {times.civilTwilightPM}
+              </span>
+            </div>
+
+            <div>
+              <span className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Nautical Twilight</span>
+              <span className="text-sm font-mono font-semibold text-[var(--ink)]">
+                {times.nauticalTwilightAM} / {times.nauticalTwilightPM}
+              </span>
+            </div>
+
+            <div>
+              <span className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Meridian Passage</span>
+              <span className="text-sm font-mono font-semibold text-[var(--ink)] flex items-center gap-1">
+                <Compass className="w-4 h-4 text-[var(--brass)]" />
+                {times.merpass}
+              </span>
+            </div>
+          </div>
+
+          <div className="border-t border-[var(--line)] mt-3 pt-3 grid grid-cols-2 sm:grid-cols-3 gap-4">
+            <div>
+              <span className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Moonrise / Moonset</span>
+              <span className="text-sm font-mono font-semibold text-[var(--ink)] flex items-center gap-1">
+                <Moon className="w-4 h-4 text-slate-400" />
+                {times.moonrise} / {times.moonset}
+              </span>
+            </div>
+
+            <div className="col-span-1 sm:col-span-2">
+              <span className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Moon Phase</span>
+              <span className="text-sm font-mono font-semibold text-[var(--ink)]">
+                {times.moonPhase}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. ALMANAC DATA (GHA & DEC TABLE) */}
+      <div>
+        <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--brass)] mb-2 flex items-center gap-1">
+          <BookOpen className="w-3.5 h-3.5" /> Daily Almanac (GHA / Declination / Alt-Az)
+        </div>
+        <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-4 shadow-sm overflow-x-auto">
+          <table className="w-full border-collapse font-mono text-xs text-left">
+            <thead>
+              <tr className="border-b border-[var(--line)] pb-2 text-[10px] uppercase tracking-wider text-[var(--ink-soft)]">
+                <th className="py-2">Celestial Body</th>
+                <th className="py-2 text-right">GHA</th>
+                <th className="py-2 text-right">Declination</th>
+                <th className="py-2 text-right">Altitude (Hc)</th>
+                <th className="py-2 text-right">Azimuth (Zn)</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--line)]">
+              <tr>
+                <td className="py-2.5 font-semibold text-[var(--ink)] flex items-center gap-1">
+                  <span className="inline-block w-2 h-2 rounded-full bg-amber-500"></span> Sun
+                </td>
+                <td className="py-2.5 text-right">{formatNautical(sunCoords.gha, false)}</td>
+                <td className="py-2.5 text-right">{formatNautical(sunCoords.dec, true)}</td>
+                <td className="py-2.5 text-right font-semibold text-[var(--ink)]">{sunAltAz.alt > 0 ? `${sunAltAz.alt.toFixed(1)}°` : "—"}</td>
+                <td className="py-2.5 text-right">{sunAltAz.alt > 0 ? `${sunAltAz.az.toFixed(1)}°` : "—"}</td>
+              </tr>
+              <tr>
+                <td className="py-2.5 font-semibold text-[var(--ink)] flex items-center gap-1">
+                  <span className="inline-block w-2 h-2 rounded-full bg-slate-400"></span> Moon
+                </td>
+                <td className="py-2.5 text-right">{formatNautical(moonCoords.gha, false)}</td>
+                <td className="py-2.5 text-right">{formatNautical(moonCoords.dec, true)}</td>
+                <td className="py-2.5 text-right font-semibold text-[var(--ink)]">{moonAltAz.alt > 0 ? `${moonAltAz.alt.toFixed(1)}°` : "—"}</td>
+                <td className="py-2.5 text-right">{moonAltAz.alt > 0 ? `${moonAltAz.az.toFixed(1)}°` : "—"}</td>
+              </tr>
+              <tr className="bg-[var(--paper-dim)]">
+                <td className="py-2.5 font-semibold text-[var(--brass)] flex items-center gap-1">
+                  <Sparkles className="w-3.5 h-3.5" /> Aries (LHA)
+                </td>
+                <td className="py-2.5 text-right font-semibold">{formatNautical(ghaAries, false)}</td>
+                <td className="py-2.5 text-right">—</td>
+                <td className="py-2.5 text-right">—</td>
+                <td className="py-2.5 text-right">—</td>
+              </tr>
+              <tr>
+                <td className="py-2.5 text-[var(--ink)] flex items-center gap-1">
+                  <span className="inline-block w-2 h-2 rounded-full bg-teal-600"></span> Venus
+                </td>
+                <td className="py-2.5 text-right">{formatNautical(venusCoords.gha, false)}</td>
+                <td className="py-2.5 text-right">{formatNautical(venusCoords.dec, true)}</td>
+                <td className="py-2.5 text-right font-semibold text-[var(--ink)]">{venusAltAz.alt > 0 ? `${venusAltAz.alt.toFixed(1)}°` : "—"}</td>
+                <td className="py-2.5 text-right">{venusAltAz.alt > 0 ? `${venusAltAz.az.toFixed(1)}°` : "—"}</td>
+              </tr>
+              <tr>
+                <td className="py-2.5 text-[var(--ink)] flex items-center gap-1">
+                  <span className="inline-block w-2 h-2 rounded-full bg-red-500"></span> Mars
+                </td>
+                <td className="py-2.5 text-right">{formatNautical(marsCoords.gha, false)}</td>
+                <td className="py-2.5 text-right">{formatNautical(marsCoords.dec, true)}</td>
+                <td className="py-2.5 text-right font-semibold text-[var(--ink)]">{marsAltAz.alt > 0 ? `${marsAltAz.alt.toFixed(1)}°` : "—"}</td>
+                <td className="py-2.5 text-right">{marsAltAz.alt > 0 ? `${marsAltAz.az.toFixed(1)}°` : "—"}</td>
+              </tr>
+              <tr>
+                <td className="py-2.5 text-[var(--ink)] flex items-center gap-1">
+                  <span className="inline-block w-2 h-2 rounded-full bg-emerald-600"></span> Jupiter
+                </td>
+                <td className="py-2.5 text-right">{formatNautical(jupiterCoords.gha, false)}</td>
+                <td className="py-2.5 text-right">{formatNautical(jupiterCoords.dec, true)}</td>
+                <td className="py-2.5 text-right font-semibold text-[var(--ink)]">{jupiterAltAz.alt > 0 ? `${jupiterAltAz.alt.toFixed(1)}°` : "—"}</td>
+                <td className="py-2.5 text-right">{jupiterAltAz.alt > 0 ? `${jupiterAltAz.az.toFixed(1)}°` : "—"}</td>
+              </tr>
+              <tr>
+                <td className="py-2.5 text-[var(--ink)] flex items-center gap-1">
+                  <span className="inline-block w-2 h-2 rounded-full bg-orange-600"></span> Saturn
+                </td>
+                <td className="py-2.5 text-right">{formatNautical(saturnCoords.gha, false)}</td>
+                <td className="py-2.5 text-right">{formatNautical(saturnCoords.dec, true)}</td>
+                <td className="py-2.5 text-right font-semibold text-[var(--ink)]">{saturnAltAz.alt > 0 ? `${saturnAltAz.alt.toFixed(1)}°` : "—"}</td>
+                <td className="py-2.5 text-right">{saturnAltAz.alt > 0 ? `${saturnAltAz.az.toFixed(1)}°` : "—"}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* 3. NAVIGATIONAL STARS SELECT & DETAILS */}
+      <div>
+        <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--brass)] mb-2 flex items-center gap-1">
+          <StarIcon className="w-3.5 h-3.5" /> Selected Star Coordinates
+        </div>
+        <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-4 shadow-sm">
+          <div className="flex flex-col md:flex-row gap-4">
+            {/* Search and Quick Selector */}
+            <div className="flex-1 space-y-2">
+              <label className="block text-[10px] font-mono uppercase tracking-wider text-[var(--ink-soft)]">
+                Select Navigation Star
+              </label>
+              <div className="relative">
+                <input
+                  type="text"
+                  placeholder="Search 57 navigational stars..."
+                  value={starSearch}
+                  onChange={(e) => setStarSearch(e.target.value)}
+                  className="w-full text-xs font-mono p-2 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
+                />
+                {starSearch && (
+                  <div className="absolute z-10 w-full mt-1 bg-[var(--card)] border border-[var(--line)] rounded shadow-md overflow-hidden max-h-48 divide-y divide-[var(--line)]">
+                    {filteredStars.map((s) => (
+                      <button
+                        key={s.name}
+                        onClick={() => {
+                          onSelectStar(s.name);
+                          setStarSearch("");
+                        }}
+                        className="w-full text-left p-2 hover:bg-[var(--paper-dim)] text-xs font-mono text-[var(--ink)] transition-colors cursor-pointer flex justify-between"
+                      >
+                        <span>{s.name}</span>
+                        <span className="text-[10px] text-[var(--ink-soft)]">mag {s.mag}</span>
+                      </button>
+                    ))}
+                    {filteredStars.length === 0 && (
+                      <div className="p-2 text-xs text-[var(--ink-soft)] italic">No stars match search</div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Quick Preset Buttons */}
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {["Polaris", "Vega", "Sirius", "Arcturus", "Canopus"].map((name) => (
+                  <button
+                    key={name}
+                    onClick={() => onSelectStar(name)}
+                    className={`text-[10px] font-mono px-2.5 py-1 rounded-full border cursor-pointer transition-all ${
+                      selectedStarName === name
+                        ? "bg-[var(--brass)] text-white border-[var(--brass)]"
+                        : "bg-[var(--paper-dim)] border-[var(--line)] text-[var(--ink-soft)] hover:border-[var(--brass)]"
+                    }`}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Readout details */}
+            <div className="flex-1 bg-[var(--paper-dim)] border border-[var(--line)] rounded-lg p-3 grid grid-cols-2 gap-3 font-mono text-xs">
+              <div className="col-span-2 flex items-center justify-between border-b border-[var(--line)] pb-1.5">
+                <span className="font-serif font-semibold text-sm text-[var(--ink)]">{activeStar.name}</span>
+                <span className="text-[10px] text-[var(--ink-soft)]">Magnitude {activeStar.mag}</span>
+              </div>
+              <div>
+                <span className="block text-[9px] text-[var(--ink-soft)] uppercase tracking-wider mb-0.5">SHA</span>
+                <span className="font-semibold text-[var(--ink)]">{formatNautical(activeStar.sha, false)}</span>
+              </div>
+              <div>
+                <span className="block text-[9px] text-[var(--ink-soft)] uppercase tracking-wider mb-0.5">Declination</span>
+                <span className="font-semibold text-[var(--ink)]">{formatNautical(activeStar.dec, true)}</span>
+              </div>
+              <div>
+                <span className="block text-[9px] text-[var(--ink-soft)] uppercase tracking-wider mb-0.5">Alt (Hc)</span>
+                <span className="font-semibold text-[var(--ink)]">
+                  {starAltAz.alt > 0 ? `${starAltAz.alt.toFixed(1)}°` : "— (Below Horizon)"}
+                </span>
+              </div>
+              <div>
+                <span className="block text-[9px] text-[var(--ink-soft)] uppercase tracking-wider mb-0.5">Azimuth (Zn)</span>
+                <span className="font-semibold text-[var(--brass)]">
+                  {starAltAz.alt > 0 ? `${starAltAz.az.toFixed(1)}° (T)` : "—"}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
