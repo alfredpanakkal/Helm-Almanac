@@ -58,7 +58,7 @@ export const AboutTab: React.FC = () => {
           </div>
           <div className="text-xs sm:text-sm text-[var(--ink-soft)] leading-relaxed space-y-3">
             <p>
-              Developed by <strong className="text-[var(--ink)] font-medium">Alfred Panakkal</strong> (<span className="font-mono text-xs text-[var(--brass)]">yoursalfred@gmail.com</span>), a developer and sea-navigation enthusiast fascinated by the intersection of legacy maritime arts and precise modern orbital physics.
+              Developed by <strong className="text-[var(--ink)] font-medium">Alfred Panakkal</strong>, a developer and sea-navigation enthusiast fascinated by the intersection of legacy maritime arts and precise modern orbital physics.
             </p>
             <p>
               This project is proud to be <strong className="text-[var(--ink)] font-medium">open-source</strong> under the MIT License. It is built in the spirit of open navigation science, enabling mariners worldwide to calculate, inspect, and verify calculations.
