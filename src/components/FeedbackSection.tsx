@@ -127,7 +127,7 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
       {!user ? (
         <div className="bg-[var(--paper-dim)] border border-[var(--line)] rounded-lg p-5 text-center flex flex-col items-center justify-center gap-3">
           <p className="text-xs sm:text-sm text-[var(--ink-soft)] max-w-md">
-            Please sign in with your Google account to submit feedback, questions, or pull request ideas directly to Captain Alfred.
+            Please sign in with your Google account to submit feedback, questions, or pull request ideas directly.
           </p>
           <button
             onClick={onLogin}

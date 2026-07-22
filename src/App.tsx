@@ -201,7 +201,7 @@ export default function App() {
             <Ship className="w-6 h-6 text-[var(--brass)]" />
             <div>
               <h1 className="font-serif font-semibold text-lg sm:text-xl text-[var(--ink)] tracking-tight">
-                Helm <span className="font-sans font-normal text-xs sm:text-sm text-[var(--brass)] uppercase tracking-wider bg-[var(--paper-dim)] px-2 py-0.5 rounded border border-[var(--line)]">Nautical Calculator</span>
+                Helm <span className="font-sans font-normal text-xs sm:text-sm text-[var(--brass)] uppercase tracking-wider bg-[var(--paper-dim)] px-2 py-0.5 rounded border border-[var(--line)]">Almanac</span>
               </h1>
             </div>
           </div>
