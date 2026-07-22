@@ -64,6 +64,48 @@
           "description": "Whether user is currently online"
         }
       }
+    },
+    "Feedback": {
+      "title": "Feedback",
+      "description": "User feedback, questions, advice, feature suggestions, and code contributions.",
+      "type": "object",
+      "properties": {
+        "feedbackId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "userEmail": {
+          "type": "string"
+        },
+        "userName": {
+          "type": "string"
+        },
+        "userPhoto": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["general", "feature", "question", "contribution", "accuracy"]
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "reviewed", "resolved"]
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      },
+      "required": ["userId", "category", "subject", "message", "createdAt"]
     }
   },
   "firestore": {
@@ -74,6 +116,10 @@
     "/user_sessions/{sessionId}": {
       "schema": "UserSession",
       "description": "User session activity records"
+    },
+    "/feedback/{feedbackId}": {
+      "schema": "Feedback",
+      "description": "Submitted feedback, questions, suggestions, and pull request inquiries"
     }
   }
 }

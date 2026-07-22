@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { db } from '../firebase';
-import { collection, onSnapshot, doc, deleteDoc, getDocs, getDoc } from 'firebase/firestore';
+import { collection, onSnapshot, doc, deleteDoc, getDocs, getDoc, updateDoc } from 'firebase/firestore';
 import { ObserverPosition } from '../types';
 import { AccuracyTab } from './AccuracyTab';
 import { 
@@ -22,7 +22,15 @@ import {
   Award,
   Sliders,
   X,
-  Eye
+  Eye,
+  MessageSquarePlus,
+  CheckCircle2,
+  Filter,
+  HelpCircle,
+  Lightbulb,
+  Compass,
+  GitPullRequest,
+  MessageCircle
 } from 'lucide-react';
 
 export interface AdminDashboardProps {
@@ -30,6 +38,28 @@ export interface AdminDashboardProps {
   onChangeObserver: (newObs: ObserverPosition) => void;
   userEmail: string | null;
   isAdmin: boolean;
+}
+
+interface FeedbackData {
+  id: string;
+  userId: string;
+  userEmail?: string;
+  userName?: string;
+  userPhoto?: string;
+  category: string;
+  subject: string;
+  message: string;
+  status: 'new' | 'reviewed' | 'resolved';
+  createdAt?: any;
+  observerContext?: {
+    lat: number;
+    lon: number;
+    formattedLat?: string;
+    formattedLon?: string;
+    date: string;
+    time: string;
+    timezone: number;
+  };
 }
 
 interface SessionData {
@@ -55,8 +85,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   userEmail,
   isAdmin
 }) => {
-  const [adminSubTab, setAdminSubTab] = useState<'sessions' | 'benchmarks' | 'system'>('sessions');
+  const [adminSubTab, setAdminSubTab] = useState<'sessions' | 'benchmarks' | 'system' | 'feedback'>('sessions');
   const [sessions, setSessions] = useState<SessionData[]>([]);
+  const [feedbackList, setFeedbackList] = useState<FeedbackData[]>([]);
+  const [feedbackFilterCategory, setFeedbackFilterCategory] = useState<string>('all');
+  const [feedbackFilterStatus, setFeedbackFilterStatus] = useState<string>('all');
+  const [selectedFeedback, setSelectedFeedback] = useState<FeedbackData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'online' | 'authenticated' | 'mobile'>('all');
@@ -64,6 +98,35 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [selectedSession, setSelectedSession] = useState<SessionData | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [dbStatus, setDbStatus] = useState<'testing' | 'connected' | 'error'>('testing');
+
+  // Real-time listener for feedback collection
+  useEffect(() => {
+    const unsubscribe = onSnapshot(
+      collection(db, 'feedback'),
+      (snapshot) => {
+        const list: FeedbackData[] = [];
+        snapshot.forEach((docSnap) => {
+          list.push({
+            id: docSnap.id,
+            ...docSnap.data()
+          } as FeedbackData);
+        });
+
+        list.sort((a, b) => {
+          const timeA = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+          const timeB = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+          return timeB - timeA;
+        });
+
+        setFeedbackList(list);
+      },
+      (err) => {
+        console.error('[Admin] Error fetching feedback:', err);
+      }
+    );
+
+    return () => unsubscribe();
+  }, []);
 
   // Real-time listener for user_sessions collection
   useEffect(() => {
@@ -219,6 +282,48 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     document.body.removeChild(link);
   };
 
+  const handleUpdateFeedbackStatus = async (id: string, newStatus: 'new' | 'reviewed' | 'resolved') => {
+    try {
+      await updateDoc(doc(db, 'feedback', id), { status: newStatus });
+    } catch (err) {
+      console.error('Failed to update feedback status:', err);
+    }
+  };
+
+  const handleDeleteFeedback = async (id: string) => {
+    if (!window.confirm('Are you sure you want to delete this feedback message?')) return;
+    try {
+      await deleteDoc(doc(db, 'feedback', id));
+    } catch (err) {
+      console.error('Failed to delete feedback:', err);
+    }
+  };
+
+  const handleExportFeedbackCSV = () => {
+    const escapeCsv = (val: any) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const headers = ['FeedbackID', 'User', 'Email', 'Category', 'Subject', 'Message', 'Status', 'CreatedAt', 'Context'];
+    const rows = feedbackList.map(f => [
+      escapeCsv(f.id),
+      escapeCsv(f.userName || 'N/A'),
+      escapeCsv(f.userEmail || 'N/A'),
+      escapeCsv(f.category),
+      escapeCsv(f.subject),
+      escapeCsv(f.message),
+      escapeCsv(f.status),
+      escapeCsv(f.createdAt?.toDate ? f.createdAt.toDate().toISOString() : 'N/A'),
+      escapeCsv(f.observerContext ? `${f.observerContext.formattedLat || f.observerContext.lat}, ${f.observerContext.formattedLon || f.observerContext.lon}` : 'None')
+    ]);
+
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.map(escapeCsv).join(','), ...rows.map(e => e.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `helm_feedback_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   return (
     <div className="space-y-6">
       {/* Admin Header Banner */}
@@ -278,6 +383,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             >
               <Database className="w-3.5 h-3.5" />
               <span>System Health</span>
+            </button>
+
+            <button
+              onClick={() => setAdminSubTab('feedback')}
+              className={`px-3 py-1.5 text-xs font-mono font-medium rounded-lg border transition-all cursor-pointer flex items-center gap-1.5 ${
+                adminSubTab === 'feedback'
+                  ? 'border-[var(--brass)] bg-[var(--brass)] text-[var(--bg-dark)] font-semibold shadow-sm'
+                  : 'border-[var(--line)] bg-[var(--paper-dim)] hover:border-[var(--brass)] text-[var(--ink-soft)]'
+              }`}
+            >
+              <MessageSquarePlus className="w-3.5 h-3.5" />
+              <span>Feedback Log ({feedbackList.length})</span>
             </button>
           </div>
         </div>
@@ -609,6 +726,176 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* SUB TAB 4: FEEDBACK & ADVICE LOG */}
+      {adminSubTab === 'feedback' && (
+        <div className="p-6 rounded-2xl border border-[var(--line)] bg-[var(--paper)] space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[var(--line)]">
+            <div>
+              <h3 className="font-serif font-bold text-lg text-[var(--ink)]">
+                Feedback, Questions & Advice Log
+              </h3>
+              <p className="text-xs text-[var(--ink-soft)] font-sans">
+                Review questions, suggestions, PR requests, and calculation advice submitted by users.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={handleExportFeedbackCSV}
+                className="px-3 py-1.5 text-xs font-mono rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] hover:border-[var(--brass)] text-[var(--ink)] cursor-pointer flex items-center gap-1.5 transition-all"
+              >
+                <Download className="w-3.5 h-3.5 text-[var(--brass)]" />
+                <span>Export CSV</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Filters Row */}
+          <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-[var(--paper-dim)] border border-[var(--line)] rounded-xl text-xs font-mono">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-1.5 text-[var(--ink-soft)]">
+                <Filter className="w-3.5 h-3.5 text-[var(--brass)]" />
+                <span>Category:</span>
+              </div>
+              <select
+                value={feedbackFilterCategory}
+                onChange={(e) => setFeedbackFilterCategory(e.target.value)}
+                className="px-2.5 py-1 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+              >
+                <option value="all">All Categories ({feedbackList.length})</option>
+                <option value="question">Questions</option>
+                <option value="feature">Feature Suggestions</option>
+                <option value="accuracy">Math & Nav Advice</option>
+                <option value="contribution">Pull Requests / Code</option>
+                <option value="general">General Feedback</option>
+              </select>
+
+              <div className="flex items-center gap-1.5 text-[var(--ink-soft)] ml-2">
+                <span>Status:</span>
+              </div>
+              <select
+                value={feedbackFilterStatus}
+                onChange={(e) => setFeedbackFilterStatus(e.target.value)}
+                className="px-2.5 py-1 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+              >
+                <option value="all">All Statuses</option>
+                <option value="new">New Only</option>
+                <option value="reviewed">Reviewed Only</option>
+                <option value="resolved">Resolved Only</option>
+              </select>
+            </div>
+
+            <div className="text-[11px] text-[var(--ink-soft)]">
+              Showing {feedbackList.filter(f => 
+                (feedbackFilterCategory === 'all' || f.category === feedbackFilterCategory) &&
+                (feedbackFilterStatus === 'all' || f.status === feedbackFilterStatus)
+              ).length} messages
+            </div>
+          </div>
+
+          {/* Feedback Cards List */}
+          <div className="space-y-3">
+            {feedbackList
+              .filter(f => 
+                (feedbackFilterCategory === 'all' || f.category === feedbackFilterCategory) &&
+                (feedbackFilterStatus === 'all' || f.status === feedbackFilterStatus)
+              )
+              .length === 0 ? (
+                <div className="p-8 text-center border border-dashed border-[var(--line)] rounded-xl text-xs font-mono text-[var(--ink-soft)]">
+                  No feedback messages found matching the selected filters.
+                </div>
+              ) : (
+                feedbackList
+                  .filter(f => 
+                    (feedbackFilterCategory === 'all' || f.category === feedbackFilterCategory) &&
+                    (feedbackFilterStatus === 'all' || f.status === feedbackFilterStatus)
+                  )
+                  .map((item) => (
+                    <div 
+                      key={item.id}
+                      className="p-4 rounded-xl border border-[var(--line)] bg-[var(--card)] space-y-3 transition-all hover:border-[var(--brass)]/50"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--line)]/60">
+                        <div className="flex items-center gap-2">
+                          {item.userPhoto ? (
+                            <img src={item.userPhoto} alt={item.userName || ''} className="w-6 h-6 rounded-full border border-[var(--brass)]" />
+                          ) : (
+                            <div className="w-6 h-6 rounded-full bg-[var(--brass)]/20 text-[var(--brass)] flex items-center justify-center text-xs font-bold font-mono">
+                              {(item.userName || item.userEmail || 'U')[0].toUpperCase()}
+                            </div>
+                          )}
+                          <div>
+                            <span className="font-semibold text-xs text-[var(--ink)]">{item.userName || 'Anonymous User'}</span>
+                            <span className="text-[11px] text-[var(--ink-soft)] font-mono ml-2">&lt;{item.userEmail || 'N/A'}&gt;</span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 font-mono text-[10px]">
+                          {/* Category Badge */}
+                          <span className="px-2 py-0.5 rounded border border-[var(--line)] bg-[var(--paper-dim)] text-[var(--ink-soft)] uppercase font-semibold">
+                            {item.category}
+                          </span>
+
+                          {/* Status Badge Dropdown */}
+                          <select
+                            value={item.status}
+                            onChange={(e) => handleUpdateFeedbackStatus(item.id, e.target.value as any)}
+                            className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold cursor-pointer border outline-none ${
+                              item.status === 'new'
+                                ? 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400'
+                                : item.status === 'reviewed'
+                                ? 'bg-blue-500/10 border-blue-500/30 text-blue-600 dark:text-blue-400'
+                                : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
+                            }`}
+                          >
+                            <option value="new">NEW</option>
+                            <option value="reviewed">REVIEWED</option>
+                            <option value="resolved">RESOLVED</option>
+                          </select>
+
+                          {/* Delete Button */}
+                          <button
+                            onClick={() => handleDeleteFeedback(item.id)}
+                            className="p-1 text-red-400 hover:text-red-600 cursor-pointer"
+                            title="Delete Feedback"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Subject & Message Body */}
+                      <div className="space-y-1.5">
+                        <h4 className="font-semibold text-sm text-[var(--ink)] font-serif">{item.subject}</h4>
+                        <p className="text-xs text-[var(--ink-soft)] leading-relaxed whitespace-pre-wrap font-sans bg-[var(--paper-dim)]/50 p-3 rounded-lg border border-[var(--line)]/40">
+                          {item.message}
+                        </p>
+                      </div>
+
+                      {/* Observer Context & Timestamp Footer */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[10px] font-mono text-[var(--ink-soft)]">
+                        <div>
+                          {item.observerContext ? (
+                            <span className="inline-flex items-center gap-1 text-[var(--brass)] bg-[var(--brass)]/10 px-2 py-0.5 rounded border border-[var(--brass)]/20">
+                              <MapPin className="w-3 h-3" />
+                              Position Context: {item.observerContext.formattedLat || `${item.observerContext.lat}°`}, {item.observerContext.formattedLon || `${item.observerContext.lon}°`} @ {item.observerContext.date} {item.observerContext.time}
+                            </span>
+                          ) : (
+                            <span className="opacity-60">No location attached</span>
+                          )}
+                        </div>
+
+                        <span>
+                          Submitted: {item.createdAt?.toDate ? item.createdAt.toDate().toLocaleString() : 'Recently'}
+                        </span>
+                      </div>
+                    </div>
+                  ))
+              )}
           </div>
         </div>
       )}

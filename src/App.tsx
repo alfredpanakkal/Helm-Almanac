@@ -405,6 +405,10 @@ export default function App() {
               <AboutTab 
                 onOpenAdmin={() => setActiveTab('accuracy')}
                 isAdmin={isAdmin || userEmail === 'yoursalfred@gmail.com'}
+                user={user}
+                userEmail={userEmail}
+                onLogin={handleLogin}
+                observer={observer}
               />
             )}
           </div>

@@ -2,13 +2,27 @@ import React, { useState, useEffect } from 'react';
 import { Anchor, Code, Heart, ShieldAlert, BookOpen, ExternalLink, Activity, ShieldCheck } from 'lucide-react';
 import { db } from '../firebase';
 import { doc, getDoc } from 'firebase/firestore';
+import { User } from 'firebase/auth';
+import { ObserverPosition } from '../types';
+import { FeedbackSection } from './FeedbackSection';
 
 interface AboutTabProps {
   onOpenAdmin?: () => void;
   isAdmin?: boolean;
+  user?: User | null;
+  userEmail?: string | null;
+  onLogin?: () => void;
+  observer?: ObserverPosition;
 }
 
-export const AboutTab: React.FC<AboutTabProps> = ({ onOpenAdmin, isAdmin }) => {
+export const AboutTab: React.FC<AboutTabProps> = ({ 
+  onOpenAdmin, 
+  isAdmin,
+  user = null,
+  userEmail = null,
+  onLogin = () => {},
+  observer = { lat: 10.07, lon: 76.36, date: '2026-07-19', time: '12:00:00', timezone: 5.5 }
+}) => {
   const [totalVisits, setTotalVisits] = useState<number | null>(null);
 
   useEffect(() => {
@@ -39,7 +53,7 @@ export const AboutTab: React.FC<AboutTabProps> = ({ onOpenAdmin, isAdmin }) => {
             <span>Nautical Calculator</span>
           </div>
           <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[var(--ink)] tracking-tight mb-2">
-            Nautical Celestial Navigator
+            Nautical Calculator
           </h2>
           <p className="text-sm sm:text-base text-[var(--ink-soft)] leading-relaxed font-sans">
             A Calculator with Nautical almanac built on the almost same math as a paper almanac — for navigators, hobbyist astronomers, and anyone who still trusts a sextant.
@@ -148,6 +162,14 @@ export const AboutTab: React.FC<AboutTabProps> = ({ onOpenAdmin, isAdmin }) => {
         </div>
 
       </div>
+
+      {/* FEEDBACK, QUESTIONS & CONTRIBUTIONS FORM */}
+      <FeedbackSection
+        user={user}
+        userEmail={userEmail}
+        onLogin={onLogin}
+        observer={observer}
+      />
 
       {/* SITE STATS */}
       <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-5 flex flex-col gap-3">
