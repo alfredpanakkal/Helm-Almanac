@@ -195,20 +195,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   const handleExportCSV = () => {
+    const escapeCsv = (val: any) => `"${String(val ?? '').replace(/"/g, '""')}"`;
     const headers = ['SessionID', 'Email', 'IP', 'Device', 'IsOnline', 'DurationSec', 'Lat', 'Lon', 'ActiveTab'];
     const rows = sessions.map(s => [
-      s.sessionId,
-      s.userEmail || 'Anonymous',
-      s.ip || 'N/A',
-      s.deviceType || 'Desktop',
-      s.isOnline ? 'Yes' : 'No',
-      s.durationSeconds || 0,
-      s.lat || 0,
-      s.lon || 0,
-      s.activeTab || 'almanac'
+      escapeCsv(s.sessionId),
+      escapeCsv(s.userEmail || 'Anonymous'),
+      escapeCsv(s.ip || 'N/A'),
+      escapeCsv(s.deviceType || 'Desktop'),
+      escapeCsv(s.isOnline ? 'Yes' : 'No'),
+      escapeCsv(s.durationSeconds || 0),
+      escapeCsv(s.lat || 0),
+      escapeCsv(s.lon || 0),
+      escapeCsv(s.activeTab || 'almanac')
     ]);
 
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.map(escapeCsv).join(','), ...rows.map(e => e.join(','))].join('\n');
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);

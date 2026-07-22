@@ -78,8 +78,14 @@ export const saveWaypointToCache = (name: string, lat: number, lon: number, time
       timezone,
       savedAt: new Date().toISOString()
     };
-    // Deduplicate by name/lat/lon or prepend
-    const updated = [newWaypoint, ...current.filter(w => w.name !== newWaypoint.name)].slice(0, 15);
+    // Deduplicate by name or close coordinate proximity (within 0.001 deg)
+    const updated = [
+      newWaypoint, 
+      ...current.filter(w => 
+        w.name !== newWaypoint.name && 
+        !(Math.abs(w.lat - newWaypoint.lat) < 0.001 && Math.abs(w.lon - newWaypoint.lon) < 0.001)
+      )
+    ].slice(0, 15);
     localStorage.setItem(STORAGE_KEYS.WAYPOINTS, JSON.stringify(updated));
     return updated;
   } catch (e) {

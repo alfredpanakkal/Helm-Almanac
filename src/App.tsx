@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ObserverPosition } from './types';
 import { HeaderControls } from './components/HeaderControls';
 import { AlmanacTab } from './components/AlmanacTab';
@@ -97,10 +97,29 @@ export default function App() {
     recordVisit();
   }, []);
 
+  const [utcClock, setUtcClock] = useState(() => new Date().toISOString().substring(11, 19));
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setUtcClock(new Date().toISOString().substring(11, 19));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const telemetryStateRef = useRef({ observer, activeTab, userEmail, uid: user?.uid });
+  useEffect(() => {
+    telemetryStateRef.current = { observer, activeTab, userEmail, uid: user?.uid };
+  }, [observer, activeTab, userEmail, user?.uid]);
+
   // Initialize and maintain telemetry session
   useEffect(() => {
     let cleanup: (() => void) | undefined;
-    initTelemetrySession(userEmail, user?.uid || null, { lat: observer.lat, lon: observer.lon }, activeTab)
+    initTelemetrySession(
+      () => telemetryStateRef.current.userEmail,
+      () => telemetryStateRef.current.uid || null,
+      () => telemetryStateRef.current.observer,
+      () => telemetryStateRef.current.activeTab
+    )
       .then(cleanFn => {
         cleanup = cleanFn;
       })
@@ -109,7 +128,7 @@ export default function App() {
     return () => {
       if (cleanup) cleanup();
     };
-  }, [userEmail, user?.uid, observer.lat, observer.lon, activeTab]);
+  }, [user?.uid]);
 
   // Firebase Auth Listener
   useEffect(() => {
@@ -399,7 +418,7 @@ export default function App() {
             <span>Astronomical Epoch: J2000.0 Propagator Active</span>
           </div>
           <div>
-            <span>UTC Clock: {new Date().toISOString().substring(11,19)} UTC</span>
+            <span>UTC Clock: {utcClock} UTC</span>
           </div>
         </footer>
 

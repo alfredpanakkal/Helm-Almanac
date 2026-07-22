@@ -82,7 +82,7 @@ export const AboutTab: React.FC<AboutTabProps> = ({ onOpenAdmin, isAdmin }) => {
           <div className="text-xs font-mono space-y-2 text-[var(--ink-soft)]">
             <div className="flex justify-between py-1 border-b border-[var(--line)]/50">
               <span className="text-[var(--ink)]">Astronomy Engine</span>
-              <span className="text-[var(--brass)]">v2.1.22</span>
+              <span className="text-[var(--brass)]">v2.1.19</span>
             </div>
             <div className="flex justify-between py-1 border-b border-[var(--line)]/50">
               <span className="text-[var(--ink)]">Framework</span>

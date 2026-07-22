@@ -163,10 +163,18 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
     const times = calculateRiseSetTwilight(c.lat, c.lon, c.date, c.timezone);
 
     const parseTimeToMin = (tStr: string): number => {
-      if (tStr === '—' || tStr.includes('Polar')) return -1;
-      const h = parseInt(tStr.substring(0, 2));
-      const m = parseInt(tStr.substring(2, 4));
-      return h * 60 + m;
+      if (!tStr || tStr === '—' || tStr.includes('Polar')) return -1;
+      const parts = tStr.split(':');
+      if (parts.length === 2) {
+        const h = parseInt(parts[0], 10);
+        const m = parseInt(parts[1], 10);
+        if (!isNaN(h) && !isNaN(m)) return h * 60 + m;
+      }
+      const clean = tStr.replace(':', '');
+      const h = parseInt(clean.substring(0, 2), 10);
+      const m = parseInt(clean.substring(2, 4), 10);
+      if (!isNaN(h) && !isNaN(m)) return h * 60 + m;
+      return -1;
     };
 
     return c.references.map(ref => {
@@ -215,17 +223,17 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
         delta = Math.abs(computedVal - ref.officialValue) * 60;
       } else if (ref.label === 'Sunrise') {
         computedVal = parseTimeToMin(times.sunrise);
-        computedStr = times.sunrise.substring(0, 2) + ':' + times.sunrise.substring(2, 4);
+        computedStr = times.sunrise;
         delta = computedVal >= 0 ? Math.abs(computedVal - ref.officialValue) : 0;
         unit = " min";
       } else if (ref.label === 'Sunset') {
         computedVal = parseTimeToMin(times.sunset);
-        computedStr = times.sunset.substring(0, 2) + ':' + times.sunset.substring(2, 4);
+        computedStr = times.sunset;
         delta = computedVal >= 0 ? Math.abs(computedVal - ref.officialValue) : 0;
         unit = " min";
       } else if (ref.label === 'Civil Twilight AM') {
         computedVal = parseTimeToMin(times.civilTwilightAM);
-        computedStr = times.civilTwilightAM.substring(0, 2) + ':' + times.civilTwilightAM.substring(2, 4);
+        computedStr = times.civilTwilightAM;
         delta = computedVal >= 0 ? Math.abs(computedVal - ref.officialValue) : 0;
         unit = " min";
       }

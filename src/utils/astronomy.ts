@@ -13,7 +13,7 @@ export function formatTime(decimalHour: number): string {
   if (isNaN(decimalHour) || decimalHour < 0 || decimalHour >= 24) return "—";
   const h = Math.floor(decimalHour);
   const m = Math.floor((decimalHour - h) * 60);
-  return `${String(h).padStart(2, '0')}${String(m).padStart(2, '0')}`;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
 export function dmsToDeg(d: number, m: number, s: number, sign: number): number {
@@ -110,6 +110,10 @@ export function getAltAz(gha: number, dec: number, lat: number, lon: number): { 
   const sinAlt = Math.sin(decRad) * Math.sin(latRad) + Math.cos(decRad) * Math.cos(latRad) * Math.cos(lhaRad);
   const alt = Math.asin(Math.max(-1, Math.min(1, sinAlt)));
 
+  if (Math.abs(alt - PI / 2) < 1e-10) {
+    return { alt: 90, az: 0, lha };
+  }
+
   const cosAz = (Math.sin(decRad) - Math.sin(latRad) * Math.sin(alt)) / (Math.cos(latRad) * Math.cos(alt));
   let az = Math.acos(Math.max(-1, Math.min(1, cosAz)));
 
@@ -129,7 +133,7 @@ function toLocalHourStr(date: Date, timezone: number): string {
   const d = new Date(date.getTime() + timezone * 3600000);
   const h = d.getUTCHours();
   const m = d.getUTCMinutes();
-  return `${String(h).padStart(2, '0')}${String(m).padStart(2, '0')}`;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
 export function calculateRiseSetTwilight(lat: number, lon: number, dateStr: string, timezone: number): AlmanacResults {

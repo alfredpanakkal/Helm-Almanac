@@ -32,10 +32,10 @@ let heartbeatTimer: any = null;
 let startTime = Date.now();
 
 export async function initTelemetrySession(
-  userEmail: string | null,
-  userId: string | null,
-  observer: { lat: number; lon: number },
-  activeTab: string
+  getUserEmail: () => string | null,
+  getUserId: () => string | null,
+  getObserver: () => { lat: number; lon: number },
+  getActiveTab: () => string
 ) {
   const sessionId = getSessionId();
   startTime = Date.now();
@@ -58,10 +58,15 @@ export async function initTelemetrySession(
 
   const sessionRef = doc(db, 'user_sessions', sessionId);
 
-  const updateSession = async (isLeaving = false) => {
+  const updateSession = async (isLeaving = false, isInitial = false) => {
     const duration = Math.floor((Date.now() - startTime) / 1000);
+    const observer = getObserver();
+    const activeTab = getActiveTab();
+    const userEmail = getUserEmail();
+    const userId = getUserId();
+
     try {
-      await setDoc(sessionRef, {
+      const payload: Record<string, any> = {
         sessionId,
         userEmail: userEmail || null,
         userId: userId || null,
@@ -71,27 +76,32 @@ export async function initTelemetrySession(
         lat: observer.lat,
         lon: observer.lon,
         activeTab,
-        startedAt: serverTimestamp(),
         lastPingAt: serverTimestamp(),
         durationSeconds: duration,
         isOnline: !isLeaving
-      }, { merge: true });
+      };
+
+      if (isInitial) {
+        payload.startedAt = serverTimestamp();
+      }
+
+      await setDoc(sessionRef, payload, { merge: true });
     } catch (err) {
       console.error('[Telemetry] Error updating session:', err);
     }
   };
 
   // Initial log
-  await updateSession(false);
+  await updateSession(false, true);
 
   // Heartbeat every 10s
   if (heartbeatTimer) clearInterval(heartbeatTimer);
   heartbeatTimer = setInterval(() => {
-    updateSession(false);
+    updateSession(false, false);
   }, 10000);
 
   const handleUnload = () => {
-    updateSession(true);
+    updateSession(true, false);
   };
 
   window.addEventListener('beforeunload', handleUnload);
@@ -99,6 +109,7 @@ export async function initTelemetrySession(
   return () => {
     if (heartbeatTimer) clearInterval(heartbeatTimer);
     window.removeEventListener('beforeunload', handleUnload);
-    updateSession(true);
+    updateSession(true, false);
   };
 }
+
