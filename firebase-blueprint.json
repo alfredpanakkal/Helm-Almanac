@@ -29,12 +29,51 @@
         }
       },
       "required": ["userId", "updatedAt"]
+    },
+    "UserSession": {
+      "title": "UserSession",
+      "description": "Active user sessions with IP, duration, location, and device details for admin monitoring.",
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "description": "Unique session identifier"
+        },
+        "userEmail": {
+          "type": "string",
+          "description": "User email address if authenticated"
+        },
+        "ip": {
+          "type": "string",
+          "description": "Client IP address"
+        },
+        "userAgent": {
+          "type": "string",
+          "description": "Browser user agent"
+        },
+        "deviceType": {
+          "type": "string",
+          "description": "Type of device (Desktop, Mobile, Tablet)"
+        },
+        "durationSeconds": {
+          "type": "number",
+          "description": "Active duration in seconds"
+        },
+        "isOnline": {
+          "type": "boolean",
+          "description": "Whether user is currently online"
+        }
+      }
     }
   },
   "firestore": {
     "/users/{userId}/settings/default": {
       "schema": "UserSettings",
       "description": "Default settings for the user"
+    },
+    "/user_sessions/{sessionId}": {
+      "schema": "UserSession",
+      "description": "User session activity records"
     }
   }
 }

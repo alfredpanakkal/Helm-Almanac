@@ -80,6 +80,28 @@ async function startServer() {
     res.json({ status: 'ok' });
   });
 
+  // Client info endpoint (IP, User Agent, Device)
+  app.get('/api/client-info', (req, res) => {
+    const rawIp = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || 
+                  req.headers['x-real-ip'] as string || 
+                  req.socket.remoteAddress || 
+                  '127.0.0.1';
+    
+    // Clean IPv6 prefix
+    const ip = rawIp.replace(/^::ffff:/, '');
+    const userAgent = (req.headers['user-agent'] as string) || 'Unknown Browser';
+
+    let deviceType = 'Desktop';
+    if (/mobile/i.test(userAgent)) deviceType = 'Mobile';
+    else if (/tablet|ipad/i.test(userAgent)) deviceType = 'Tablet';
+
+    res.json({
+      ip,
+      userAgent,
+      deviceType
+    });
+  });
+
   // Vite middleware for development
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({

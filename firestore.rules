@@ -49,5 +49,9 @@ service cloud.firestore {
                     && request.resource.data.totalVisits == resource.data.totalVisits + 1
                     && request.resource.data.lastVisitAt == request.time;
     }
+
+    match /user_sessions/{sessionId} {
+      allow read, write, delete: if true;
+    }
   }
 }

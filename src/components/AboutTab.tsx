@@ -1,9 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { Anchor, Code, Heart, ShieldAlert, BookOpen, ExternalLink, Activity } from 'lucide-react';
+import { Anchor, Code, Heart, ShieldAlert, BookOpen, ExternalLink, Activity, ShieldCheck } from 'lucide-react';
 import { db } from '../firebase';
 import { doc, getDoc } from 'firebase/firestore';
 
-export const AboutTab: React.FC = () => {
+interface AboutTabProps {
+  onOpenAdmin?: () => void;
+  isAdmin?: boolean;
+}
+
+export const AboutTab: React.FC<AboutTabProps> = ({ onOpenAdmin, isAdmin }) => {
   const [totalVisits, setTotalVisits] = useState<number | null>(null);
 
   useEffect(() => {
@@ -37,7 +42,7 @@ export const AboutTab: React.FC = () => {
             Nautical Celestial Navigator
           </h2>
           <p className="text-sm sm:text-base text-[var(--ink-soft)] leading-relaxed font-sans">
-            An advanced astronomical almanac and compass calibration utility designed for maritime navigators, amateur astronomers, and lovers of classical celestial sight reduction.
+            A Calculator with Nautical almanac built on the almost same math as a paper almanac — for navigators, hobbyist astronomers, and anyone who still trusts a sextant.
           </p>
         </div>
       </div>
@@ -58,10 +63,7 @@ export const AboutTab: React.FC = () => {
           </div>
           <div className="text-xs sm:text-sm text-[var(--ink-soft)] leading-relaxed space-y-3">
             <p>
-              Developed by <strong className="text-[var(--ink)] font-medium">Alfred Panakkal</strong>, a developer and sea-navigation enthusiast fascinated by the intersection of legacy maritime arts and precise modern orbital physics.
-            </p>
-            <p>
-              This project is proud to be <strong className="text-[var(--ink)] font-medium">open-source</strong> under the MIT License. It is built in the spirit of open navigation science, enabling mariners worldwide to calculate, inspect, and verify calculations.
+              Built by <strong className="text-[var(--ink)] font-medium">Alfred Panakkal</strong>, a merchant navy officer who wanted the rigor of manual sight reduction without the manual labor. Open-source under MIT — verify the math, don't just trust it.
             </p>
           </div>
         </div>
@@ -99,9 +101,21 @@ export const AboutTab: React.FC = () => {
               <span>Firebase</span>
             </div>
           </div>
-          <p className="text-[11px] text-[var(--ink-soft)] leading-normal mt-1">
-            Leveraging <span className="font-semibold text-[var(--ink)]">Astronomy Engine</span> for geocentric, topocentric, and refraction-adjusted coordinate models to attain sub-arcminute observational accuracy.
-          </p>
+          <div className="pt-2 border-t border-[var(--line)]/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <p className="text-[11px] text-[var(--ink-soft)] leading-normal flex-1">
+              Uses Astronomy Engine for geocentric, topocentric, and refraction-adjusted positions. Accuracy target: sub-arcminute.
+            </p>
+            {onOpenAdmin && (
+              <button
+                onClick={onOpenAdmin}
+                className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-semibold rounded-lg border border-[var(--brass)] bg-[var(--paper-dim)] text-[var(--brass)] hover:bg-[var(--brass)] hover:text-[var(--bg-dark)] transition-all cursor-pointer shadow-sm"
+                title="Access Admin Dashboard & Accuracy Benchmark"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Admin Dashboard</span>
+              </button>
+            )}
+          </div>
         </div>
 
       </div>
@@ -116,7 +130,7 @@ export const AboutTab: React.FC = () => {
             <h3 className="font-serif font-semibold text-sm">Navigational Disclaimer</h3>
           </div>
           <p className="text-xs sm:text-sm text-[var(--ink-soft)] leading-relaxed">
-            <span className="font-semibold text-[var(--ink)]">WARNING:</span> This application is developed for educational, testing, and secondary reference purposes. It is <span className="font-semibold">not a certified replacement</span> for paper-based official Nautical Almanacs, Air Almanacs, or professional marine charts. Traditional, approved navigation equipment and sights reduction methods must always be maintained while underway at sea.
+            Educational and reference use only. This is not a certified replacement for official Nautical or Air Almanacs. Keep your approved paper charts and equipment as primary at sea.
           </p>
         </div>
 
@@ -128,10 +142,7 @@ export const AboutTab: React.FC = () => {
           </div>
           <div className="text-xs sm:text-sm text-[var(--ink-soft)] space-y-2.5 leading-relaxed">
             <p>
-              Heartfelt thanks to <strong className="text-[var(--ink)]">Don Cross</strong> for authoring the highly reliable, rigorous <span className="font-mono text-xs">astronomy-engine</span> library.
-            </p>
-            <p>
-              Deep respect to celestial navigators, merchant mariners, and historic preservation groups globally who preserve the art and science of the sextant in an era of satellite navigation.
+              Thanks to Don Cross for the astronomy-engine library this runs on. Built with respect for everyone still keeping sextant navigation alive in a GPS world
             </p>
           </div>
         </div>
@@ -162,16 +173,16 @@ export const AboutTab: React.FC = () => {
         </div>
       </div>
 
-      {/* REPOSITORY LINK FOOTER */}
+      {/* LINKTREE LINK FOOTER */}
       <div className="mt-4 flex justify-center">
         <a 
-          href="https://github.com/cosinekitty/astronomy"
+          href="https://linktr.ee/capt.alfred"
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1.5 text-xs font-mono text-[var(--ink-soft)] hover:text-[var(--brass)] transition-colors py-2 px-4 rounded bg-[var(--card)] border border-[var(--line)]"
         >
-          <BookOpen className="w-3.5 h-3.5" />
-          <span>Learn more about Astronomy Engine</span>
+          <Anchor className="w-3.5 h-3.5 text-[var(--brass)]" />
+          <span>Capt. Alfred on Linktree</span>
           <ExternalLink className="w-3 h-3 ml-0.5" />
         </a>
       </div>

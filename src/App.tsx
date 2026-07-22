@@ -6,16 +6,32 @@ import { StarChartTab } from './components/StarChartTab';
 import { CompassTab } from './components/CompassTab';
 import { AccuracyTab } from './components/AccuracyTab';
 import { AboutTab } from './components/AboutTab';
+import { AdminDashboard } from './components/AdminDashboard';
+import { initTelemetrySession } from './utils/telemetry';
 import { formatNautical } from './utils/astronomy';
-import { Sun, Moon, Compass, MapPin, Calendar, Clock, Anchor, Ship, Info, Navigation, Award, LogIn, LogOut } from 'lucide-react';
+import { Sun, Moon, Compass, MapPin, Calendar, Clock, Anchor, Ship, Info, Navigation, Award, LogIn, LogOut, ShieldCheck } from 'lucide-react';
+import { 
+  loadCachedObserver, 
+  saveCachedObserver, 
+  loadCachedTheme, 
+  saveCachedTheme, 
+  loadCachedTab, 
+  saveCachedTab 
+} from './utils/storage';
 
 import { auth, db, handleFirestoreError, OperationType } from './firebase';
 import { signInWithPopup, GoogleAuthProvider, onAuthStateChanged, User, signOut } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp, increment } from 'firebase/firestore';
 
 export default function App() {
-  const [theme, setTheme] = useState<'day' | 'night'>('day');
-  const [activeTab, setActiveTab] = useState<'almanac' | 'stars' | 'compass' | 'accuracy' | 'about'>('almanac');
+  const [theme, setTheme] = useState<'day' | 'night'>(() => loadCachedTheme() || 'day');
+  const [activeTab, setActiveTab] = useState<'almanac' | 'stars' | 'compass' | 'accuracy' | 'about'>(() => {
+    const cached = loadCachedTab();
+    if (cached && ['almanac', 'stars', 'compass', 'accuracy', 'about'].includes(cached)) {
+      return cached as any;
+    }
+    return 'almanac';
+  });
   const [selectedStar, setSelectedStar] = useState<string>('Vega');
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
@@ -23,14 +39,34 @@ export default function App() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminPasswordInput, setAdminPasswordInput] = useState('');
 
-  // Initialize observer state to Cochin Port, India (10° 04.2' N, 76° 21.6' E) as in the mock
-  const [observer, setObserver] = useState<ObserverPosition>({
-    lat: 10.07, // 10° 04.2' N
-    lon: 76.36, // 76° 21.6' E
-    date: '2026-07-19',
-    time: '13:04:19',
-    timezone: 5.5, // UTC+5:30
+  // Initialize observer state from localStorage cache if available, else default to Cochin Port, India
+  const [observer, setObserver] = useState<ObserverPosition>(() => {
+    const cached = loadCachedObserver();
+    if (cached) return cached;
+    return {
+      lat: 10.07, // 10° 04.2' N
+      lon: 76.36, // 76° 21.6' E
+      date: '2026-07-19',
+      time: '13:04:19',
+      timezone: 5.5, // UTC+5:30
+    };
   });
+
+  // Sync observer to local storage whenever it updates
+  useEffect(() => {
+    saveCachedObserver(observer);
+  }, [observer]);
+
+  // Sync theme to local storage whenever it updates
+  useEffect(() => {
+    saveCachedTheme(theme);
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
+
+  // Sync active tab to local storage whenever it updates
+  useEffect(() => {
+    saveCachedTab(activeTab);
+  }, [activeTab]);
 
   // Fetch the logged-in user's email from the API endpoint
   useEffect(() => {
@@ -60,6 +96,20 @@ export default function App() {
     };
     recordVisit();
   }, []);
+
+  // Initialize and maintain telemetry session
+  useEffect(() => {
+    let cleanup: (() => void) | undefined;
+    initTelemetrySession(userEmail, user?.uid || null, { lat: observer.lat, lon: observer.lon }, activeTab)
+      .then(cleanFn => {
+        cleanup = cleanFn;
+      })
+      .catch(err => console.error('Telemetry init error:', err));
+
+    return () => {
+      if (cleanup) cleanup();
+    };
+  }, [userEmail, user?.uid, observer.lat, observer.lon, activeTab]);
 
   // Firebase Auth Listener
   useEffect(() => {
@@ -116,11 +166,6 @@ export default function App() {
       handleFirestoreError(error, OperationType.WRITE, `users/${user.uid}/settings/default`);
     }
   };
-
-  // Apply theme to document element
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-  }, [theme]);
 
   if (!authReady) {
     return <div className="min-h-screen bg-[var(--paper)] flex items-center justify-center text-[var(--ink)]">Loading...</div>;
@@ -221,9 +266,9 @@ export default function App() {
               { id: 'almanac', label: 'Celestial Almanac', icon: Calendar },
               { id: 'stars', label: 'Interactive Star Chart', icon: Compass },
               { id: 'compass', label: 'Compass Error Calc', icon: Navigation },
-              { id: 'accuracy', label: 'Accuracy Benchmark', icon: Award },
+              { id: 'accuracy', label: 'Admin Dashboard', icon: ShieldCheck },
               { id: 'about', label: 'About', icon: Info }
-            ].filter(tab => tab.id !== 'accuracy' || userEmail === 'yoursalfred@gmail.com').map((tab) => {
+            ].filter(tab => tab.id !== 'accuracy' || userEmail === 'yoursalfred@gmail.com' || isAdmin || activeTab === 'accuracy').map((tab) => {
               const Icon = tab.icon;
               return (
                 <button
@@ -238,7 +283,7 @@ export default function App() {
                 >
                   <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                   <span className="hidden sm:inline">{tab.label}</span>
-                  <span className="sm:hidden">{tab.label.split(' ').slice(-1)[0]}</span>
+                  <span className="sm:hidden">{tab.label === 'Admin Dashboard' ? 'Admin' : tab.label.split(' ').slice(-1)[0]}</span>
                 </button>
               );
             })}
@@ -301,16 +346,18 @@ export default function App() {
             {activeTab === 'accuracy' && (
               <div className="h-full flex flex-col">
                 {(userEmail === 'yoursalfred@gmail.com' || isAdmin) ? (
-                  <AccuracyTab
+                  <AdminDashboard
                     observer={observer}
                     onChangeObserver={setObserver}
+                    userEmail={userEmail}
+                    isAdmin={isAdmin}
                   />
                 ) : (
                   <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
                     <div className="bg-[var(--card)] p-6 rounded-lg shadow-lg border border-[var(--line)] max-w-sm w-full">
-                      <Award className="w-8 h-8 text-[var(--brass)] mx-auto mb-3" />
+                      <ShieldCheck className="w-8 h-8 text-[var(--brass)] mx-auto mb-3" />
                       <h3 className="font-serif text-lg text-[var(--ink)] font-semibold mb-2">Admin Access Required</h3>
-                      <p className="text-sm text-[var(--ink-soft)] mb-4">Please enter the admin password to access the accuracy benchmark.</p>
+                      <p className="text-sm text-[var(--ink-soft)] mb-4">Please enter the admin password to access the Admin Dashboard.</p>
                       <form onSubmit={(e) => {
                         e.preventDefault();
                         if (adminPasswordInput === 'Helm15#') {
@@ -336,7 +383,10 @@ export default function App() {
               </div>
             )}
             {activeTab === 'about' && (
-              <AboutTab />
+              <AboutTab 
+                onOpenAdmin={() => setActiveTab('accuracy')}
+                isAdmin={isAdmin || userEmail === 'yoursalfred@gmail.com'}
+              />
             )}
           </div>
 

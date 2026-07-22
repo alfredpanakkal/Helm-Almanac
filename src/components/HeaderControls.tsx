@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ObserverPosition } from '../types';
-import { MapPin, Calendar, Clock, Anchor, Compass } from 'lucide-react';
+import { MapPin, Calendar, Clock, Anchor, Compass, Bookmark, Save, Trash2, Wifi, WifiOff, Check } from 'lucide-react';
 import { formatNautical } from '../utils/astronomy';
+import { loadCachedWaypoints, saveWaypointToCache, deleteWaypointFromCache, SavedWaypoint } from '../utils/storage';
 
 interface HeaderControlsProps {
   observer: ObserverPosition;
@@ -18,7 +19,41 @@ const PRESET_LOCATIONS = [
 ];
 
 export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChange }) => {
-  const [showPresets, setShowPresets] = useState(false);
+  const [showWaypoints, setShowWaypoints] = useState(false);
+  const [waypointName, setWaypointName] = useState('');
+  const [savedWaypoints, setSavedWaypoints] = useState<SavedWaypoint[]>([]);
+  const [isOnline, setIsOnline] = useState<boolean>(navigator.onLine);
+  const [showSavedFeedback, setShowSavedFeedback] = useState(false);
+
+  useEffect(() => {
+    setSavedWaypoints(loadCachedWaypoints());
+
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
+  const handleSaveWaypoint = (e: React.FormEvent) => {
+    e.preventDefault();
+    const updated = saveWaypointToCache(waypointName, observer.lat, observer.lon, observer.timezone);
+    setSavedWaypoints(updated);
+    setWaypointName('');
+    setShowSavedFeedback(true);
+    setTimeout(() => setShowSavedFeedback(false), 2500);
+  };
+
+  const handleDeleteWaypoint = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const updated = deleteWaypointFromCache(id);
+    setSavedWaypoints(updated);
+  };
 
   // Manual input state conversions
   const handleLatChange = (degStr: string, minStr: string, dir: "N" | "S") => {
@@ -58,7 +93,7 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
             timezone: tzRounded
           });
         },
-        (err) => {
+        () => {
           alert("Geolocation acquisition failed. Please enter coordinates manually.");
         }
       );
@@ -74,7 +109,21 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
           <Anchor className="w-5 h-5 text-[var(--brass)]" />
           <h2 className="font-serif font-semibold text-lg text-[var(--ink)]">Observer Assumed Position</h2>
         </div>
-        <div className="flex items-center gap-2">
+        
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Online/Offline Status Indicator */}
+          <div
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono border ${
+              isOnline
+                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
+                : 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400'
+            }`}
+            title={isOnline ? "Connected - Offline Cache active & ready" : "Offline - Running fully from Local Storage Cache"}
+          >
+            {isOnline ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3 animate-pulse" />}
+            <span>{isOnline ? "Online (Cache Ready)" : "Offline (Local Cache Active)"}</span>
+          </div>
+
           <button
             onClick={getGeoLocation}
             className="text-xs font-mono px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] hover:border-[var(--brass)] text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer transition-all"
@@ -83,6 +132,77 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
           </button>
         </div>
       </div>
+
+      {/* WAYPOINTS / QUICK RECALL DRAWER */}
+      {showWaypoints && (
+        <div className="mb-4 p-3 bg-[var(--paper-dim)] border border-[var(--line)] rounded-lg text-xs space-y-3">
+          {/* Form to save current position to offline cache */}
+          <form onSubmit={handleSaveWaypoint} className="flex flex-wrap gap-2 items-center">
+            <input
+              type="text"
+              placeholder="Custom Location Name (e.g., Anchorage 4)"
+              value={waypointName}
+              onChange={(e) => setWaypointName(e.target.value)}
+              className="flex-1 min-w-[200px] text-xs font-mono p-1.5 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] outline-none focus:border-[var(--brass)]"
+            />
+            <button
+              type="submit"
+              className="px-3 py-1.5 bg-[var(--brass)] text-[var(--bg-dark)] font-medium rounded hover:opacity-90 cursor-pointer flex items-center gap-1 text-xs transition-opacity shrink-0 text-amber-950 font-semibold"
+            >
+              {showSavedFeedback ? <Check className="w-3.5 h-3.5 text-emerald-800" /> : <Save className="w-3.5 h-3.5" />}
+              <span>{showSavedFeedback ? 'Cached!' : 'Cache Waypoint'}</span>
+            </button>
+          </form>
+
+          {/* User's Local Storage Cached Waypoints */}
+          {savedWaypoints.length > 0 && (
+            <div>
+              <span className="block text-[10px] font-mono uppercase tracking-wider text-[var(--ink-soft)] mb-1.5 font-semibold">
+                Saved Offline Waypoints
+              </span>
+              <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1">
+                {savedWaypoints.map((wp) => (
+                  <div
+                    key={wp.id}
+                    onClick={() => onChange({ ...observer, lat: wp.lat, lon: wp.lon, timezone: wp.timezone })}
+                    className="group flex items-center gap-2 px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--line)] hover:border-[var(--brass)] cursor-pointer transition-all text-xs font-mono"
+                  >
+                    <span className="font-medium text-[var(--ink)]">{wp.name}</span>
+                    <span className="text-[10px] text-[var(--ink-soft)]">
+                      ({formatNautical(wp.lat, true)}, {formatNautical(wp.lon, false)})
+                    </span>
+                    <button
+                      onClick={(e) => handleDeleteWaypoint(wp.id, e)}
+                      className="text-red-400 hover:text-red-600 opacity-60 hover:opacity-100 transition-opacity"
+                      title="Remove from Cache"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Standard Presets */}
+          <div>
+            <span className="block text-[10px] font-mono uppercase tracking-wider text-[var(--ink-soft)] mb-1.5 font-semibold">
+              Standard Nautical Presets
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {PRESET_LOCATIONS.map((preset) => (
+                <button
+                  key={preset.name}
+                  onClick={() => onChange({ ...observer, lat: preset.lat, lon: preset.lon, timezone: preset.timezone })}
+                  className="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--line)] hover:border-[var(--brass)] cursor-pointer transition-all text-xs font-mono text-[var(--ink-soft)] hover:text-[var(--ink)]"
+                >
+                  {preset.name} ({preset.lat >= 0 ? `${preset.lat}°N` : `${Math.abs(preset.lat)}°S`})
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Input Coordinates Row */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
