@@ -98,6 +98,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [selectedSession, setSelectedSession] = useState<SessionData | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [dbStatus, setDbStatus] = useState<'testing' | 'connected' | 'error'>('testing');
+  
+  type SessionSortKey = 'status' | 'userEmail' | 'ip' | 'deviceType' | 'duration' | 'lastActive';
+  type SortDirection = 'asc' | 'desc';
+  const [sessionSort, setSessionSort] = useState<{ key: SessionSortKey, direction: SortDirection }>({ key: 'lastActive', direction: 'desc' });
 
   // Real-time listener for feedback collection
   useEffect(() => {
@@ -201,16 +205,27 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   // Helper formatting timestamp
   const formatTime = (ts: any) => {
     if (!ts) return 'N/A';
+    
+    let dateObj: Date;
     if (ts.toDate) {
-      return ts.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      dateObj = ts.toDate();
+    } else if (typeof ts === 'number') {
+      dateObj = new Date(ts);
+    } else {
+      return 'Just now';
     }
-    if (typeof ts === 'number') {
-      return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    }
-    return 'Just now';
+    
+    const timeStr = dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const d = dateObj.getDate().toString().padStart(2, '0');
+    const m = months[dateObj.getMonth()];
+    const y = dateObj.getFullYear();
+    const dateStr = `${d}${m}${y}`;
+    
+    return `${dateStr} ${timeStr}`;
   };
 
-  // Filtered session list
+  // Filtered and sorted session list
   const filteredSessions = sessions.filter((sess) => {
     const matchesSearch =
       (sess.userEmail || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -225,7 +240,43 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     if (statusFilter === 'mobile') return sess.deviceType === 'Mobile';
 
     return true;
+  }).sort((a, b) => {
+    let cmp = 0;
+    if (sessionSort.key === 'status') {
+      cmp = (a.isOnline === b.isOnline) ? 0 : (a.isOnline ? 1 : -1);
+    } else if (sessionSort.key === 'userEmail') {
+      const emailA = a.userEmail || '';
+      const emailB = b.userEmail || '';
+      cmp = emailA.localeCompare(emailB);
+    } else if (sessionSort.key === 'ip') {
+      const ipA = a.ip || '';
+      const ipB = b.ip || '';
+      cmp = ipA.localeCompare(ipB);
+    } else if (sessionSort.key === 'deviceType') {
+      const devA = a.deviceType || '';
+      const devB = b.deviceType || '';
+      cmp = devA.localeCompare(devB);
+    } else if (sessionSort.key === 'duration') {
+      cmp = (a.durationSeconds || 0) - (b.durationSeconds || 0);
+    } else if (sessionSort.key === 'lastActive') {
+      const timeA = a.lastPingAt?.toMillis ? a.lastPingAt.toMillis() : 0;
+      const timeB = b.lastPingAt?.toMillis ? b.lastPingAt.toMillis() : 0;
+      cmp = timeA - timeB;
+    }
+    return sessionSort.direction === 'asc' ? cmp : -cmp;
   });
+
+  const handleSort = (key: SessionSortKey) => {
+    setSessionSort(prev => ({
+      key,
+      direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc'
+    }));
+  };
+
+  const renderSortIndicator = (key: SessionSortKey) => {
+    if (sessionSort.key !== key) return null;
+    return <span className="ml-1">{sessionSort.direction === 'asc' ? '↑' : '↓'}</span>;
+  };
 
   // Calculate high level metrics
   const now = Date.now();
@@ -525,13 +576,27 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-[var(--line)] bg-[var(--paper-dim)] text-[11px] font-mono text-[var(--ink-soft)] uppercase tracking-wider">
-                    <th className="p-3 font-medium">Status</th>
-                    <th className="p-3 font-medium">User / Email</th>
-                    <th className="p-3 font-medium">IP Address</th>
-                    <th className="p-3 font-medium">Device / Tab</th>
-                    <th className="p-3 font-medium">Observer Location</th>
-                    <th className="p-3 font-medium">Duration Used</th>
-                    <th className="p-3 font-medium">Last Active</th>
+                    <th className="p-3 font-medium cursor-pointer hover:bg-[var(--line)] transition-colors" onClick={() => handleSort('status')}>
+                      Status {renderSortIndicator('status')}
+                    </th>
+                    <th className="p-3 font-medium cursor-pointer hover:bg-[var(--line)] transition-colors" onClick={() => handleSort('userEmail')}>
+                      User / Email {renderSortIndicator('userEmail')}
+                    </th>
+                    <th className="p-3 font-medium cursor-pointer hover:bg-[var(--line)] transition-colors" onClick={() => handleSort('ip')}>
+                      IP Address {renderSortIndicator('ip')}
+                    </th>
+                    <th className="p-3 font-medium cursor-pointer hover:bg-[var(--line)] transition-colors" onClick={() => handleSort('deviceType')}>
+                      Device / Tab {renderSortIndicator('deviceType')}
+                    </th>
+                    <th className="p-3 font-medium cursor-pointer hover:bg-[var(--line)] transition-colors">
+                      Observer Location
+                    </th>
+                    <th className="p-3 font-medium cursor-pointer hover:bg-[var(--line)] transition-colors" onClick={() => handleSort('duration')}>
+                      Duration Used {renderSortIndicator('duration')}
+                    </th>
+                    <th className="p-3 font-medium cursor-pointer hover:bg-[var(--line)] transition-colors" onClick={() => handleSort('lastActive')}>
+                      Last Active {renderSortIndicator('lastActive')}
+                    </th>
                     <th className="p-3 font-medium text-right">Actions</th>
                   </tr>
                 </thead>
