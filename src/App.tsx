@@ -9,12 +9,10 @@ import { AboutTab } from './components/AboutTab';
 import { AdminDashboard } from './components/AdminDashboard';
 import { initTelemetrySession } from './utils/telemetry';
 import { formatNautical } from './utils/astronomy';
-import { Sun, Moon, Compass, MapPin, Calendar, Clock, Anchor, Ship, Info, Navigation, Award, LogIn, LogOut, ShieldCheck } from 'lucide-react';
+import { Compass, MapPin, Calendar, Clock, Anchor, Ship, Info, Navigation, Award, LogIn, LogOut, ShieldCheck } from 'lucide-react';
 import { 
   loadCachedObserver, 
   saveCachedObserver, 
-  loadCachedTheme, 
-  saveCachedTheme, 
   loadCachedTab, 
   saveCachedTab 
 } from './utils/storage';
@@ -24,7 +22,6 @@ import { signInWithPopup, GoogleAuthProvider, onAuthStateChanged, User, signOut 
 import { doc, getDoc, setDoc, serverTimestamp, increment } from 'firebase/firestore';
 
 export default function App() {
-  const [theme, setTheme] = useState<'day' | 'night'>(() => loadCachedTheme() || 'day');
   const [activeTab, setActiveTab] = useState<'almanac' | 'stars' | 'compass' | 'accuracy' | 'about'>(() => {
     const cached = loadCachedTab();
     if (cached && ['almanac', 'stars', 'compass', 'accuracy', 'about'].includes(cached)) {
@@ -56,12 +53,6 @@ export default function App() {
   useEffect(() => {
     saveCachedObserver(observer);
   }, [observer]);
-
-  // Sync theme to local storage whenever it updates
-  useEffect(() => {
-    saveCachedTheme(theme);
-    document.documentElement.setAttribute('data-theme', theme);
-  }, [theme]);
 
   // Sync active tab to local storage whenever it updates
   useEffect(() => {
@@ -215,25 +206,6 @@ export default function App() {
                 <Clock className="w-3 h-3 text-[var(--brass)]" /> {observer.date} @ {observer.time} (LMT)
               </span>
             </div>
-
-            {/* Red Night Vision Theme Toggle */}
-            <button
-              onClick={() => setTheme(theme === 'day' ? 'night' : 'day')}
-              className="p-2 rounded-full border border-[var(--line)] bg-[var(--card)] hover:border-[var(--brass)] cursor-pointer transition-all flex items-center justify-center gap-1.5"
-              title="Toggle Night Vision Red Shield"
-            >
-              {theme === 'day' ? (
-                <>
-                  <Moon className="w-4 h-4 text-slate-700" />
-                  <span className="text-[10px] font-mono font-semibold text-[var(--ink-soft)] hidden xs:inline">Night Vision</span>
-                </>
-              ) : (
-                <>
-                  <Sun className="w-4 h-4 text-amber-500 animate-pulse" />
-                  <span className="text-[10px] font-mono font-semibold text-[var(--ink-soft)] hidden xs:inline">Day Vision</span>
-                </>
-              )}
-            </button>
             
             {user ? (
               <div className="flex items-center gap-2">

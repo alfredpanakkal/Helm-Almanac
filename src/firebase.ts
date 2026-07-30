@@ -4,8 +4,8 @@ import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
 export const app = initializeApp(firebaseConfig);
-// CRITICAL: The app will break without the firestoreDatabaseId parameter
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+// Use explicit database ID since it's not in the config file
+export const db = getFirestore(app, 'ai-studio-nauticalcelestia-87793540-294b-4261-b3ce-33714dc0d87e');
 export const auth = getAuth(app);
 
 export enum OperationType {

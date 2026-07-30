@@ -11,7 +11,6 @@ export interface SavedWaypoint {
 
 const STORAGE_KEYS = {
   OBSERVER: 'helm_observer_cache',
-  THEME: 'helm_theme_cache',
   WAYPOINTS: 'helm_saved_waypoints_cache',
   ACTIVE_TAB: 'helm_active_tab_cache'
 };
@@ -35,24 +34,6 @@ export const saveCachedObserver = (observer: ObserverPosition): void => {
     localStorage.setItem(STORAGE_KEYS.OBSERVER, JSON.stringify(observer));
   } catch (e) {
     console.warn('Failed to save observer position to localStorage:', e);
-  }
-};
-
-export const loadCachedTheme = (): 'day' | 'night' | null => {
-  try {
-    const theme = localStorage.getItem(STORAGE_KEYS.THEME);
-    if (theme === 'day' || theme === 'night') return theme;
-  } catch (e) {
-    console.warn('Failed to load theme from localStorage:', e);
-  }
-  return null;
-};
-
-export const saveCachedTheme = (theme: 'day' | 'night'): void => {
-  try {
-    localStorage.setItem(STORAGE_KEYS.THEME, theme);
-  } catch (e) {
-    console.warn('Failed to save theme to localStorage:', e);
   }
 };
 
