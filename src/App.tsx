@@ -7,24 +7,26 @@ import { CompassTab } from './components/CompassTab';
 import { AccuracyTab } from './components/AccuracyTab';
 import { AboutTab } from './components/AboutTab';
 import { AdminDashboard } from './components/AdminDashboard';
+import { MyHelmTab } from './components/MyHelmTab';
 import { initTelemetrySession } from './utils/telemetry';
 import { formatNautical } from './utils/astronomy';
-import { Compass, MapPin, Calendar, Clock, Anchor, Ship, Info, Navigation, Award, LogIn, LogOut, ShieldCheck } from 'lucide-react';
+import { Compass, MapPin, Calendar, Clock, Anchor, Ship, Info, Navigation, Award, LogIn, LogOut, ShieldCheck, Bookmark } from 'lucide-react';
 import { 
   loadCachedObserver, 
   saveCachedObserver, 
   loadCachedTab, 
   saveCachedTab 
 } from './utils/storage';
+import { initSyncEngine, syncAllWithCloud, getSyncQueue } from './utils/syncEngine';
 
 import { auth, db, handleFirestoreError, OperationType } from './firebase';
 import { signInWithPopup, GoogleAuthProvider, onAuthStateChanged, User, signOut } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp, increment } from 'firebase/firestore';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'almanac' | 'stars' | 'compass' | 'accuracy' | 'about'>(() => {
+  const [activeTab, setActiveTab] = useState<'almanac' | 'stars' | 'compass' | 'myhelm' | 'accuracy' | 'about'>(() => {
     const cached = loadCachedTab();
-    if (cached && ['almanac', 'stars', 'compass', 'accuracy', 'about'].includes(cached)) {
+    if (cached && ['almanac', 'stars', 'compass', 'myhelm', 'accuracy', 'about'].includes(cached)) {
       return cached as any;
     }
     return 'almanac';
@@ -34,7 +36,7 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [adminPasswordInput, setAdminPasswordInput] = useState('');
+  const [firstLoginPrompt, setFirstLoginPrompt] = useState<{ show: boolean; pendingCount: number }>({ show: false, pendingCount: 0 });
 
   // Initialize observer state from localStorage cache if available, else default to Cochin Port, India
   const [observer, setObserver] = useState<ObserverPosition>(() => {
@@ -58,20 +60,6 @@ export default function App() {
   useEffect(() => {
     saveCachedTab(activeTab);
   }, [activeTab]);
-
-  // Fetch the logged-in user's email from the API endpoint
-  useEffect(() => {
-    fetch('/api/user-email')
-      .then(res => res.json())
-      .then(data => {
-        if (data.email) {
-          setUserEmail(data.email);
-        }
-      })
-      .catch(err => {
-        console.error('Failed to load user email:', err);
-      });
-  }, []);
 
   // Record site visit
   useEffect(() => {
@@ -121,13 +109,33 @@ export default function App() {
     };
   }, [user?.uid]);
 
-  // Firebase Auth Listener
+  // Firebase Auth Listener & Local-First Sync Initialization
   useEffect(() => {
+    initSyncEngine();
+
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
       setAuthReady(true);
       if (currentUser) {
-        setUserEmail(currentUser.email);
+        setUserEmail(currentUser.email || null);
+
+        // Admin status comes only from the token claim
+        try {
+          const tokenResult = await currentUser.getIdTokenResult();
+          setIsAdmin(tokenResult.claims.admin === true);
+        } catch {
+          setIsAdmin(false);
+        }
+
+        // Check if user has un-synced local data on this device
+        const pendingQueue = getSyncQueue();
+        if (pendingQueue.length > 0) {
+          setFirstLoginPrompt({ show: true, pendingCount: pendingQueue.length });
+        } else {
+          // Sync any cloud data
+          syncAllWithCloud(currentUser);
+        }
+
         // Load default settings
         try {
           const settingsDoc = await getDoc(doc(db, 'users', currentUser.uid, 'settings', 'default'));
@@ -143,6 +151,9 @@ export default function App() {
         } catch (error) {
           handleFirestoreError(error, OperationType.GET, `users/${currentUser.uid}/settings/default`);
         }
+      } else {
+        setUserEmail(null);
+        setIsAdmin(false);
       }
     });
     return () => unsubscribe();
@@ -257,9 +268,10 @@ export default function App() {
               { id: 'almanac', label: 'Celestial Almanac', icon: Calendar },
               { id: 'stars', label: 'Interactive Star Chart', icon: Compass },
               { id: 'compass', label: 'Compass Error Calc', icon: Navigation },
+              { id: 'myhelm', label: 'My Helm', icon: Bookmark },
               { id: 'accuracy', label: 'Admin Dashboard', icon: ShieldCheck },
               { id: 'about', label: 'About', icon: Info }
-            ].filter(tab => tab.id !== 'accuracy' || userEmail === 'yoursalfred@gmail.com' || isAdmin || activeTab === 'accuracy').map((tab) => {
+            ].filter(tab => tab.id !== 'accuracy' || isAdmin || activeTab === 'accuracy').map((tab) => {
               const Icon = tab.icon;
               return (
                 <button
@@ -334,9 +346,19 @@ export default function App() {
                 </div>
               </div>
             )}
+            {activeTab === 'myhelm' && (
+              <MyHelmTab
+                observer={observer}
+                onChangeObserver={setObserver}
+                user={user}
+                onLogin={handleLogin}
+                onLogout={handleLogout}
+                onNavigateTab={setActiveTab}
+              />
+            )}
             {activeTab === 'accuracy' && (
               <div className="h-full flex flex-col">
-                {(userEmail === 'yoursalfred@gmail.com' || isAdmin) ? (
+                {isAdmin ? (
                   <AdminDashboard
                     observer={observer}
                     onChangeObserver={setObserver}
@@ -348,26 +370,22 @@ export default function App() {
                     <div className="bg-[var(--card)] p-6 rounded-lg shadow-lg border border-[var(--line)] max-w-sm w-full">
                       <ShieldCheck className="w-8 h-8 text-[var(--brass)] mx-auto mb-3" />
                       <h3 className="font-serif text-lg text-[var(--ink)] font-semibold mb-2">Admin Access Required</h3>
-                      <p className="text-sm text-[var(--ink-soft)] mb-4">Please enter the admin password to access the Admin Dashboard.</p>
-                      <form onSubmit={(e) => {
-                        e.preventDefault();
-                        if (adminPasswordInput === 'Helm15#') {
-                          setIsAdmin(true);
-                        } else {
-                          alert('Incorrect password');
-                        }
-                      }} className="flex flex-col gap-3">
-                        <input
-                          type="password"
-                          placeholder="Admin Password"
-                          value={adminPasswordInput}
-                          onChange={(e) => setAdminPasswordInput(e.target.value)}
-                          className="px-3 py-2 bg-[var(--paper-dim)] border border-[var(--line)] rounded focus:outline-none focus:border-[var(--brass)] text-[var(--ink)] w-full"
-                        />
-                        <button type="submit" className="w-full px-4 py-2 bg-[var(--brass)] text-[var(--bg-dark)] font-medium rounded hover:opacity-90 transition-opacity">
-                          Unlock
+                      <p className="text-sm text-[var(--ink-soft)] mb-4">
+                        This section requires administrative privileges verified by Firebase Auth custom claims (<code>admin: true</code>).
+                      </p>
+                      {!user ? (
+                        <button
+                          onClick={handleLogin}
+                          className="w-full px-4 py-2 bg-[var(--brass)] text-[var(--bg-dark)] font-medium rounded hover:opacity-90 transition-opacity flex items-center justify-center gap-2 cursor-pointer"
+                        >
+                          <LogIn className="w-4 h-4" />
+                          Sign in with Google
                         </button>
-                      </form>
+                      ) : (
+                        <p className="text-xs text-[var(--ink-soft)]">
+                          Signed in as <span className="font-mono text-[var(--ink)]">{userEmail || user.email}</span>. Your account does not have administrative permissions.
+                        </p>
+                      )}
                     </div>
                   </div>
                 )}
@@ -376,7 +394,7 @@ export default function App() {
             {activeTab === 'about' && (
               <AboutTab 
                 onOpenAdmin={() => setActiveTab('accuracy')}
-                isAdmin={isAdmin || userEmail === 'yoursalfred@gmail.com'}
+                isAdmin={isAdmin}
                 user={user}
                 userEmail={userEmail}
                 onLogin={handleLogin}
@@ -397,6 +415,43 @@ export default function App() {
             <span>UTC Clock: {utcClock} UTC</span>
           </div>
         </footer>
+
+        {/* FIRST LOGIN / LOCAL DATA MERGE PROMPT */}
+        {firstLoginPrompt.show && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
+            <div className="bg-[var(--card)] border border-[var(--brass)] rounded-xl max-w-md w-full p-5 shadow-2xl space-y-3 font-mono text-xs">
+              <div className="flex items-center gap-2 text-[var(--brass)] pb-2 border-b border-[var(--line)]">
+                <Anchor className="w-5 h-5 shrink-0" />
+                <h3 className="font-serif font-semibold text-base text-[var(--ink)]">Local Helm Data Found</h3>
+              </div>
+              <p className="text-[var(--ink-soft)] font-sans text-xs leading-relaxed">
+                You have saved navigation waypoints or calculations on this device. Would you like to keep and synchronize them with your cloud account?
+              </p>
+              <div className="flex flex-col sm:flex-row gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setFirstLoginPrompt({ show: false, pendingCount: 0 });
+                    if (user) await syncAllWithCloud(user);
+                  }}
+                  className="flex-1 py-2 px-3 bg-[var(--brass)] text-amber-950 font-semibold rounded-lg hover:opacity-90 cursor-pointer text-center"
+                >
+                  Keep &amp; Sync Local Data
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setFirstLoginPrompt({ show: false, pendingCount: 0 });
+                    if (user) await syncAllWithCloud(user);
+                  }}
+                  className="py-2 px-3 border border-[var(--line)] bg-[var(--paper-dim)] text-[var(--ink)] rounded-lg hover:border-[var(--brass)] cursor-pointer text-center"
+                >
+                  Use Cloud Data
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
       </div>
     </main>

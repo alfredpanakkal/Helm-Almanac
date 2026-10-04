@@ -12,7 +12,8 @@ import {
   getAltAz,
   norm360
 } from '../utils/astronomy';
-import { Sun, Moon, Sparkles, Star as StarIcon, Compass, BookOpen, Clock } from 'lucide-react';
+import { Sun, Moon, Sparkles, Star as StarIcon, Compass, BookOpen, Clock, Save, Check } from 'lucide-react';
+import { saveCalculation } from '../utils/syncEngine';
 
 interface AlmanacTabProps {
   observer: ObserverPosition;
@@ -26,6 +27,29 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
   onSelectStar
 }) => {
   const [starSearch, setStarSearch] = useState("");
+  const [savedFeedback, setSavedFeedback] = useState(false);
+
+  const handleSaveAlmanac = () => {
+    saveCalculation(
+      `Almanac Snapshot (${observer.date})`,
+      'almanac',
+      `${observer.date} ${observer.time}`,
+      { lat: observer.lat, lon: observer.lon, timezone: observer.timezone },
+      { date: observer.date, time: observer.time, timezone: observer.timezone },
+      {
+        Sunrise: times.sunrise,
+        Sunset: times.sunset,
+        Merpass: times.merpass,
+        CivilTwilight: `${times.civilTwilightAM} / ${times.civilTwilightPM}`,
+        MoonPhase: times.moonPhase,
+        SunDec: `${sunCoords.dec >= 0 ? '+' : ''}${sunCoords.dec.toFixed(1)}°`,
+        SunAlt: `${sunAltAz.alt.toFixed(1)}°`
+      },
+      `Observed at ${formatNautical(observer.lat, true)}, ${formatNautical(observer.lon, false)}`
+    );
+    setSavedFeedback(true);
+    setTimeout(() => setSavedFeedback(false), 2500);
+  };
 
   // Convert observer date & time to UTC Julian Date
   const jdLocal = getJulianDate(observer.date, observer.time);
@@ -72,8 +96,27 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
     <div className="space-y-4 animate-fadeIn">
       {/* 1. SUN & MOON TIMES CARD */}
       <div>
-        <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--brass)] mb-2 flex items-center gap-1">
-          <Clock className="w-3.5 h-3.5" /> Sunrise, Sunset &amp; Twilight
+        <div className="flex items-center justify-between mb-2">
+          <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--brass)] flex items-center gap-1">
+            <Clock className="w-3.5 h-3.5" /> Sunrise, Sunset &amp; Twilight
+          </div>
+          <button
+            onClick={handleSaveAlmanac}
+            className="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--line)] bg-[var(--card)] hover:border-[var(--brass)] text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer flex items-center gap-1 transition-all"
+            title="Save this ephemeris calculation to My Helm"
+          >
+            {savedFeedback ? (
+              <>
+                <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                <span className="text-emerald-700 dark:text-emerald-400">Saved to My Helm</span>
+              </>
+            ) : (
+              <>
+                <Save className="w-3 h-3 text-[var(--brass)]" />
+                <span>Save to My Helm</span>
+              </>
+            )}
+          </button>
         </div>
         <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-4 shadow-sm">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">

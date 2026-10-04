@@ -40,21 +40,16 @@ export async function initTelemetrySession(
   const sessionId = getSessionId();
   startTime = Date.now();
 
-  let clientInfo = { ip: '127.0.0.1', userAgent: navigator.userAgent, deviceType: 'Desktop' };
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : 'Unknown Browser';
+  let deviceType = 'Desktop';
+  if (/mobile/i.test(ua)) deviceType = 'Mobile';
+  else if (/tablet|ipad/i.test(ua)) deviceType = 'Tablet';
 
-  try {
-    const res = await fetch('/api/client-info');
-    if (res.ok) {
-      const data = await res.json();
-      clientInfo = {
-        ip: data.ip || '127.0.0.1',
-        userAgent: data.userAgent || navigator.userAgent,
-        deviceType: data.deviceType || 'Desktop'
-      };
-    }
-  } catch (err) {
-    console.warn('[Telemetry] Could not fetch client info:', err);
-  }
+  const clientInfo = {
+    ip: 'Direct Client',
+    userAgent: ua,
+    deviceType
+  };
 
   const sessionRef = doc(db, 'user_sessions', sessionId);
 

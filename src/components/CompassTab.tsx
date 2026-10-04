@@ -12,7 +12,8 @@ import {
   toDeg,
   formatNautical
 } from '../utils/astronomy';
-import { Compass, Calculator, Info, Navigation, ArrowRight } from 'lucide-react';
+import { Compass, Calculator, Info, Navigation, ArrowRight, Save, Check } from 'lucide-react';
+import { saveCalculation } from '../utils/syncEngine';
 
 interface CompassTabProps {
   observer: ObserverPosition;
@@ -21,6 +22,21 @@ interface CompassTabProps {
 
 export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarName }) => {
   const [method, setMethod] = useState<'amplitude' | 'azimuth' | 'intercept'>('amplitude');
+  const [savedFeedback, setSavedFeedback] = useState<string | null>(null);
+
+  const handleSaveSight = (title: string, summary: Record<string, any>) => {
+    saveCalculation(
+      title,
+      'compass',
+      `${observer.date} ${observer.time}`,
+      { lat: observer.lat, lon: observer.lon, timezone: observer.timezone },
+      { method, date: observer.date, time: observer.time },
+      summary,
+      `Calculated via ${method.toUpperCase()} method`
+    );
+    setSavedFeedback(title);
+    setTimeout(() => setSavedFeedback(null), 2500);
+  };
 
   // Compute live ephemeris values based on observer's date & time
   const jdLocal = getJulianDate(observer.date, observer.time);
@@ -487,6 +503,30 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
                     <strong>Plotting Check:</strong><br />
                     True Zn = Compass Bearing ({ampResult.obsBearing}°) + Error ({ampResult.error}) = {ampResult.checkTrue}° ✓
                   </div>
+                  <div className="pt-2">
+                    <button
+                      onClick={() => handleSaveSight(`Amplitude Sight (${ampBody.toUpperCase()})`, {
+                        Body: ampBody,
+                        Amplitude: `${ampResult.amp}°`,
+                        TrueZn: `${ampResult.trueZn}°`,
+                        CompassError: ampResult.error,
+                        Deviation: ampResult.deviation
+                      })}
+                      className="w-full py-1.5 px-3 bg-[var(--paper-dim)] border border-[var(--line)] hover:border-[var(--brass)] rounded text-xs font-mono text-[var(--ink)] cursor-pointer flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      {savedFeedback?.includes('Amplitude') ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                          <span className="text-emerald-700 dark:text-emerald-400">Saved to My Helm</span>
+                        </>
+                      ) : (
+                        <>
+                          <Save className="w-3.5 h-3.5 text-[var(--brass)]" />
+                          <span>Save Sight to My Helm</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </>
               ) : (
                 <div className="h-full flex flex-col items-center justify-center text-center text-[var(--ink-soft)] opacity-60 py-12">
@@ -653,6 +693,30 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
                   </div>
                   <div className="text-[10px] text-[var(--ink-soft)] leading-relaxed border-t border-[var(--line)] pt-2 mt-2">
                     <strong>Check:</strong> True Azimuth Zn ({azResult.trueZn}°) is compared against observed bearing on the compass card to locate exact deviation values.
+                  </div>
+                  <div className="pt-2">
+                    <button
+                      onClick={() => handleSaveSight(`Azimuth Sight (${azBody.toUpperCase()})`, {
+                        Body: azBody,
+                        LHA: `${azResult.lha}°`,
+                        TrueZn: `${azResult.trueZn}°`,
+                        CompassError: azResult.error,
+                        Deviation: azResult.deviation
+                      })}
+                      className="w-full py-1.5 px-3 bg-[var(--paper-dim)] border border-[var(--line)] hover:border-[var(--brass)] rounded text-xs font-mono text-[var(--ink)] cursor-pointer flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      {savedFeedback?.includes('Azimuth') ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                          <span className="text-emerald-700 dark:text-emerald-400">Saved to My Helm</span>
+                        </>
+                      ) : (
+                        <>
+                          <Save className="w-3.5 h-3.5 text-[var(--brass)]" />
+                          <span>Save Sight to My Helm</span>
+                        </>
+                      )}
+                    </button>
                   </div>
                 </>
               ) : (
@@ -844,6 +908,31 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
                     2. Draw Azimuth line at {intResult.zn}°.<br />
                     3. Measure {intResult.intercept} along Azimuth line.<br />
                     4. Draw perpendicular line (LOP).
+                  </div>
+                  <div className="pt-2">
+                    <button
+                      onClick={() => handleSaveSight(`Sight Reduction (${intBody.toUpperCase()})`, {
+                        Body: intBody,
+                        Hc: `${intResult.hc}°`,
+                        Ho: `${parseFloat(intHo).toFixed(1)}°`,
+                        Intercept: intResult.intercept,
+                        TrueZn: `${intResult.zn}°`,
+                        CompassError: intResult.error
+                      })}
+                      className="w-full py-1.5 px-3 bg-[var(--paper-dim)] border border-[var(--line)] hover:border-[var(--brass)] rounded text-xs font-mono text-[var(--ink)] cursor-pointer flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      {savedFeedback?.includes('Reduction') ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                          <span className="text-emerald-700 dark:text-emerald-400">Saved to My Helm</span>
+                        </>
+                      ) : (
+                        <>
+                          <Save className="w-3.5 h-3.5 text-[var(--brass)]" />
+                          <span>Save Sight to My Helm</span>
+                        </>
+                      )}
+                    </button>
                   </div>
                 </>
               ) : (

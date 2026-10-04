@@ -119,7 +119,7 @@ export const AboutTab: React.FC<AboutTabProps> = ({
             <p className="text-[11px] text-[var(--ink-soft)] leading-normal flex-1">
               Uses Astronomy Engine for geocentric, topocentric, and refraction-adjusted positions. Accuracy target: sub-arcminute.
             </p>
-            {onOpenAdmin && (
+            {isAdmin && onOpenAdmin && (
               <button
                 onClick={onOpenAdmin}
                 className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-semibold rounded-lg border border-[var(--brass)] bg-[var(--paper-dim)] text-[var(--brass)] hover:bg-[var(--brass)] hover:text-[var(--bg-dark)] transition-all cursor-pointer shadow-sm"
