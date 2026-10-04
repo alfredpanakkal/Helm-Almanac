@@ -1,12 +1,8 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Global Safety Net
-    match /{document=**} {
-      allow read, write: if false;
-    }
-
     function isSignedIn() { return request.auth != null; }
+    function isAdmin() { return isSignedIn() && request.auth.token.admin == true; }
     function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
     function incoming() { return request.resource.data; }
     function existing() { return resource.data; }
@@ -32,22 +28,8 @@ service cloud.firestore {
         && data.createdAt == request.time;
     }
 
-    match /users/{userId}/settings/default {
-      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(userId);
-      allow list: if isSignedIn() && request.auth.uid == userId && isValidId(userId);
-      allow create: if isSignedIn() 
-        && isValidId(userId)
-        && request.auth.uid == userId
-        && isValidUserSettings(incoming());
-        
-      allow update: if isSignedIn()
-        && isValidId(userId)
-        && request.auth.uid == userId
-        && isValidUserSettings(incoming())
-        && incoming().userId == existing().userId
-        && incoming().diff(existing()).affectedKeys().hasAny(['updatedAt', 'defaultLat', 'defaultLon', 'defaultTimezone']);
-        
-      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(userId);
+    match /users/{userId}/{allPaths=**} {
+      allow read, write: if isSignedIn() && request.auth.uid == userId && isValidId(userId);
     }
     
     match /logs/site_stats {
@@ -61,13 +43,13 @@ service cloud.firestore {
     }
 
     match /user_sessions/{sessionId} {
-      allow read, write, delete: if true;
+      allow create: if true;
+      allow read, delete: if isAdmin();
     }
 
     match /feedback/{feedbackId} {
-      allow read: if isSignedIn();
       allow create: if isSignedIn() && isValidFeedback(incoming());
-      allow update, delete: if isSignedIn();
+      allow read, update, delete: if isSignedIn() && (request.auth.uid == resource.data.userId || isAdmin());
     }
   }
 }

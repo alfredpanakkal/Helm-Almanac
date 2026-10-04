@@ -918,12 +918,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div className="flex justify-between py-1 border-b border-[var(--line)]">
                   <span className="text-[var(--ink-soft)]">Authenticated Admin:</span>
                   <span className="font-mono text-[var(--brass)] font-semibold">
-                    {userEmail || 'yoursalfred@gmail.com'}
+                    {userEmail || 'Administrator'}
                   </span>
                 </div>
                 <div className="flex justify-between py-1">
-                  <span className="text-[var(--ink-soft)]">Server Endpoint:</span>
-                  <span className="font-mono text-[var(--ink)]">Express Node / Vite proxy</span>
+                  <span className="text-[var(--ink-soft)]">Deployment Architecture:</span>
+                  <span className="font-mono text-[var(--ink)]">Static SPA (Vercel) / Client Direct</span>
                 </div>
               </div>
             </div>

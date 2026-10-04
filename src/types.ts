@@ -37,6 +37,91 @@ export interface AlmanacResults {
   moonPhase: string;
 }
 
+export type PositionSource = 'GPS' | 'MANUAL' | 'ESTIMATED' | 'IMPORTED';
+export type SyncStatus = 'synced' | 'pending' | 'failed';
+
+export interface SavedPosition {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  timezone: number;
+  source: PositionSource;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+  syncStatus?: SyncStatus;
+}
+
+export type CalculationType = 'almanac' | 'compass' | 'sight' | 'star';
+
+export interface SavedCalculation {
+  id: string;
+  title: string;
+  type: CalculationType;
+  dateTime: string;
+  observerPosition: {
+    lat: number;
+    lon: number;
+    timezone?: number;
+  };
+  inputParameters: Record<string, any>;
+  resultSummary: Record<string, any> | string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+  syncStatus?: SyncStatus;
+}
+
+export interface RecentHistoryItem {
+  id: string;
+  title: string;
+  type: CalculationType;
+  summary: string;
+  timestamp: string;
+  observerPosition?: {
+    lat: number;
+    lon: number;
+  };
+}
+
+export interface VesselProfile {
+  id: string;
+  name: string;
+  imo?: string;
+  mmsi?: string;
+  callSign?: string;
+  length?: number; // meters
+  beam?: number; // meters
+  draft?: number; // meters
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+  syncStatus?: SyncStatus;
+}
+
+export interface UserPreferences {
+  theme: 'system' | 'light' | 'dark';
+  units: 'nautical' | 'metric' | 'imperial';
+  timeFormat: '24h' | '12h';
+  coordinateFormat: 'dms' | 'decimal';
+  defaultTab: string;
+  defaultPosition?: {
+    lat: number;
+    lon: number;
+    timezone: number;
+  };
+  updatedAt: string;
+}
+
+export interface SyncQueueItem {
+  id: string;
+  collection: 'positions' | 'calculations' | 'vessels' | 'preferences';
+  action: 'upsert' | 'delete';
+  data: any;
+  timestamp: string;
+}
+
 export const NAV_STARS: Star[] = [
   { name: "Alpheratz", sha: 357.6, dec: 29.1, mag: 2.1 },
   { name: "Ankaa", sha: 353.2, dec: -42.3, mag: 2.4 },

@@ -1,4 +1,10 @@
-import { ObserverPosition } from '../types';
+import { ObserverPosition, SavedPosition, PositionSource } from '../types';
+import { 
+  loadSavedPositions, 
+  savePosition, 
+  deletePosition,
+  STORAGE_KEYS as SYNC_STORAGE_KEYS 
+} from './syncEngine';
 
 export interface SavedWaypoint {
   id: string;
@@ -7,6 +13,9 @@ export interface SavedWaypoint {
   lon: number;
   timezone: number;
   savedAt: string;
+  source?: PositionSource;
+  notes?: string;
+  syncStatus?: 'synced' | 'pending' | 'failed';
 }
 
 const STORAGE_KEYS = {
@@ -39,6 +48,21 @@ export const saveCachedObserver = (observer: ObserverPosition): void => {
 
 export const loadCachedWaypoints = (): SavedWaypoint[] => {
   try {
+    const positions = loadSavedPositions();
+    if (positions.length > 0) {
+      return positions.map(p => ({
+        id: p.id,
+        name: p.name,
+        lat: p.latitude,
+        lon: p.longitude,
+        timezone: p.timezone,
+        savedAt: p.createdAt,
+        source: p.source,
+        notes: p.notes,
+        syncStatus: p.syncStatus
+      }));
+    }
+
     const data = localStorage.getItem(STORAGE_KEYS.WAYPOINTS);
     if (!data) return [];
     return JSON.parse(data) as SavedWaypoint[];
@@ -48,42 +72,31 @@ export const loadCachedWaypoints = (): SavedWaypoint[] => {
   }
 };
 
-export const saveWaypointToCache = (name: string, lat: number, lon: number, timezone: number): SavedWaypoint[] => {
+export const saveWaypointToCache = (
+  name: string, 
+  lat: number, 
+  lon: number, 
+  timezone: number, 
+  source: PositionSource = 'MANUAL',
+  notes?: string
+): SavedWaypoint[] => {
   try {
-    const current = loadCachedWaypoints();
-    const newWaypoint: SavedWaypoint = {
-      id: Date.now().toString(36) + Math.random().toString(36).substring(2, 5),
-      name: name.trim() || `Waypoint (${lat.toFixed(1)}°, ${lon.toFixed(1)}°)`,
-      lat,
-      lon,
-      timezone,
-      savedAt: new Date().toISOString()
-    };
-    // Deduplicate by name or close coordinate proximity (within 0.001 deg)
-    const updated = [
-      newWaypoint, 
-      ...current.filter(w => 
-        w.name !== newWaypoint.name && 
-        !(Math.abs(w.lat - newWaypoint.lat) < 0.001 && Math.abs(w.lon - newWaypoint.lon) < 0.001)
-      )
-    ].slice(0, 15);
-    localStorage.setItem(STORAGE_KEYS.WAYPOINTS, JSON.stringify(updated));
-    return updated;
+    // Save through syncEngine for local-first persistence & cloud sync
+    savePosition(name, lat, lon, timezone, source, notes);
+    return loadCachedWaypoints();
   } catch (e) {
     console.warn('Failed to save waypoint to localStorage:', e);
-    return [];
+    return loadCachedWaypoints();
   }
 };
 
 export const deleteWaypointFromCache = (id: string): SavedWaypoint[] => {
   try {
-    const current = loadCachedWaypoints();
-    const updated = current.filter(w => w.id !== id);
-    localStorage.setItem(STORAGE_KEYS.WAYPOINTS, JSON.stringify(updated));
-    return updated;
+    deletePosition(id);
+    return loadCachedWaypoints();
   } catch (e) {
     console.warn('Failed to delete waypoint from localStorage:', e);
-    return [];
+    return loadCachedWaypoints();
   }
 };
 

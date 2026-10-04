@@ -106,12 +106,96 @@
         }
       },
       "required": ["userId", "category", "subject", "message", "createdAt"]
+    },
+    "SavedPosition": {
+      "title": "SavedPosition",
+      "description": "User saved observer position or waypoint with nautical source tracking.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "timezone": { "type": "number" },
+        "source": { "type": "string", "enum": ["GPS", "MANUAL", "ESTIMATED", "IMPORTED"] },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "name", "latitude", "longitude", "source", "updatedAt"]
+    },
+    "SavedCalculation": {
+      "title": "SavedCalculation",
+      "description": "User saved celestial observation, sight reduction, or almanac snapshot.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "type": { "type": "string", "enum": ["almanac", "compass", "sight", "star"] },
+        "dateTime": { "type": "string" },
+        "observerPosition": { "type": "object" },
+        "inputParameters": { "type": "object" },
+        "resultSummary": { "type": "object" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "title", "type", "dateTime", "updatedAt"]
+    },
+    "VesselProfile": {
+      "title": "VesselProfile",
+      "description": "User vessel specifications for navigation records.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "imo": { "type": "string" },
+        "mmsi": { "type": "string" },
+        "callSign": { "type": "string" },
+        "length": { "type": "number" },
+        "beam": { "type": "number" },
+        "draft": { "type": "number" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "name", "updatedAt"]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "User layout, unit, and coordinate preferences.",
+      "type": "object",
+      "properties": {
+        "theme": { "type": "string", "enum": ["system", "light", "dark"] },
+        "units": { "type": "string", "enum": ["nautical", "metric", "imperial"] },
+        "timeFormat": { "type": "string", "enum": ["24h", "12h"] },
+        "coordinateFormat": { "type": "string", "enum": ["dms", "decimal"] },
+        "defaultTab": { "type": "string" },
+        "defaultPosition": { "type": "object" },
+        "updatedAt": { "type": "string" }
+      }
     }
   },
   "firestore": {
     "/users/{userId}/settings/default": {
       "schema": "UserSettings",
       "description": "Default settings for the user"
+    },
+    "/users/{userId}/positions/{positionId}": {
+      "schema": "SavedPosition",
+      "description": "User saved nautical positions and waypoints"
+    },
+    "/users/{userId}/calculations/{calcId}": {
+      "schema": "SavedCalculation",
+      "description": "User saved sight reduction and almanac calculations"
+    },
+    "/users/{userId}/vessels/{vesselId}": {
+      "schema": "VesselProfile",
+      "description": "User vessel specifications"
+    },
+    "/users/{userId}/preferences/default": {
+      "schema": "UserPreferences",
+      "description": "User preferences and defaults"
     },
     "/user_sessions/{sessionId}": {
       "schema": "UserSession",
