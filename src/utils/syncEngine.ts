@@ -52,8 +52,7 @@ export function activateUserStorage(userId: string | null, importGuestData = fal
     notifyDataChange('all');
     return true;
   } catch (error) {
-    // Switch to the isolated account namespace even if the guest backup copy
-    // cannot be completed. Never fall back to showing guest records as account data.
+    // Fail closed: never fall back to showing guest records as account data.
     activeStorageScope = userId ? 'user:' + userId : 'guest';
     console.error('[Storage] Account namespace migration failed:', error);
     notifySyncState();
@@ -74,7 +73,11 @@ export function hasStorageImportDecision(userId: string): boolean {
 }
 
 export function markStorageImportDecision(userId: string, choice: 'import' | 'cloud'): void {
-  localStorage.setItem(STORAGE_IMPORT_DECISION_PREFIX + userId, choice);
+  try {
+    localStorage.setItem(STORAGE_IMPORT_DECISION_PREFIX + userId, choice);
+  } catch (error) {
+    console.warn('[Storage] Could not persist guest import choice:', error);
+  }
 }
 
 export function canImportGuestData(userId: string): boolean {
