@@ -1,4 +1,5 @@
 export type StorageAdapter = Pick<Storage, 'getItem' | 'setItem'>;
+export const LEGACY_WAYPOINTS_MIGRATION_KEY = 'helm_waypoints_migrated_v1';
 
 export function scopedStorageKey(key: string, scope: string): string {
   return key + '::' + scope;
@@ -58,6 +59,9 @@ export function migrateStorageScope(
     if (guestValue === null) continue;
     const userKey = scopedStorageKey(key, userScope);
     storage.setItem(userKey, mergeStoredValue(key, storage.getItem(userKey), guestValue));
+    if (key === 'helm_saved_waypoints_cache') {
+      storage.setItem(scopedStorageKey(LEGACY_WAYPOINTS_MIGRATION_KEY, userScope), 'false');
+    }
   }
 }
 
@@ -69,4 +73,49 @@ export function fingerprintStorageValues(values: Array<[string, string | null]>)
     hash = Math.imul(hash ^ source.charCodeAt(index), 16777619);
   }
   return (hash >>> 0).toString(36);
+}
+
+export interface LegacyWaypointRecord {
+  id?: string;
+  name?: string;
+  lat: number;
+  lon: number;
+  timezone?: number;
+  savedAt?: string;
+  updatedAt?: string;
+  notes?: string;
+}
+
+export function mergeLegacyWaypoints<T extends { id: string; updatedAt?: string }>(
+  positions: T[],
+  legacyWaypoints: LegacyWaypointRecord[]
+): T[] {
+  const records = new Map(positions.map(position => [position.id, position]));
+
+  legacyWaypoints.forEach((waypoint, index) => {
+    if (!Number.isFinite(waypoint.lat) || waypoint.lat < -90 || waypoint.lat > 90 ||
+        !Number.isFinite(waypoint.lon) || waypoint.lon < -180 || waypoint.lon > 180) return;
+
+    const timestamp = waypoint.updatedAt || waypoint.savedAt || new Date(0).toISOString();
+    const id = waypoint.id || 'migrated_' + index + '_' + timestamp.replace(/[^0-9]/g, '');
+    const migrated = {
+      id,
+      name: waypoint.name?.trim() || 'Waypoint',
+      latitude: waypoint.lat,
+      longitude: waypoint.lon,
+      timezone: waypoint.timezone ?? 0,
+      source: 'MANUAL',
+      notes: waypoint.notes,
+      createdAt: waypoint.savedAt || timestamp,
+      updatedAt: timestamp,
+      syncStatus: 'pending'
+    } as T;
+
+    const current = records.get(id);
+    const currentTime = Date.parse(current?.updatedAt || '') || 0;
+    const incomingTime = Date.parse(timestamp) || 0;
+    if (!current || incomingTime > currentTime) records.set(id, migrated);
+  });
+
+  return Array.from(records.values());
 }
