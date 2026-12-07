@@ -37,10 +37,15 @@ export async function initTelemetrySession(
 
   const sessionRef = doc(db, 'user_sessions', sessionId);
   let disposed = false;
-  let writeInFlight = false;
+  let writeInFlight: Promise<void> | null = null;
 
   const updateSession = async (isLeaving = false, isInitial = false) => {
-    if ((disposed && !isLeaving) || writeInFlight) return;
+    if (disposed && !isLeaving) return;
+    if (writeInFlight) {
+      await writeInFlight;
+      if (isLeaving) return updateSession(true);
+      return;
+    }
     // Capture identity at session creation so auth changes cannot rewrite ownership.
     const userId = sessionUserId;
     // Never send email, IP, or precise observer coordinates to public telemetry.
@@ -56,13 +61,13 @@ export async function initTelemetrySession(
     };
     if (isInitial) payload.startedAt = serverTimestamp();
 
-    writeInFlight = true;
+    const write = setDoc(sessionRef, payload, { merge: true })
+      .catch(err => { console.error('[Telemetry] Error updating session:', err); });
+    writeInFlight = write;
     try {
-      await setDoc(sessionRef, payload, { merge: true });
-    } catch (err) {
-      console.error('[Telemetry] Error updating session:', err);
+      await write;
     } finally {
-      writeInFlight = false;
+      if (writeInFlight === write) writeInFlight = null;
     }
   };
 
