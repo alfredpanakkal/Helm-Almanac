@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { parseBoundedNumber } from '../src/utils/inputValidation';
 import { removeProcessedQueueItems, mergeLatestLocalRecords } from '../src/utils/syncQueue';
 import type { SyncQueueItem } from '../src/types';
-import { migrateStorageScope, scopedStorageKey, LEGACY_STORAGE_MIGRATION_KEY } from '../src/utils/storageScope';
+import { migrateStorageScope, scopedStorageKey } from '../src/utils/storageScope';
 
 test('bounded number parser rejects empty, invalid and out-of-range input', () => {
   assert.equal(parseBoundedNumber('', 0, 360), null);
@@ -26,32 +26,32 @@ test('sync queue reconciliation preserves newer edits to the same record', () =>
   assert.deepEqual(removeProcessedQueueItems([original, unrelated], [original]), [unrelated]);
 });
 
-test('storage migration isolates guest data and imports it only when requested', () => {
+test('storage migration imports guest data only after explicit consent', () => {
+  const legacyKey = 'helm_positions_cache';
   const values = new Map<string, string>([
-    ['helm_positions_cache', JSON.stringify([{ id: 'guest-1', updatedAt: '2026-01-01T00:00:00.000Z' }])]
+    [legacyKey, JSON.stringify([{ id: 'guest-1', updatedAt: '2026-01-01T00:00:00.000Z' }])]
   ]);
   const storage = {
     getItem: (key: string) => values.get(key) ?? null,
     setItem: (key: string, value: string) => { values.set(key, value); }
   };
 
-  migrateStorageScope(storage, ['helm_positions_cache'], 'user-a', false);
-  assert.equal(values.get(LEGACY_STORAGE_MIGRATION_KEY), 'true');
-  assert.equal(values.get(scopedStorageKey('helm_positions_cache', 'guest')), values.get('helm_positions_cache'));
-  assert.equal(values.has(scopedStorageKey('helm_positions_cache', 'user:user-a')), false);
+  migrateStorageScope(storage, [legacyKey], 'user-a', false);
+  assert.equal(values.has(scopedStorageKey(legacyKey, 'user:user-a')), false);
+  assert.ok(values.has(legacyKey), 'guest source remains untouched');
 
-  migrateStorageScope(storage, ['helm_positions_cache'], 'user-a', true);
+  migrateStorageScope(storage, [legacyKey], 'user-a', true);
   assert.deepEqual(
-    JSON.parse(values.get(scopedStorageKey('helm_positions_cache', 'user:user-a')) || '[]'),
+    JSON.parse(values.get(scopedStorageKey(legacyKey, 'user:user-a')) || '[]'),
     [{ id: 'guest-1', updatedAt: '2026-01-01T00:00:00.000Z' }]
   );
-  assert.ok(values.has('helm_positions_cache'), 'legacy source is retained as a recovery copy');
+  assert.ok(values.has(legacyKey), 'guest source remains available after import');
 });
 
 test('storage migration merges records by ID and keeps the newer version', () => {
   const key = 'helm_positions_cache';
   const values = new Map<string, string>([
-    [scopedStorageKey(key, 'guest'), JSON.stringify([
+    [key, JSON.stringify([
       { id: 'same', name: 'Guest old', updatedAt: '2026-01-01T00:00:00.000Z' },
       { id: 'guest-only', name: 'Guest only', updatedAt: '2026-01-02T00:00:00.000Z' }
     ])],
@@ -59,7 +59,6 @@ test('storage migration merges records by ID and keeps the newer version', () =>
       { id: 'same', name: 'Account newer', updatedAt: '2026-02-01T00:00:00.000Z' },
       { id: 'account-only', name: 'Account only', updatedAt: '2026-01-03T00:00:00.000Z' }
     ])],
-    [LEGACY_STORAGE_MIGRATION_KEY, 'true']
   ]);
   const storage = {
     getItem: (storageKey: string) => values.get(storageKey) ?? null,
