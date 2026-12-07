@@ -17,7 +17,7 @@ import {
   loadCachedTab, 
   saveCachedTab 
 } from './utils/storage';
-import { initSyncEngine, syncAllWithCloud, getSyncQueue, activateUserStorage, hasLocalGuestData, hasStorageImportDecision, markStorageImportDecision } from './utils/syncEngine';
+import { initSyncEngine, syncAllWithCloud, getSyncQueue, activateUserStorage, hasLocalGuestData, hasStorageImportDecision, markStorageImportDecision, canImportGuestData } from './utils/syncEngine';
 
 import { auth, db, handleFirestoreError, OperationType } from './firebase';
 import { signInWithPopup, GoogleAuthProvider, onAuthStateChanged, User, signOut } from 'firebase/auth';
@@ -139,7 +139,7 @@ export default function App() {
         }
         const accountTab = loadCachedTab();
         setActiveTab(accountTab && ['almanac', 'stars', 'compass', 'myhelm', 'accuracy', 'about'].includes(accountTab) ? accountTab as any : 'almanac');
-        if (hasGuestData && !hasStorageImportDecision(currentUser.uid)) {
+        if (hasGuestData && canImportGuestData(currentUser.uid) && !hasStorageImportDecision(currentUser.uid)) {
           setFirstLoginPrompt({ show: true, pendingCount: pendingQueue.length });
         } else {
           syncAllWithCloud(currentUser);
