@@ -125,7 +125,7 @@ export function mergeLegacyWaypoints<T extends { id: string; updatedAt?: string 
       createdAt: waypoint.savedAt || timestamp,
       updatedAt: timestamp,
       syncStatus: 'pending'
-    } as T;
+    } as unknown as T;
 
     const current = records.get(id);
     const currentTime = Date.parse(current?.updatedAt || '') || 0;
