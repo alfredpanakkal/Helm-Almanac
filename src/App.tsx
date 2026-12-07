@@ -437,6 +437,16 @@ export default function App() {
           <div>
             <span>UTC Clock: {utcClock} UTC</span>
           </div>
+          <nav
+            aria-label="Public navigation resources"
+            className="w-full flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-[var(--line)] pt-2"
+          >
+            <a className="underline underline-offset-2 hover:text-[var(--brass)]" href="/nautical-almanac/">Online Nautical Almanac</a>
+            <a className="underline underline-offset-2 hover:text-[var(--brass)]" href="/celestial-navigation/">Celestial Navigation</a>
+            <a className="underline underline-offset-2 hover:text-[var(--brass)]" href="/star-chart/">Navigational Star Chart</a>
+            <a className="underline underline-offset-2 hover:text-[var(--brass)]" href="/compass-error/">Compass Error Guide</a>
+            <a className="underline underline-offset-2 hover:text-[var(--brass)]" href="/about/">About Helm Almanac</a>
+          </nav>
         </footer>
 
         {/* FIRST LOGIN / LOCAL DATA MERGE PROMPT */}
