@@ -43,8 +43,12 @@ export function getScopedStorageKey(key: string): string {
 
 export function activateUserStorage(userId: string | null, importGuestData = false): boolean {
   try {
+    if (userId && importGuestData && !canImportGuestData(userId)) return false;
     migrateStorageScope(localStorage, Object.values(STORAGE_KEYS), userId, importGuestData);
-    if (userId && importGuestData) markStorageImportDecision(userId, 'import');
+    if (userId && importGuestData) {
+      localStorage.setItem(STORAGE_IMPORT_OWNER_KEY, userId);
+      markStorageImportDecision(userId, 'import');
+    }
     activeStorageScope = userId ? 'user:' + userId : 'guest';
     notifySyncState();
     notifyDataChange('all');
@@ -61,6 +65,7 @@ export function activateUserStorage(userId: string | null, importGuestData = fal
 }
 
 const STORAGE_IMPORT_DECISION_PREFIX = 'helm_storage_import_decision:';
+const STORAGE_IMPORT_OWNER_KEY = 'helm_storage_import_owner';
 
 export function hasStorageImportDecision(userId: string): boolean {
   return localStorage.getItem(STORAGE_IMPORT_DECISION_PREFIX + userId) !== null;
@@ -68,6 +73,11 @@ export function hasStorageImportDecision(userId: string): boolean {
 
 export function markStorageImportDecision(userId: string, choice: 'import' | 'cloud'): void {
   localStorage.setItem(STORAGE_IMPORT_DECISION_PREFIX + userId, choice);
+}
+
+export function canImportGuestData(userId: string): boolean {
+  const owner = localStorage.getItem(STORAGE_IMPORT_OWNER_KEY);
+  return !owner || owner === userId;
 }
 
 export function hasLocalGuestData(): boolean {
