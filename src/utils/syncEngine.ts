@@ -629,17 +629,21 @@ export async function syncAllWithCloud(user = auth.currentUser): Promise<{ succe
   }
 
   if (isFullSyncing) return { success: false, message: 'A full sync is already running' };
+  const syncScope = activeStorageScope;
+  const isCurrentAccount = () => auth.currentUser?.uid === user.uid && activeStorageScope === syncScope;
   isFullSyncing = true;
 
   try {
     // Flush queued writes first; do not pull stale cloud data over pending deletes/updates.
     const outgoing = await processSyncQueue(true);
+    if (!isCurrentAccount()) return { success: false, message: 'Account changed during sync' };
     if (!outgoing.success) return { success: false, message: 'Some local changes are still pending. Full sync was paused to protect them.' };
     isSyncing = true;
     notifySyncState();
 
     // 2. Pull remote positions
     const posSnap = await getDocs(collection(db, 'users', user.uid, 'positions'));
+    if (!isCurrentAccount()) return { success: false, message: 'Account changed during sync' };
     const localPositions = loadSavedPositions();
     const posMap = new Map<string, SavedPosition>();
     localPositions.forEach(p => posMap.set(p.id, p));
@@ -671,6 +675,7 @@ export async function syncAllWithCloud(user = auth.currentUser): Promise<{ succe
 
     // 3. Pull remote calculations
     const calcSnap = await getDocs(collection(db, 'users', user.uid, 'calculations'));
+    if (!isCurrentAccount()) return { success: false, message: 'Account changed during sync' };
     const localCalcs = loadSavedCalculations();
     const calcMap = new Map<string, SavedCalculation>();
     localCalcs.forEach(c => calcMap.set(c.id, c));
@@ -700,6 +705,7 @@ export async function syncAllWithCloud(user = auth.currentUser): Promise<{ succe
 
     // 4. Pull remote vessels
     const vesselSnap = await getDocs(collection(db, 'users', user.uid, 'vessels'));
+    if (!isCurrentAccount()) return { success: false, message: 'Account changed during sync' };
     const localVessels = loadVessels();
     const vesselMap = new Map<string, VesselProfile>();
     localVessels.forEach(v => vesselMap.set(v.id, v));
@@ -729,6 +735,7 @@ export async function syncAllWithCloud(user = auth.currentUser): Promise<{ succe
 
     // 5. Pull remote preferences
     const prefSnap = await getDoc(doc(db, 'users', user.uid, 'preferences', 'default'));
+    if (!isCurrentAccount()) return { success: false, message: 'Account changed during sync' };
     if (prefSnap.exists()) {
       const remotePref = prefSnap.data() as UserPreferences;
       const localPref = loadUserPreferences();
@@ -742,6 +749,7 @@ export async function syncAllWithCloud(user = auth.currentUser): Promise<{ succe
     // Flush writes created during the pull after releasing the pull lock.
     isSyncing = false;
     const outgoingAfterPull = await processSyncQueue(true);
+    if (!isCurrentAccount()) return { success: false, message: 'Account changed during sync' };
     if (!outgoingAfterPull.success) return { success: false, message: 'Cloud data was pulled, but some local changes remain queued.' };
 
     lastSyncedAt = new Date().toISOString();
