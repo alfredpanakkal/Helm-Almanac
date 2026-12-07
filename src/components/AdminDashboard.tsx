@@ -226,6 +226,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     return `${dateStr} ${timeStr}`;
   };
 
+  const isSessionOnline = (session: SessionData): boolean => {
+    if (!session.isOnline || !session.lastPingAt) return false;
+    const lastPingMs = typeof session.lastPingAt.toMillis === 'function'
+      ? session.lastPingAt.toMillis()
+      : new Date(session.lastPingAt).getTime();
+    const ageMs = Date.now() - lastPingMs;
+    return Number.isFinite(lastPingMs) && ageMs >= -60000 && ageMs < 120000;
+  };
+
   // Filtered and sorted session list
   const filteredSessions = sessions.filter((sess) => {
     const matchesSearch =
@@ -237,7 +246,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
     if (!matchesSearch) return false;
 
-    if (statusFilter === 'online') return sess.isOnline;
+    if (statusFilter === 'online') return isSessionOnline(sess);
     if (statusFilter === 'authenticated') return Boolean(sess.userId || sess.userEmail);
     if (statusFilter === 'mobile') return sess.deviceType === 'Mobile';
 
@@ -245,7 +254,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   }).sort((a, b) => {
     let cmp = 0;
     if (sessionSort.key === 'status') {
-      cmp = (a.isOnline === b.isOnline) ? 0 : (a.isOnline ? 1 : -1);
+      const onlineA = isSessionOnline(a);
+      const onlineB = isSessionOnline(b);
+      cmp = (onlineA === onlineB) ? 0 : (onlineA ? 1 : -1);
     } else if (sessionSort.key === 'userEmail') {
       const emailA = a.userEmail || a.userId || '';
       const emailB = b.userEmail || b.userId || '';
@@ -282,7 +293,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   // Calculate high level metrics
   const now = Date.now();
-  const onlineCount = sessions.filter(s => s.isOnline).length;
+  const onlineCount = sessions.filter(isSessionOnline).length;
   const uniqueIps = new Set(sessions.map(s => s.ip).filter(Boolean)).size;
   const totalDuration = sessions.reduce((acc, curr) => acc + (curr.durationSeconds || 0), 0);
   const avgDurationSeconds = sessions.length > 0 ? Math.round(totalDuration / sessions.length) : 0;
@@ -301,7 +312,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const handleClearInactiveSessions = async () => {
     if (!window.confirm('Are you sure you want to delete all offline user sessions from Firestore?')) return;
     try {
-      const offline = sessions.filter(s => !s.isOnline);
+      const offline = sessions.filter(s => !isSessionOnline(s));
       for (const s of offline) {
         await deleteDoc(doc(db, 'user_sessions', s.id));
       }
@@ -318,7 +329,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       escapeCsv(s.userEmail || s.userId || 'Anonymous'),
       escapeCsv(s.ip || ''),
       escapeCsv(s.deviceType || 'Desktop'),
-      escapeCsv(s.isOnline ? 'Yes' : 'No'),
+      escapeCsv(isSessionOnline(s) ? 'Yes' : 'No'),
       escapeCsv(s.durationSeconds || 0),
       escapeCsv(typeof s.lat === 'number' ? s.lat : ''),
       escapeCsv(typeof s.lon === 'number' ? s.lon : ''),
@@ -369,7 +380,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       const values = [
         ['Status', 'User / Email', 'IP Address', 'Device', 'Duration', 'Last Active'],
         ...filteredSessions.map(sess => [
-          sess.isOnline ? 'Online' : 'Offline',
+          isSessionOnline(sess) ? 'Online' : 'Offline',
           sess.userEmail || sess.userId || 'Anonymous',
           sess.ip || 'Unknown',
           sess.deviceType || 'Unknown',
@@ -756,7 +767,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <tr key={sess.id} className="hover:bg-[var(--paper-dim)]/50 transition-colors">
                         {/* Status */}
                         <td className="p-3">
-                          {sess.isOnline ? (
+                          {isSessionOnline(sess) ? (
                             <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-medium bg-emerald-500/15 text-emerald-600 border border-emerald-500/30">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                               Online
