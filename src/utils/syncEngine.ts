@@ -10,7 +10,7 @@ import {
 } from '../types';
 import { auth, db } from '../firebase';
 import { removeProcessedQueueItems, mergeLatestLocalRecords } from './syncQueue';
-import { migrateStorageScope, scopedStorageKey, fingerprintStorageValues } from './storageScope';
+import { migrateStorageScope, scopedStorageKey, fingerprintStorageValues, LEGACY_WAYPOINTS_MIGRATION_KEY, mergeLegacyWaypoints } from './storageScope';
 import { 
   collection, 
   doc, 
@@ -202,35 +202,27 @@ function enqueueSync(coll: 'positions' | 'calculations' | 'vessels' | 'preferenc
 // -------------------------------------------------------------
 export function loadSavedPositions(): SavedPosition[] {
   try {
-    const raw = localStorage.getItem(getScopedStorageKey(STORAGE_KEYS.POSITIONS));
+    const positionsKey = getScopedStorageKey(STORAGE_KEYS.POSITIONS);
+    const migrationKey = getScopedStorageKey(LEGACY_WAYPOINTS_MIGRATION_KEY);
+    const raw = localStorage.getItem(positionsKey);
     let positions: SavedPosition[] = raw ? JSON.parse(raw) : [];
 
-    // Backward compatibility: migrate legacy waypoints if positions empty
-    if (positions.length === 0) {
+    // Migrate legacy waypoints once per workspace, even when saved positions already exist.
+    if (localStorage.getItem(migrationKey) !== 'true') {
       const legacyRaw = localStorage.getItem(getScopedStorageKey(STORAGE_KEYS.LEGACY_WAYPOINTS));
       if (legacyRaw) {
-        try {
-          const legacy = JSON.parse(legacyRaw);
-          if (Array.isArray(legacy) && legacy.length > 0) {
-            positions = legacy.map((wp: any) => ({
-              id: wp.id || `migrated_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-              name: wp.name || 'Waypoint',
-              latitude: wp.lat,
-              longitude: wp.lon,
-              timezone: wp.timezone || 0,
-              source: 'MANUAL' as PositionSource,
-              createdAt: wp.savedAt || new Date().toISOString(),
-              updatedAt: wp.savedAt || new Date().toISOString(),
-              syncStatus: 'pending' as SyncStatus
-            }));
-            saveSavedPositions(positions, false);
-          }
-        } catch (e) {}
+        const legacy = JSON.parse(legacyRaw);
+        if (Array.isArray(legacy) && legacy.length > 0) {
+          positions = mergeLegacyWaypoints(positions, legacy);
+          localStorage.setItem(positionsKey, JSON.stringify(positions));
+        }
       }
+      localStorage.setItem(migrationKey, 'true');
     }
 
     return positions;
   } catch (e) {
+    console.warn('Failed to load or migrate saved positions:', e);
     return [];
   }
 }
