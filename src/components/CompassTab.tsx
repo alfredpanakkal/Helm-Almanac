@@ -101,6 +101,10 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
 
   const calculateAmplitude = () => {
     const lat = Math.abs(observer.lat);
+    if (!Number.isFinite(lat) || lat >= 90 - 1e-8) {
+      alert('Amplitude is undefined at the geographic poles.');
+      return;
+    }
     const latRad = toRad(lat);
     const decDeg = readNumber(ampDecDeg, 0, 90);
     const decMin = readNumber(ampDecMin, 0, 59.9999);
@@ -114,8 +118,9 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
     const dec = decVal * (ampDecDir === "N" ? 1 : -1);
     const decRad = toRad(dec);
 
-    const sinAmp = Math.sin(decRad) / Math.cos(latRad);
-    if (Math.abs(sinAmp) > 1) {
+    const cosLat = Math.cos(latRad);
+    const sinAmp = Math.sin(decRad) / cosLat;
+    if (!Number.isFinite(sinAmp) || Math.abs(sinAmp) > 1) {
       alert("Celestial body is circumpolar or never rises at this Latitude.");
       return;
     }
@@ -218,9 +223,13 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
     // cos Z = (sin Dec - sin Lat * sin Alt) / (cos Lat * cos Alt)
     const num = Math.sin(decRad) - Math.sin(latRad) * Math.sin(altRad);
     const den = Math.cos(latRad) * Math.cos(altRad);
+    if (!Number.isFinite(den) || Math.abs(den) < 1e-10) {
+      alert('Azimuth is undefined for this observer latitude and altitude.');
+      return;
+    }
     const cosZ = num / den;
 
-    if (Math.abs(cosZ) > 1) {
+    if (!Number.isFinite(cosZ) || Math.abs(cosZ) > 1) {
       alert("Invalid math limits. Check inputs.");
       return;
     }
@@ -313,13 +322,25 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
 
     // sin Hc = sin Lat * sin Dec + cos Lat * cos Dec * cos LHA
     const sinHc = Math.sin(latRad) * Math.sin(decRad) + Math.cos(latRad) * Math.cos(decRad) * Math.cos(lhaRad);
+    if (!Number.isFinite(sinHc) || Math.abs(sinHc) > 1) {
+      alert('Sight reduction is undefined for the supplied position and celestial coordinates.');
+      return;
+    }
     const HcRad = Math.asin(sinHc);
     const Hc = toDeg(HcRad);
 
     // cos Z = (sin Dec - sin Lat * sin Hc) / (cos Lat * cos Hc)
     const num = Math.sin(decRad) - Math.sin(latRad) * Math.sin(HcRad);
     const den = Math.cos(latRad) * Math.cos(HcRad);
+    if (!Number.isFinite(den) || Math.abs(den) < 1e-10) {
+      alert('True azimuth is undefined at this assumed position.');
+      return;
+    }
     const cosZ = num / den;
+    if (!Number.isFinite(cosZ) || Math.abs(cosZ) > 1 + 1e-10) {
+      alert('True azimuth is undefined for the supplied sight.');
+      return;
+    }
 
     const zAngle = toDeg(Math.acos(Math.max(-1, Math.min(1, cosZ))));
 
