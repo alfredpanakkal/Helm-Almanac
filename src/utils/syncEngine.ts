@@ -161,18 +161,22 @@ export function subscribeToDataChanges(listener: DataChangeListener): () => void
 // -------------------------------------------------------------
 // Offline Queue Management
 // -------------------------------------------------------------
-export function getSyncQueue(): SyncQueueItem[] {
+function readSyncQueue(storageKey = getScopedStorageKey(STORAGE_KEYS.SYNC_QUEUE)): SyncQueueItem[] {
   try {
-    const raw = localStorage.getItem(getScopedStorageKey(STORAGE_KEYS.SYNC_QUEUE));
+    const raw = localStorage.getItem(storageKey);
     return raw ? JSON.parse(raw) : [];
-  } catch (e) {
+  } catch {
     return [];
   }
 }
 
-function saveSyncQueue(queue: SyncQueueItem[]) {
+export function getSyncQueue(): SyncQueueItem[] {
+  return readSyncQueue();
+}
+
+function saveSyncQueue(queue: SyncQueueItem[], storageKey = getScopedStorageKey(STORAGE_KEYS.SYNC_QUEUE)) {
   try {
-    localStorage.setItem(getScopedStorageKey(STORAGE_KEYS.SYNC_QUEUE), JSON.stringify(queue));
+    localStorage.setItem(storageKey, JSON.stringify(queue));
     notifySyncState();
   } catch (e) {
     console.warn('Failed to save sync queue:', e);
@@ -535,7 +539,10 @@ export async function processSyncQueue(allowDuringFullSync = false): Promise<{ s
     return { success: false, processed: 0 };
   }
 
-  const queue = getSyncQueue();
+  const syncScope = activeStorageScope;
+  const queueStorageKey = getScopedStorageKey(STORAGE_KEYS.SYNC_QUEUE);
+  const isCurrentAccount = () => auth.currentUser?.uid === user.uid && activeStorageScope === syncScope;
+  const queue = readSyncQueue(queueStorageKey);
   if (queue.length === 0) {
     return { success: true, processed: 0 };
   }
@@ -548,6 +555,10 @@ export async function processSyncQueue(allowDuringFullSync = false): Promise<{ s
   let processedCount = 0;
 
   for (const item of queue) {
+    if (!isCurrentAccount()) {
+      lastSyncError = 'Account changed during sync';
+      break;
+    }
     try {
       const itemRef = doc(db, 'users', user.uid, item.collection, item.id);
       if (item.action === 'delete') {
@@ -560,6 +571,11 @@ export async function processSyncQueue(allowDuringFullSync = false): Promise<{ s
           userId: user.uid,
           cloudUpdatedAt: serverTimestamp()
         }, { merge: true });
+      }
+
+      if (!isCurrentAccount()) {
+        lastSyncError = 'Account changed during sync';
+        break;
       }
 
       // Mark locally as synced
@@ -591,16 +607,17 @@ export async function processSyncQueue(allowDuringFullSync = false): Promise<{ s
     } catch (err: any) {
       console.warn(`[SyncEngine] Failed syncing ${item.collection}/${item.id}:`, err);
       lastSyncError = err?.message || 'Sync failed';
+      if (!isCurrentAccount()) break;
     }
   }
 
-  saveSyncQueue(removeProcessedQueueItems(getSyncQueue(), processedItems));
+  saveSyncQueue(removeProcessedQueueItems(readSyncQueue(queueStorageKey), processedItems), queueStorageKey);
   lastSyncedAt = new Date().toISOString();
   isSyncing = false;
   notifySyncState();
   notifyDataChange('all');
 
-  return { success: getSyncQueue().length === 0, processed: processedCount };
+  return { success: isCurrentAccount() && readSyncQueue(queueStorageKey).length === 0, processed: processedCount };
 }
 
 // -------------------------------------------------------------
