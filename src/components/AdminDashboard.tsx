@@ -378,7 +378,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       const spreadsheet = await createRes.json();
       
       const values = [
-        ['Status', 'User / Email', 'IP Address', 'Device', 'Duration', 'Last Active'],
+        ['Status', 'User / ID', 'IP (legacy)', 'Device', 'Duration', 'Last Active'],
         ...filteredSessions.map(sess => [
           isSessionOnline(sess) ? 'Online' : 'Offline',
           sess.userEmail || sess.userId || 'Anonymous',
@@ -731,7 +731,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       User / Email {renderSortIndicator('userEmail')}
                     </th>
                     <th className="p-3 font-medium cursor-pointer hover:bg-[var(--line)] transition-colors" onClick={() => handleSort('ip')}>
-                      IP Address {renderSortIndicator('ip')}
+                      IP (legacy) {renderSortIndicator('ip')}
                     </th>
                     <th className="p-3 font-medium cursor-pointer hover:bg-[var(--line)] transition-colors" onClick={() => handleSort('deviceType')}>
                       Device / Tab {renderSortIndicator('deviceType')}
@@ -790,7 +790,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           </div>
                         </td>
 
-                        {/* IP Address */}
+                        {/* Legacy IP field */}
                         <td className="p-3 font-mono">
                           <span className="px-1.5 py-0.5 rounded bg-[var(--paper-dim)] border border-[var(--line)] text-[var(--ink)]">
                             {sess.ip || 'Not collected'}
@@ -1152,7 +1152,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <div className="text-[var(--ink)] font-semibold">{selectedSession.userEmail || selectedSession.userId || 'Anonymous'}</div>
                 </div>
                 <div className="p-3 rounded-lg bg-[var(--paper-dim)] border border-[var(--line)]">
-                  <div className="text-[var(--ink-soft)]">IP Address:</div>
+                  <div className="text-[var(--ink-soft)]">IP (legacy):</div>
                   <div className="text-[var(--ink)] font-semibold">{selectedSession.ip || 'Not collected'}</div>
                 </div>
               </div>
