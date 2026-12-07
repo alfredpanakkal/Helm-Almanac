@@ -43,28 +43,27 @@ service cloud.firestore {
     }
 
     function isValidSession(data, sessionId) {
-      return data.keys().hasAll(['sessionId', 'userEmail', 'userId', 'ip', 'userAgent', 'deviceType', 'lat', 'lon', 'activeTab', 'lastPingAt', 'durationSeconds', 'isOnline'])
-        && data.keys().hasOnly(['sessionId', 'userEmail', 'userId', 'ip', 'userAgent', 'deviceType', 'lat', 'lon', 'activeTab', 'startedAt', 'lastPingAt', 'durationSeconds', 'isOnline'])
+      return data.keys().hasAll(['sessionId', 'userId', 'userAgent', 'deviceType', 'activeTab', 'lastPingAt', 'durationSeconds', 'isOnline'])
+        && data.keys().hasOnly(['sessionId', 'userId', 'userAgent', 'deviceType', 'activeTab', 'startedAt', 'lastPingAt', 'durationSeconds', 'isOnline'])
         && data.sessionId == sessionId
         && isValidId(sessionId)
-        && (data.userEmail == null || (data.userEmail is string && data.userEmail.size() <= 254))
-        && (data.userId == null || (data.userId is string && data.userId.size() <= 128))
-        && data.ip is string && data.ip.size() <= 64
         && data.userAgent is string && data.userAgent.size() <= 500
         && data.deviceType in ['Desktop', 'Mobile', 'Tablet']
-        && data.lat is number && data.lat >= -90 && data.lat <= 90
-        && data.lon is number && data.lon >= -180 && data.lon <= 180
         && data.activeTab is string && data.activeTab.size() <= 32
         && data.lastPingAt == request.time
         && data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 604800
         && data.isOnline is bool
+        && ((request.auth == null && data.userId == null)
+          || (request.auth != null && data.userId == request.auth.uid))
         && (!('startedAt' in data) || data.startedAt == request.time);
     }
 
     match /user_sessions/{sessionId} {
-      allow create: if isValidSession(incoming(), sessionId) && incoming().keys().hasAll(['startedAt']);
+      allow create: if isValidSession(incoming(), sessionId)
+                    && incoming().keys().hasAll(['startedAt']);
       allow update: if isValidSession(incoming(), sessionId)
-                    && incoming().startedAt == resource.data.startedAt;
+                    && incoming().startedAt == resource.data.startedAt
+                    && incoming().userId == resource.data.userId;
       allow read, delete: if isAdmin();
     }
 
