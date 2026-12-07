@@ -3,6 +3,21 @@ import { ObserverPosition } from './types';
 import { HeaderControls } from './components/HeaderControls';
 import { AlmanacTab } from './components/AlmanacTab';
 
+import { initTelemetrySession } from './utils/telemetry';
+import { formatNautical } from './utils/astronomy';
+import { Compass, MapPin, Calendar, Clock, Anchor, Ship, Info, Navigation, Award, LogIn, LogOut, ShieldCheck, Bookmark } from 'lucide-react';
+import { 
+  loadCachedObserver, 
+  saveCachedObserver, 
+  loadCachedTab, 
+  saveCachedTab 
+} from './utils/storage';
+import { initSyncEngine, syncAllWithCloud, getSyncQueue } from './utils/syncEngine';
+
+import { auth, db, handleFirestoreError, OperationType } from './firebase';
+import { signInWithPopup, GoogleAuthProvider, onAuthStateChanged, User, signOut } from 'firebase/auth';
+import { doc, getDoc, setDoc, serverTimestamp, increment } from 'firebase/firestore';
+
 const StarChartTab = lazy(() =>
   import('./components/StarChartTab').then(({ StarChartTab }) => ({ default: StarChartTab }))
 );
@@ -28,20 +43,6 @@ const TabLoadingFallback = () => (
     Loading workspace…
   </div>
 );
-import { initTelemetrySession } from './utils/telemetry';
-import { formatNautical } from './utils/astronomy';
-import { Compass, MapPin, Calendar, Clock, Anchor, Ship, Info, Navigation, Award, LogIn, LogOut, ShieldCheck, Bookmark } from 'lucide-react';
-import { 
-  loadCachedObserver, 
-  saveCachedObserver, 
-  loadCachedTab, 
-  saveCachedTab 
-} from './utils/storage';
-import { initSyncEngine, syncAllWithCloud, getSyncQueue } from './utils/syncEngine';
-
-import { auth, db, handleFirestoreError, OperationType } from './firebase';
-import { signInWithPopup, GoogleAuthProvider, onAuthStateChanged, User, signOut } from 'firebase/auth';
-import { doc, getDoc, setDoc, serverTimestamp, increment } from 'firebase/firestore';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<'almanac' | 'stars' | 'compass' | 'myhelm' | 'accuracy' | 'about'>(() => {
