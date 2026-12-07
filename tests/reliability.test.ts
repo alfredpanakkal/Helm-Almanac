@@ -125,30 +125,38 @@ test('legacy waypoint migration merges into existing positions and ignores inval
   assert.equal(merged.find(item => item.id === 'guest-waypoint')?.latitude, 11);
 });
 
-test('importing legacy waypoints resets the account migration marker', () => {
+test('account import merges legacy waypoints directly into saved positions', () => {
   const legacyKey = 'helm_saved_waypoints_cache';
-  const markerKey = scopedStorageKey(LEGACY_WAYPOINTS_MIGRATION_KEY, 'user:user-a');
-  const values = new Map<string, string>([[legacyKey, JSON.stringify([{ id: 'wp1', lat: 10, lon: 20 }])], [markerKey, 'true']]);
+  const positionsKey = scopedStorageKey('helm_positions_cache', 'user:user-a');
+  const values = new Map<string, string>([
+    [legacyKey, JSON.stringify([{ id: 'wp1', name: 'Guest waypoint', lat: 10, lon: 20 }])],
+    [positionsKey, JSON.stringify([{ id: 'account-position', name: 'Account position', latitude: 1, longitude: 2 }])]
+  ]);
   const storage = {
     getItem: (key: string) => values.get(key) ?? null,
     setItem: (key: string, value: string) => { values.set(key, value); }
   };
   migrateStorageScope(storage, [legacyKey], 'user-a', true);
-  assert.equal(values.get(markerKey), 'false');
+  const positions = JSON.parse(values.get(positionsKey) || '[]');
+  assert.equal(positions.length, 2);
+  assert.ok(positions.some((item: { id: string }) => item.id === 'wp1'));
+  assert.ok(positions.some((item: { id: string }) => item.id === 'account-position'));
+  assert.ok(values.has(legacyKey), 'guest legacy source remains untouched');
 });
 
-test('storage migration preserves legacy waypoints that do not have IDs', () => {
+test('account import preserves legacy waypoints without IDs', () => {
   const key = 'helm_saved_waypoints_cache';
+  const positionsKey = scopedStorageKey('helm_positions_cache', 'user:user-a');
   const values = new Map<string, string>([
     [key, JSON.stringify([{ name: 'Guest legacy', lat: 10, lon: 20, savedAt: '2026-01-01T00:00:00.000Z' }])],
-    [scopedStorageKey(key, 'user:user-a'), JSON.stringify([{ id: 'account-waypoint', name: 'Account waypoint', lat: 1, lon: 2 }])]
+    [positionsKey, JSON.stringify([{ id: 'account-waypoint', name: 'Account waypoint', latitude: 1, longitude: 2 }])]
   ]);
   const storage = {
     getItem: (storageKey: string) => values.get(storageKey) ?? null,
     setItem: (storageKey: string, value: string) => { values.set(storageKey, value); }
   };
   migrateStorageScope(storage, [key], 'user-a', true);
-  const imported = JSON.parse(values.get(scopedStorageKey(key, 'user:user-a')) || '[]');
+  const imported = JSON.parse(values.get(positionsKey) || '[]');
   assert.equal(imported.length, 2);
-  assert.equal(imported[1].name, 'Guest legacy');
+  assert.ok(imported.some((item: { name: string }) => item.name === 'Guest legacy'));
 });
