@@ -12,7 +12,7 @@ import {
   loadCachedTab, 
   saveCachedTab 
 } from './utils/storage';
-import { initSyncEngine, syncAllWithCloud, getSyncQueue } from './utils/syncEngine';
+import { initSyncEngine, syncAllWithCloud, getSyncQueue, loadUserPreferences, subscribeToDataChanges } from './utils/syncEngine';
 
 import { auth, db, handleFirestoreError, OperationType } from './firebase';
 import { signInWithPopup, GoogleAuthProvider, onAuthStateChanged, User, signOut } from 'firebase/auth';
@@ -81,6 +81,19 @@ export default function App() {
   useEffect(() => {
     saveCachedTab(activeTab);
   }, [activeTab]);
+
+  // Apply the saved appearance preference; System follows the OS/browser setting.
+  useEffect(() => {
+    const applyTheme = () => {
+      const theme = loadUserPreferences().theme;
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.style.colorScheme = theme === 'system' ? 'light dark' : theme;
+    };
+    applyTheme();
+    return subscribeToDataChanges((collection) => {
+      if (collection === 'preferences' || collection === 'all') applyTheme();
+    });
+  }, []);
 
   // Record site visit
   useEffect(() => {
