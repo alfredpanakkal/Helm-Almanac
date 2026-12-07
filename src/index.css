@@ -1,57 +1,29 @@
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap');
 @import "tailwindcss";
-
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Fraunces", Georgia, serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
-
 :root {
   color-scheme: light dark;
-  --paper: #EDE6D6;
-  --paper-dim: #E2D9C3;
-  --ink: #1B3550;
-  --ink-soft: #4A5D72;
-  --brass: #A87F2E;
-  --brass-line: #B8923D;
-  --line: #C9BD9E;
-  --card: #F6F1E4;
-  --accent-green: #2D5A3D;
-  --accent-red: #8B3A3A;
-  --bg-dark: #12161C;
+  --paper: #EDE6D6; --paper-dim: #E2D9C3; --ink: #1B3550; --ink-soft: #4A5D72;
+  --brass: #A87F2E; --brass-line: #B8923D; --line: #C9BD9E; --card: #F6F1E4;
+  --accent-green: #2D5A3D; --accent-red: #8B3A3A; --bg-dark: #12161C;
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #0A1620;
-    --paper-dim: #0C1922;
-    --ink: #D65C4F;
-    --ink-soft: #8C3E36;
-    --brass: #C1443B;
-    --brass-line: #7A2C26;
-    --line: #3A1C18;
-    --card: #0F1B24;
-    --accent-green: #4A8B6A;
-    --accent-red: #C16666;
-    --bg-dark: #050B10;
-  }
+:root[data-theme="light"] {
+  color-scheme: light;
+  --paper: #EDE6D6; --paper-dim: #E2D9C3; --ink: #1B3550; --ink-soft: #4A5D72;
+  --brass: #A87F2E; --brass-line: #B8923D; --line: #C9BD9E; --card: #F6F1E4;
+  --accent-green: #2D5A3D; --accent-red: #8B3A3A; --bg-dark: #12161C;
 }
-
-body {
-  margin: 0;
-  background-color: var(--paper);
-  color: var(--ink);
-  font-family: var(--font-sans);
-  transition: background-color 0.3s ease, color 0.3s ease;
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0A1620; --paper-dim: #0C1922; --ink: #D65C4F; --ink-soft: #8C3E36;
+  --brass: #C1443B; --brass-line: #7A2C26; --line: #3A1C18; --card: #0F1B24;
+  --accent-green: #4A8B6A; --accent-red: #C16666; --bg-dark: #050B10;
 }
-
-/* Custom fade-in animation */
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.animate-fadeIn {
-  animation: fadeIn 0.3s ease-out forwards;
-}
+body { margin: 0; background-color: var(--paper); color: var(--ink); font-family: var(--font-sans); transition: background-color 0.3s ease, color 0.3s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+.animate-fadeIn { animation: fadeIn 0.3s ease-out forwards; }
