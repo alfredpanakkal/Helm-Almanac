@@ -1,5 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap');
 @import "tailwindcss";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Fraunces", Georgia, serif;
@@ -22,14 +23,6 @@
   --paper: #0A1620; --paper-dim: #0C1922; --ink: #D65C4F; --ink-soft: #8C3E36;
   --brass: #C1443B; --brass-line: #7A2C26; --line: #3A1C18; --card: #0F1B24;
   --accent-green: #4A8B6A; --accent-red: #C16666; --bg-dark: #050B10;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --paper: #0A1620; --paper-dim: #0C1922; --ink: #D65C4F; --ink-soft: #8C3E36;
-    --brass: #C1443B; --brass-line: #7A2C26; --line: #3A1C18; --card: #0F1B24;
-    --accent-green: #4A8B6A; --accent-red: #C16666; --bg-dark: #050B10;
-  }
 }
 body { margin: 0; background-color: var(--paper); color: var(--ink); font-family: var(--font-sans); transition: background-color 0.3s ease, color 0.3s ease; }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
