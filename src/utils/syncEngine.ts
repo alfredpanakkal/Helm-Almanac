@@ -122,6 +122,7 @@ const dataChangeListeners: Set<DataChangeListener> = new Set();
 
 let isSyncing = false;
 let isFullSyncing = false;
+let pendingFullSyncUid: string | null = null;
 let lastSyncedAt: string | null = null;
 let lastSyncError: string | null = null;
 
@@ -620,7 +621,10 @@ export async function syncAllWithCloud(user = auth.currentUser): Promise<{ succe
     return { success: false, message: 'Offline, not signed in, or account storage is not active' };
   }
 
-  if (isFullSyncing) return { success: false, message: 'A full sync is already running' };
+  if (isFullSyncing) {
+    if (user) pendingFullSyncUid = user.uid;
+    return { success: false, message: 'A full sync is already running; the latest account sync is queued' };
+  }
   const syncScope = activeStorageScope;
   const isCurrentAccount = () => auth.currentUser?.uid === user.uid && activeStorageScope === syncScope;
   isFullSyncing = true;
@@ -761,6 +765,13 @@ export async function syncAllWithCloud(user = auth.currentUser): Promise<{ succe
     isSyncing = false;
     isFullSyncing = false;
     notifySyncState();
+
+    const pendingUid = pendingFullSyncUid;
+    pendingFullSyncUid = null;
+    const nextUser = auth.currentUser;
+    if (pendingUid && nextUser?.uid === pendingUid && activeStorageScope === 'user:' + pendingUid) {
+      void Promise.resolve().then(() => syncAllWithCloud(nextUser));
+    }
   }
 }
 
