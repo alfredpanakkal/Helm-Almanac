@@ -4,39 +4,33 @@
     <meta charset="UTF-8" />
     <meta name="google-site-verification" content="4s1bay3OXeqPzy-WaYKfv2LY-w2k6R0A1wUMsyEvb-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-    
-    <!-- Primary Meta Tags -->
-    <title>Helm - Nautical Celestial Navigator & Almanac</title>
-    <meta name="title" content="Helm - Nautical Celestial Navigator & Almanac" />
-    <meta name="description" content="An advanced astronomical almanac and compass calibration utility for maritime navigators. Calculate celestial sights, verify compass error, and track stars." />
-    
-    <!-- Open Graph / Facebook -->
+    <meta name="theme-color" content="#0b1720" />
+    <meta name="color-scheme" content="light dark" />
+
+    <title>Helm Almanac | Nautical Almanac &amp; Celestial Navigation Calculator</title>
+    <meta name="description" content="A free online nautical almanac and celestial navigation calculator for mariners. Calculate GHA, declination, altitude, azimuth, sunrise, sunset and twilight." />
+    <link rel="canonical" href="https://helmalmanac.vercel.app/" />
+    <link rel="icon" type="image/svg+xml" href="/helm-icon.svg" />
+
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://nautical-celestial.web.app/" />
-    <meta property="og:title" content="Helm - Nautical Celestial Navigator & Almanac" />
-    <meta property="og:description" content="An advanced astronomical almanac and compass calibration utility for maritime navigators. Calculate celestial sights, verify compass error, and track stars." />
-    <meta property="og:image" content="https://nautical-celestial.web.app/og-image.jpg" />
+    <meta property="og:site_name" content="Helm Almanac" />
+    <meta property="og:url" content="https://helmalmanac.vercel.app/" />
+    <meta property="og:title" content="Helm Almanac | Nautical Almanac &amp; Celestial Navigation Calculator" />
+    <meta property="og:description" content="A free online nautical almanac and celestial navigation calculator for mariners." />
 
-    <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:url" content="https://nautical-celestial.web.app/" />
-    <meta property="twitter:title" content="Helm - Nautical Celestial Navigator & Almanac" />
-    <meta property="twitter:description" content="An advanced astronomical almanac and compass calibration utility for maritime navigators. Calculate celestial sights, verify compass error, and track stars." />
-    <meta property="twitter:image" content="https://nautical-celestial.web.app/og-image.jpg" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Helm Almanac | Nautical Almanac &amp; Celestial Navigation Calculator" />
+    <meta name="twitter:description" content="A free online nautical almanac and celestial navigation calculator for mariners." />
 
-    <!-- Theme Color for Mobile Browsers -->
-    <meta name="color-scheme" content="light dark">
-    <link rel="canonical" href="https://nautical-celestial.web.app/" />
-
-    <!-- JSON-LD Structured Data -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
-      "name": "Helm Nautical Calculator",
-      "operatingSystem": "WebBrowser",
+      "name": "Helm Almanac",
+      "url": "https://helmalmanac.vercel.app/",
+      "operatingSystem": "Web",
       "applicationCategory": "UtilitiesApplication",
-      "description": "An advanced astronomical almanac and compass calibration utility designed for maritime navigators, amateur astronomers, and lovers of classical celestial sight reduction.",
+      "description": "A nautical almanac and celestial navigation calculator for maritime navigators. Calculate celestial coordinates, altitude, azimuth, sunrise, sunset and twilight.",
       "offers": {
         "@type": "Offer",
         "price": "0",
@@ -46,16 +40,25 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main>
+        <h1>Helm Almanac — Nautical Almanac &amp; Celestial Navigation Calculator</h1>
+        <p>Helm Almanac is a free browser-based set of celestial navigation and nautical calculation tools for mariners. Explore daily celestial data, star positions, compass calculations and navigation references.</p>
+        <nav aria-label="Helm Almanac guides">
+          <ul>
+            <li><a href="/nautical-almanac/">Online Nautical Almanac</a></li>
+            <li><a href="/celestial-navigation/">Celestial Navigation Guide</a></li>
+            <li><a href="/star-chart/">Celestial Star Chart</a></li>
+            <li><a href="/compass-error/">Compass Error Calculator</a></li>
+            <li><a href="/about/">About Helm Almanac</a></li>
+          </ul>
+        </nav>
+        <p><a href="/">Open the Helm Almanac calculator</a></p>
+      </main>
+    </div>
     <script type="module">
-      // Import the functions you need from the SDKs you need
       import { initializeApp } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js";
       import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-analytics.js";
-      // TODO: Add SDKs for Firebase products that you want to use
-      // https://firebase.google.com/docs/web/setup#available-libraries
-
-      // Your web app's Firebase configuration
-      // For Firebase JS SDK v7.20.0 and later, measurementId is optional
       const firebaseConfig = {
         apiKey: "AIzaSyDUzcd-jdxXbS9oUtgGv0-W45bsvBpyGOA",
         authDomain: "helm-nautical-calculator.firebaseapp.com",
@@ -65,12 +68,9 @@
         appId: "1:577000550553:web:45999c1dd794662df8c808",
         measurementId: "G-2VWS8Z6JZ5"
       };
-
-      // Initialize Firebase
       const app = initializeApp(firebaseConfig);
-      const analytics = getAnalytics(app);
+      getAnalytics(app);
     </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-
