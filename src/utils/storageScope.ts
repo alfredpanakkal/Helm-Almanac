@@ -13,20 +13,28 @@ function mergeStoredValue(key: string, existingRaw: string | null, incomingRaw: 
     const incoming = JSON.parse(incomingRaw);
     if (Array.isArray(existing) && Array.isArray(incoming)) {
       const merged = new Map<string, Record<string, unknown>>();
-      for (const item of existing) {
-        if (item && typeof item.id === 'string') {
-          const itemKey = key === 'helm_sync_queue' ? String(item.collection) + ':' + item.id : item.id;
-          merged.set(itemKey, item);
+      const itemKey = (item: any, index: number) => {
+        if (key === 'helm_sync_queue') return String(item.collection) + ':' + String(item.id);
+        if (typeof item.id === 'string') return item.id;
+        if (key === 'helm_saved_waypoints_cache') {
+          return ['legacy', item.name || '', item.lat ?? item.latitude ?? '', item.lon ?? item.longitude ?? '', item.savedAt || item.updatedAt || index].join(':');
         }
-      }
-      for (const item of incoming) {
-        if (!item || typeof item.id !== 'string') continue;
-        const itemKey = key === 'helm_sync_queue' ? String(item.collection) + ':' + item.id : item.id;
-        const current = merged.get(itemKey);
+        return null;
+      };
+      existing.forEach((item, index) => {
+        if (!item || typeof item !== 'object') return;
+        const id = itemKey(item, index);
+        if (id) merged.set(id, item);
+      });
+      incoming.forEach((item, index) => {
+        if (!item || typeof item !== 'object') return;
+        const id = itemKey(item, index);
+        if (!id) return;
+        const current = merged.get(id);
         const currentTime = Date.parse(String(current?.updatedAt || current?.timestamp || '')) || 0;
         const incomingTime = Date.parse(String(item.updatedAt || item.timestamp || '')) || 0;
-        if (!current || incomingTime > currentTime) merged.set(itemKey, item);
-      }
+        if (!current || incomingTime > currentTime) merged.set(id, item);
+      });
       return JSON.stringify(Array.from(merged.values()));
     }
 
