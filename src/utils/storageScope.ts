@@ -111,7 +111,9 @@ export function mergeLegacyWaypoints<T extends { id: string; updatedAt?: string 
         !Number.isFinite(waypoint.lon) || waypoint.lon < -180 || waypoint.lon > 180) return;
 
     const timestamp = waypoint.updatedAt || waypoint.savedAt || new Date(0).toISOString();
-    const id = waypoint.id || 'migrated_' + index + '_' + timestamp.replace(/[^0-9]/g, '');
+    const id = typeof waypoint.id === 'string' && waypoint.id.trim()
+      ? waypoint.id
+      : 'migrated_' + index + '_' + timestamp.replace(/[^0-9]/g, '');
     const migrated = {
       id,
       name: waypoint.name?.trim() || 'Waypoint',
