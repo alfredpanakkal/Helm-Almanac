@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { parseBoundedNumber } from '../src/utils/inputValidation';
 import { removeProcessedQueueItems, mergeLatestLocalRecords } from '../src/utils/syncQueue';
 import type { SyncQueueItem } from '../src/types';
-import { migrateStorageScope, scopedStorageKey } from '../src/utils/storageScope';
+import { migrateStorageScope, scopedStorageKey, fingerprintStorageValues } from '../src/utils/storageScope';
 
 test('bounded number parser rejects empty, invalid and out-of-range input', () => {
   assert.equal(parseBoundedNumber('', 0, 360), null);
@@ -93,4 +93,21 @@ test('cloud reconciliation applies pending delete tombstones and prevents resurr
   const latestLocal = [{ id: 'deleted', name: 'Deleted locally', updatedAt: '2026-01-02T00:00:00.000Z', syncStatus: 'pending' }];
   const merged = mergeLatestLocalRecords(remote, latestLocal, new Set(['deleted']));
   assert.deepEqual(merged, []);
+});
+
+test('guest data fingerprint is order-independent and changes when saved data changes', () => {
+  const first = fingerprintStorageValues([
+    ['helm_positions_cache', '[{"id":"p1"}]'],
+    ['helm_calculations_cache', '[]']
+  ]);
+  const sameValuesDifferentOrder = fingerprintStorageValues([
+    ['helm_calculations_cache', '[]'],
+    ['helm_positions_cache', '[{"id":"p1"}]']
+  ]);
+  const changed = fingerprintStorageValues([
+    ['helm_positions_cache', '[{"id":"p2"}]'],
+    ['helm_calculations_cache', '[]']
+  ]);
+  assert.equal(first, sameValuesDifferentOrder);
+  assert.notEqual(first, changed);
 });
