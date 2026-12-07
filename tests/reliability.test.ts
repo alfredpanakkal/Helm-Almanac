@@ -136,3 +136,19 @@ test('importing legacy waypoints resets the account migration marker', () => {
   migrateStorageScope(storage, [legacyKey], 'user-a', true);
   assert.equal(values.get(markerKey), 'false');
 });
+
+test('storage migration preserves legacy waypoints that do not have IDs', () => {
+  const key = 'helm_saved_waypoints_cache';
+  const values = new Map<string, string>([
+    [key, JSON.stringify([{ name: 'Guest legacy', lat: 10, lon: 20, savedAt: '2026-01-01T00:00:00.000Z' }])],
+    [scopedStorageKey(key, 'user:user-a'), JSON.stringify([{ id: 'account-waypoint', name: 'Account waypoint', lat: 1, lon: 2 }])]
+  ]);
+  const storage = {
+    getItem: (storageKey: string) => values.get(storageKey) ?? null,
+    setItem: (storageKey: string, value: string) => { values.set(storageKey, value); }
+  };
+  migrateStorageScope(storage, [key], 'user-a', true);
+  const imported = JSON.parse(values.get(scopedStorageKey(key, 'user:user-a')) || '[]');
+  assert.equal(imported.length, 2);
+  assert.equal(imported[1].name, 'Guest legacy');
+});
