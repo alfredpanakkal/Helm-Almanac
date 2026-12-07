@@ -10,7 +10,7 @@ import {
 } from '../types';
 import { auth, db } from '../firebase';
 import { removeProcessedQueueItems, mergeLatestLocalRecords } from './syncQueue';
-import { migrateStorageScope, scopedStorageKey } from './storageScope';
+import { migrateStorageScope, scopedStorageKey, fingerprintStorageValues } from './storageScope';
 import { 
   collection, 
   doc, 
@@ -64,17 +64,22 @@ export function activateUserStorage(userId: string | null, importGuestData = fal
 const STORAGE_IMPORT_DECISION_PREFIX = 'helm_storage_import_decision:';
 const STORAGE_IMPORT_OWNER_KEY = 'helm_storage_import_owner';
 
+function getGuestDataFingerprint(): string {
+  const keys = [STORAGE_KEYS.POSITIONS, STORAGE_KEYS.CALCULATIONS, STORAGE_KEYS.VESSELS, STORAGE_KEYS.PREFERENCES, STORAGE_KEYS.HISTORY, STORAGE_KEYS.SYNC_QUEUE, STORAGE_KEYS.LEGACY_WAYPOINTS];
+  return fingerprintStorageValues(keys.map(key => [key, localStorage.getItem(key)]));
+}
+
 export function hasStorageImportDecision(userId: string): boolean {
   try {
-    return localStorage.getItem(STORAGE_IMPORT_DECISION_PREFIX + userId) !== null;
+    return localStorage.getItem(STORAGE_IMPORT_DECISION_PREFIX + userId) === getGuestDataFingerprint();
   } catch {
     return false;
   }
 }
 
-export function markStorageImportDecision(userId: string, choice: 'import' | 'cloud'): void {
+export function markStorageImportDecision(userId: string, _choice: 'import' | 'cloud'): void {
   try {
-    localStorage.setItem(STORAGE_IMPORT_DECISION_PREFIX + userId, choice);
+    localStorage.setItem(STORAGE_IMPORT_DECISION_PREFIX + userId, getGuestDataFingerprint());
   } catch (error) {
     console.warn('[Storage] Could not persist guest import choice:', error);
   }
