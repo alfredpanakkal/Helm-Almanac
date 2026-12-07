@@ -113,7 +113,7 @@ test('guest data fingerprint is order-independent and changes when saved data ch
 });
 
 test('legacy waypoint migration merges into existing positions and ignores invalid coordinates', () => {
-  const current = [{ id: 'same', name: 'Account position', updatedAt: '2026-02-01T00:00:00.000Z' }];
+  const current: Array<{ id: string; name: string; updatedAt?: string; latitude?: number }> = [{ id: 'same', name: 'Account position', updatedAt: '2026-02-01T00:00:00.000Z' }];
   const legacy = [
     { id: 'same', name: 'Older guest copy', lat: 10, lon: 20, savedAt: '2026-01-01T00:00:00.000Z' },
     { id: 'guest-waypoint', name: 'Guest waypoint', lat: 11, lon: 21, savedAt: '2026-01-02T00:00:00.000Z' },
