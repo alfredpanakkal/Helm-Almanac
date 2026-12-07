@@ -95,11 +95,11 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
   return (
     <div className="space-y-4 animate-fadeIn">
       {/* 1. SUN & MOON TIMES CARD */}
-      <div>
+      <section aria-labelledby="almanac-times-heading">
         <div className="flex items-center justify-between mb-2">
-          <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--brass)] flex items-center gap-1">
+          <h2 id="almanac-times-heading" className="text-[10px] font-mono uppercase tracking-wider text-[var(--brass)] flex items-center gap-1">
             <Clock className="w-3.5 h-3.5" /> Sunrise, Sunset &amp; Twilight
-          </div>
+          </h2>
           <button
             onClick={handleSaveAlmanac}
             className="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--line)] bg-[var(--card)] hover:border-[var(--brass)] text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer flex items-center gap-1 transition-all"
@@ -168,13 +168,13 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* 2. ALMANAC DATA (GHA & DEC TABLE) */}
-      <div>
-        <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--brass)] mb-2 flex items-center gap-1">
+      <section aria-labelledby="almanac-data-heading">
+        <h2 id="almanac-data-heading" className="text-[10px] font-mono uppercase tracking-wider text-[var(--brass)] mb-2 flex items-center gap-1">
           <BookOpen className="w-3.5 h-3.5" /> Daily Almanac (GHA / Declination / Alt-Az)
-        </div>
+        </h2>
         <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-4 shadow-sm overflow-x-auto">
           <table className="w-full border-collapse font-mono text-xs text-left">
             <thead>
@@ -253,13 +253,13 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
 
       {/* 3. NAVIGATIONAL STARS SELECT & DETAILS */}
-      <div>
-        <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--brass)] mb-2 flex items-center gap-1">
+      <section aria-labelledby="almanac-star-heading">
+        <h2 id="almanac-star-heading" className="text-[10px] font-mono uppercase tracking-wider text-[var(--brass)] mb-2 flex items-center gap-1">
           <StarIcon className="w-3.5 h-3.5" /> Selected Star Coordinates
-        </div>
+        </h2>
         <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-4 shadow-sm">
           <div className="flex flex-col md:flex-row gap-4">
             {/* Search and Quick Selector */}
@@ -344,7 +344,7 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
             </div>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 };
