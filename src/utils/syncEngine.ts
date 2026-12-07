@@ -529,7 +529,7 @@ export async function processSyncQueue(allowDuringFullSync = false): Promise<{ s
   }
 
   const user = auth.currentUser;
-  if (!user) {
+  if (!user || activeStorageScope !== 'user:' + user.uid) {
     return { success: false, processed: 0 };
   }
 
@@ -605,8 +605,8 @@ export async function processSyncQueue(allowDuringFullSync = false): Promise<{ s
 // Full 2-Way Sync / Cloud Pull with Deterministic Conflict Resolution
 // -------------------------------------------------------------
 export async function syncAllWithCloud(user = auth.currentUser): Promise<{ success: boolean; message: string }> {
-  if (!user || !navigator.onLine) {
-    return { success: false, message: 'Offline or not signed in' };
+  if (!user || !navigator.onLine || activeStorageScope !== 'user:' + user.uid) {
+    return { success: false, message: 'Offline, not signed in, or account storage is not active' };
   }
 
   if (isFullSyncing) return { success: false, message: 'A full sync is already running' };
