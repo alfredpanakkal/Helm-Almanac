@@ -86,18 +86,16 @@ export default function App() {
     return () => clearInterval(timer);
   }, []);
 
-  const telemetryStateRef = useRef({ observer, activeTab, userEmail, uid: user?.uid });
+  const telemetryStateRef = useRef({ activeTab, uid: user?.uid });
   useEffect(() => {
-    telemetryStateRef.current = { observer, activeTab, userEmail, uid: user?.uid };
-  }, [observer, activeTab, userEmail, user?.uid]);
+    telemetryStateRef.current = { activeTab, uid: user?.uid };
+  }, [activeTab, user?.uid]);
 
   // Initialize and maintain telemetry session
   useEffect(() => {
     let cleanup: (() => void) | undefined;
     initTelemetrySession(
-      () => telemetryStateRef.current.userEmail,
       () => telemetryStateRef.current.uid || null,
-      () => telemetryStateRef.current.observer,
       () => telemetryStateRef.current.activeTab
     )
       .then(cleanFn => {
@@ -132,6 +130,15 @@ export default function App() {
         const hasGuestData = hasLocalGuestData();
         const pendingQueue = getSyncQueue();
         activateUserStorage(currentUser.uid, false);
+        const accountObserver = loadCachedObserver();
+        if (accountObserver) {
+          setObserver(accountObserver);
+        } else {
+          const deviceTime = getDeviceTimeAndOffset();
+          setObserver({ lat: 10.07, lon: 76.36, date: deviceTime.dateStr, time: deviceTime.timeStr, timezone: deviceTime.offsetHours });
+        }
+        const accountTab = loadCachedTab();
+        setActiveTab(accountTab && ['almanac', 'stars', 'compass', 'myhelm', 'accuracy', 'about'].includes(accountTab) ? accountTab as any : 'almanac');
         if (hasGuestData) {
           setFirstLoginPrompt({ show: true, pendingCount: pendingQueue.length });
         } else {
@@ -155,6 +162,10 @@ export default function App() {
         }
       } else {
         activateUserStorage(null, false);
+        const guestObserver = loadCachedObserver();
+        if (guestObserver) setObserver(guestObserver);
+        const guestTab = loadCachedTab();
+        setActiveTab(guestTab && ['almanac', 'stars', 'compass', 'myhelm', 'accuracy', 'about'].includes(guestTab) ? guestTab as any : 'almanac');
         setFirstLoginPrompt({ show: false, pendingCount: 0 });
         setUserEmail(null);
         setIsAdmin(false);
@@ -436,7 +447,11 @@ export default function App() {
                 <button
                   type="button"
                   onClick={async () => {
-                    if (user) activateUserStorage(user.uid, true);
+                    if (user) {
+                      activateUserStorage(user.uid, true);
+                      const importedObserver = loadCachedObserver();
+                      if (importedObserver) setObserver(importedObserver);
+                    }
                     setFirstLoginPrompt({ show: false, pendingCount: 0 });
                     if (user) await syncAllWithCloud(user);
                   }}
