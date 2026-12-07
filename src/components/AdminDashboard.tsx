@@ -230,6 +230,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const filteredSessions = sessions.filter((sess) => {
     const matchesSearch =
       (sess.userEmail || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (sess.userId || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       (sess.ip || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       (sess.sessionId || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       (sess.userAgent || '').toLowerCase().includes(searchTerm.toLowerCase());
@@ -237,7 +238,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     if (!matchesSearch) return false;
 
     if (statusFilter === 'online') return sess.isOnline;
-    if (statusFilter === 'authenticated') return Boolean(sess.userEmail);
+    if (statusFilter === 'authenticated') return Boolean(sess.userId || sess.userEmail);
     if (statusFilter === 'mobile') return sess.deviceType === 'Mobile';
 
     return true;
@@ -246,8 +247,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     if (sessionSort.key === 'status') {
       cmp = (a.isOnline === b.isOnline) ? 0 : (a.isOnline ? 1 : -1);
     } else if (sessionSort.key === 'userEmail') {
-      const emailA = a.userEmail || '';
-      const emailB = b.userEmail || '';
+      const emailA = a.userEmail || a.userId || '';
+      const emailB = b.userEmail || b.userId || '';
       cmp = emailA.localeCompare(emailB);
     } else if (sessionSort.key === 'ip') {
       const ipA = a.ip || '';
@@ -311,11 +312,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const handleExportCSV = () => {
     const escapeCsv = (val: any) => `"${String(val ?? '').replace(/"/g, '""')}"`;
-    const headers = ['SessionID', 'Email', 'IP', 'Device', 'IsOnline', 'DurationSec', 'Lat', 'Lon', 'ActiveTab'];
+    const headers = ['SessionID', 'User ID / Email', 'IP (legacy)', 'Device', 'IsOnline', 'DurationSec', 'Lat (legacy)', 'Lon (legacy)', 'ActiveTab'];
     const rows = sessions.map(s => [
       escapeCsv(s.sessionId),
-      escapeCsv(s.userEmail || 'Anonymous'),
-      escapeCsv(s.ip || 'N/A'),
+      escapeCsv(s.userEmail || s.userId || 'Anonymous'),
+      escapeCsv(s.ip || ''),
       escapeCsv(s.deviceType || 'Desktop'),
       escapeCsv(s.isOnline ? 'Yes' : 'No'),
       escapeCsv(s.durationSeconds || 0),
@@ -771,7 +772,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         {/* User / Email */}
                         <td className="p-3 font-mono">
                           <div className="font-semibold text-[var(--ink)]">
-                            {sess.userEmail || 'Anonymous Visitor'}
+                            {sess.userEmail || sess.userId || 'Anonymous Visitor'}
                           </div>
                           <div className="text-[10px] text-[var(--ink-soft)] truncate max-w-[140px]" title={sess.sessionId}>
                             ID: {sess.sessionId}
@@ -781,7 +782,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         {/* IP Address */}
                         <td className="p-3 font-mono">
                           <span className="px-1.5 py-0.5 rounded bg-[var(--paper-dim)] border border-[var(--line)] text-[var(--ink)]">
-                            {sess.ip || '127.0.0.1'}
+                            {sess.ip || 'Not collected'}
                           </span>
                         </td>
 
@@ -1137,7 +1138,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div className="grid grid-cols-2 gap-3">
                 <div className="p-3 rounded-lg bg-[var(--paper-dim)] border border-[var(--line)]">
                   <div className="text-[var(--ink-soft)]">User Email:</div>
-                  <div className="text-[var(--ink)] font-semibold">{selectedSession.userEmail || 'Anonymous'}</div>
+                  <div className="text-[var(--ink)] font-semibold">{selectedSession.userEmail || selectedSession.userId || 'Anonymous'}</div>
                 </div>
                 <div className="p-3 rounded-lg bg-[var(--paper-dim)] border border-[var(--line)]">
                   <div className="text-[var(--ink-soft)]">IP Address:</div>
