@@ -30,8 +30,8 @@ export async function initTelemetrySession(
   getUserId: () => string | null,
   getActiveTab: () => string
 ): Promise<() => void> {
-  const initialUserId = getUserId();
-  const sessionId = getSessionId(initialUserId || 'guest');
+  const sessionUserId = getUserId();
+  const sessionId = getSessionId(sessionUserId || 'guest');
   const startTime = Date.now();
   const ua = typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 500) : 'Unknown Browser';
   let deviceType: UserSession['deviceType'] = 'Desktop';
@@ -43,7 +43,8 @@ export async function initTelemetrySession(
 
   const updateSession = async (isLeaving = false, isInitial = false) => {
     if (disposed && !isLeaving) return;
-    const userId = getUserId();
+    // Capture identity at session creation so auth changes cannot rewrite ownership.
+    const userId = sessionUserId;
     // Never send email, IP, or precise observer coordinates to public telemetry.
     const payload: Record<string, unknown> = {
       sessionId,
@@ -83,6 +84,5 @@ export async function initTelemetrySession(
       heartbeatTimer = null;
     }
     window.removeEventListener('pagehide', handlePageHide);
-    void updateSession(true);
   };
 }
