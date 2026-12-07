@@ -10,7 +10,7 @@ import {
 } from '../types';
 import { auth, db } from '../firebase';
 import { removeProcessedQueueItems, mergeLatestLocalRecords } from './syncQueue';
-import { LEGACY_STORAGE_MIGRATION_KEY, migrateStorageScope, scopedStorageKey } from './storageScope';
+import { migrateStorageScope, scopedStorageKey } from './storageScope';
 import { 
   collection, 
   doc, 
@@ -36,14 +36,7 @@ export const STORAGE_KEYS = {
 let activeStorageScope = 'guest';
 
 export function getScopedStorageKey(key: string): string {
-  let migrated = false;
-  try {
-    migrated = typeof localStorage !== 'undefined' && localStorage.getItem(LEGACY_STORAGE_MIGRATION_KEY) === 'true';
-  } catch {
-    // If storage is blocked, callers' read/write guards handle the failure.
-  }
-  if (activeStorageScope === 'guest' && !migrated) return key;
-  return scopedStorageKey(key, activeStorageScope);
+  return activeStorageScope === 'guest' ? key : scopedStorageKey(key, activeStorageScope);
 }
 
 export function activateUserStorage(userId: string | null, importGuestData = false): boolean {
