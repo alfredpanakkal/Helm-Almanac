@@ -463,7 +463,6 @@ export async function processSyncQueue(allowDuringFullSync = false): Promise<{ s
   lastSyncError = null;
   notifySyncState();
 
-  const remaining: SyncQueueItem[] = [];
   const processedItems: SyncQueueItem[] = [];
   let processedCount = 0;
 
@@ -511,7 +510,6 @@ export async function processSyncQueue(allowDuringFullSync = false): Promise<{ s
     } catch (err: any) {
       console.warn(`[SyncEngine] Failed syncing ${item.collection}/${item.id}:`, err);
       lastSyncError = err?.message || 'Sync failed';
-      remaining.push(item);
     }
   }
 
