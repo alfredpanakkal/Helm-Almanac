@@ -9,7 +9,7 @@ import {
   PositionSource
 } from '../types';
 import { auth, db } from '../firebase';
-import { removeProcessedQueueItems } from './syncQueue';
+import { removeProcessedQueueItems, mergeLatestLocalRecords } from './syncQueue';
 import { LEGACY_STORAGE_MIGRATION_KEY, migrateStorageScope, scopedStorageKey } from './storageScope';
 import { 
   collection, 
@@ -592,7 +592,8 @@ export async function syncAllWithCloud(user = auth.currentUser): Promise<{ succe
     });
 
     // Check if any local positions need to be uploaded to cloud
-    const mergedPositions = Array.from(posMap.values());
+    const pendingPositionDeletes = new Set(getSyncQueue().filter(item => item.collection === 'positions' && item.action === 'delete').map(item => item.id));
+    const mergedPositions = mergeLatestLocalRecords(Array.from(posMap.values()), loadSavedPositions(), pendingPositionDeletes);
     saveSavedPositions(mergedPositions, false);
     mergedPositions.forEach(p => {
       if (p.syncStatus !== 'synced') {
@@ -620,7 +621,8 @@ export async function syncAllWithCloud(user = auth.currentUser): Promise<{ succe
       }
     });
 
-    const mergedCalcs = Array.from(calcMap.values()).slice(0, 50);
+    const pendingCalculationDeletes = new Set(getSyncQueue().filter(item => item.collection === 'calculations' && item.action === 'delete').map(item => item.id));
+    const mergedCalcs = mergeLatestLocalRecords(Array.from(calcMap.values()), loadSavedCalculations(), pendingCalculationDeletes).slice(0, 50);
     saveSavedCalculations(mergedCalcs, false);
     mergedCalcs.forEach(c => {
       if (c.syncStatus !== 'synced') {
@@ -648,7 +650,8 @@ export async function syncAllWithCloud(user = auth.currentUser): Promise<{ succe
       }
     });
 
-    const mergedVessels = Array.from(vesselMap.values());
+    const pendingVesselDeletes = new Set(getSyncQueue().filter(item => item.collection === 'vessels' && item.action === 'delete').map(item => item.id));
+    const mergedVessels = mergeLatestLocalRecords(Array.from(vesselMap.values()), loadVessels(), pendingVesselDeletes);
     saveVessels(mergedVessels, false);
     mergedVessels.forEach(v => {
       if (v.syncStatus !== 'synced') {
