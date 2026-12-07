@@ -16,7 +16,7 @@ import { Compass, Calculator, Info, Navigation, ArrowRight, Save, Check } from '
 import { saveCalculation } from '../utils/syncEngine';
 import { parseBoundedNumber } from '../utils/inputValidation';
 
-const readNumber = (value: string, label: string, min: number, max: number): number | null => {
+const readNumber = (value: string, min: number, max: number): number | null => {
   const parsed = parseBoundedNumber(value, min, max);
   return parsed;
 };
@@ -102,10 +102,10 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
   const calculateAmplitude = () => {
     const lat = Math.abs(observer.lat);
     const latRad = toRad(lat);
-    const decDeg = readNumber(ampDecDeg, 'Declination degrees', 0, 90);
-    const decMin = readNumber(ampDecMin, 'Declination minutes', 0, 59.9999);
-    const obsBearingInput = readNumber(ampObsBearing, 'Observed bearing', 0, 360);
-    const variationInput = readNumber(ampVariation, 'Variation', 0, 180);
+    const decDeg = readNumber(ampDecDeg, 0, 90);
+    const decMin = readNumber(ampDecMin, 0, 59.9999);
+    const obsBearingInput = readNumber(ampObsBearing, 0, 360);
+    const variationInput = readNumber(ampVariation, 0, 180);
     if (decDeg === null || decMin === null || obsBearingInput === null || variationInput === null || (decDeg === 90 && decMin > 0)) {
       alert('Enter valid declination, observed bearing, and variation values.');
       return;
@@ -195,12 +195,12 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
   const calculateAzimuth = () => {
     const lat = observer.lat;
     const latRad = toRad(lat);
-    const decDeg = readNumber(azDecDeg, 'Declination degrees', 0, 90);
-    const decMin = readNumber(azDecMin, 'Declination minutes', 0, 59.9999);
-    const ghaVal = readNumber(azGHA, 'GHA', 0, 360);
-    const alt = readNumber(azAlt, 'Altitude', -90, 90);
-    const obsBearing = readNumber(azObsBearing, 'Observed bearing', 0, 360);
-    const variation = readNumber(azVariation, 'Variation', 0, 180);
+    const decDeg = readNumber(azDecDeg, 0, 90);
+    const decMin = readNumber(azDecMin, 0, 59.9999);
+    const ghaVal = readNumber(azGHA, 0, 360);
+    const alt = readNumber(azAlt, -90, 90);
+    const obsBearing = readNumber(azObsBearing, 0, 360);
+    const variation = readNumber(azVariation, 0, 180);
     if ([decDeg, decMin, ghaVal, alt, obsBearing, variation].some(value => value === null) || (decDeg === 90 && decMin! > 0)) {
       alert('Enter valid declination, GHA, altitude, bearing, and variation values.');
       return;
@@ -292,13 +292,13 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
     const lat = observer.lat;
     const latRad = toRad(lat);
 
-    const ghaDeg = readNumber(intGHADeg, 'GHA degrees', 0, 359);
-    const ghaMin = readNumber(intGHAMin, 'GHA minutes', 0, 59.9999);
-    const decDeg = readNumber(intDecDeg, 'Declination degrees', 0, 90);
-    const decMin = readNumber(intDecMin, 'Declination minutes', 0, 59.9999);
-    const Ho = readNumber(intHo, 'Observed altitude', -90, 90);
-    const obsBearing = readNumber(intObsBearing, 'Observed bearing', 0, 360);
-    const variation = readNumber(intVariation, 'Variation', 0, 180);
+    const ghaDeg = readNumber(intGHADeg, 0, 359);
+    const ghaMin = readNumber(intGHAMin, 0, 59.9999);
+    const decDeg = readNumber(intDecDeg, 0, 90);
+    const decMin = readNumber(intDecMin, 0, 59.9999);
+    const Ho = readNumber(intHo, -90, 90);
+    const obsBearing = readNumber(intObsBearing, 0, 360);
+    const variation = readNumber(intVariation, 0, 180);
     if ([ghaDeg, ghaMin, decDeg, decMin, Ho, obsBearing, variation].some(value => value === null) || (decDeg === 90 && decMin! > 0)) {
       alert('Enter valid GHA, declination, observed altitude, bearing, and variation values.');
       return;
