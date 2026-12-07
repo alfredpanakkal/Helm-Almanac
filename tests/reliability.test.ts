@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseBoundedNumber } from '../src/utils/inputValidation';
-import { removeProcessedQueueItems } from '../src/utils/syncQueue';
+import { removeProcessedQueueItems, mergeLatestLocalRecords } from '../src/utils/syncQueue';
 import type { SyncQueueItem } from '../src/types';
 import { migrateStorageScope, scopedStorageKey, LEGACY_STORAGE_MIGRATION_KEY } from '../src/utils/storageScope';
 
@@ -72,4 +72,26 @@ test('storage migration merges records by ID and keeps the newer version', () =>
   assert.equal(merged.find((item: { id: string }) => item.id === 'same').name, 'Account newer');
   assert.ok(merged.some((item: { id: string }) => item.id === 'guest-only'));
   assert.ok(merged.some((item: { id: string }) => item.id === 'account-only'));
+});
+
+test('cloud reconciliation preserves edits made after the remote pull began', () => {
+  const remote = [
+    { id: 'same', name: 'Remote old', updatedAt: '2026-01-01T00:00:00.000Z', syncStatus: 'synced' },
+    { id: 'remote-only', name: 'Remote only', updatedAt: '2026-01-01T00:00:00.000Z', syncStatus: 'synced' }
+  ];
+  const latestLocal = [
+    { id: 'same', name: 'Local pending edit', updatedAt: '2026-01-02T00:00:00.000Z', syncStatus: 'pending' },
+    { id: 'local-only', name: 'Local only', updatedAt: '2026-01-02T00:00:00.000Z', syncStatus: 'pending' }
+  ];
+  const merged = mergeLatestLocalRecords(remote, latestLocal, new Set());
+  assert.equal(merged.find(item => item.id === 'same')?.name, 'Local pending edit');
+  assert.ok(merged.some(item => item.id === 'remote-only'));
+  assert.ok(merged.some(item => item.id === 'local-only'));
+});
+
+test('cloud reconciliation applies pending delete tombstones and prevents resurrection', () => {
+  const remote = [{ id: 'deleted', name: 'Stale remote copy', updatedAt: '2026-01-01T00:00:00.000Z', syncStatus: 'synced' }];
+  const latestLocal = [{ id: 'deleted', name: 'Deleted locally', updatedAt: '2026-01-02T00:00:00.000Z', syncStatus: 'pending' }];
+  const merged = mergeLatestLocalRecords(remote, latestLocal, new Set(['deleted']));
+  assert.deepEqual(merged, []);
 });
