@@ -181,7 +181,10 @@ export default function App() {
       }
       if (transitionId === authTransition) setAuthReady(true);
     });
-    return () => unsubscribe();
+    return () => {
+      authTransition++;
+      unsubscribe();
+    };
   }, []);
 
   const handleLogin = async () => {
