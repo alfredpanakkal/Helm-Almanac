@@ -29,7 +29,13 @@ export const loadCachedObserver = (): ObserverPosition | null => {
     const data = localStorage.getItem(getScopedStorageKey(STORAGE_KEYS.OBSERVER));
     if (!data) return null;
     const parsed = JSON.parse(data);
-    if (typeof parsed.lat === 'number' && typeof parsed.lon === 'number') {
+    if (
+      Number.isFinite(parsed.lat) && parsed.lat >= -90 && parsed.lat <= 90 &&
+      Number.isFinite(parsed.lon) && parsed.lon >= -180 && parsed.lon <= 180 &&
+      typeof parsed.date === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(parsed.date) &&
+      typeof parsed.time === 'string' && /^\\d{2}:\\d{2}(:\\d{2})?$/.test(parsed.time) &&
+      Number.isFinite(parsed.timezone) && parsed.timezone >= -14 && parsed.timezone <= 14
+    ) {
       return parsed as ObserverPosition;
     }
   } catch (e) {
@@ -65,7 +71,11 @@ export const loadCachedWaypoints = (): SavedWaypoint[] => {
 
     const data = localStorage.getItem(getScopedStorageKey(STORAGE_KEYS.WAYPOINTS));
     if (!data) return [];
-    return JSON.parse(data) as SavedWaypoint[];
+    const waypoints = JSON.parse(data) as SavedWaypoint[];
+    return Array.isArray(waypoints) ? waypoints.filter(wp =>
+      Number.isFinite(wp.lat) && wp.lat >= -90 && wp.lat <= 90 &&
+      Number.isFinite(wp.lon) && wp.lon >= -180 && wp.lon <= 180
+    ) : [];
   } catch (e) {
     console.warn('Failed to load waypoints from localStorage:', e);
     return [];
