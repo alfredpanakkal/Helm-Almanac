@@ -3,7 +3,7 @@ import {
   loadSavedPositions, 
   savePosition, 
   deletePosition,
-  STORAGE_KEYS as SYNC_STORAGE_KEYS 
+  getScopedStorageKey
 } from './syncEngine';
 
 export interface SavedWaypoint {
@@ -26,7 +26,7 @@ const STORAGE_KEYS = {
 
 export const loadCachedObserver = (): ObserverPosition | null => {
   try {
-    const data = localStorage.getItem(STORAGE_KEYS.OBSERVER);
+    const data = localStorage.getItem(getScopedStorageKey(STORAGE_KEYS.OBSERVER));
     if (!data) return null;
     const parsed = JSON.parse(data);
     if (typeof parsed.lat === 'number' && typeof parsed.lon === 'number') {
@@ -40,7 +40,7 @@ export const loadCachedObserver = (): ObserverPosition | null => {
 
 export const saveCachedObserver = (observer: ObserverPosition): void => {
   try {
-    localStorage.setItem(STORAGE_KEYS.OBSERVER, JSON.stringify(observer));
+    localStorage.setItem(getScopedStorageKey(STORAGE_KEYS.OBSERVER), JSON.stringify(observer));
   } catch (e) {
     console.warn('Failed to save observer position to localStorage:', e);
   }
@@ -63,7 +63,7 @@ export const loadCachedWaypoints = (): SavedWaypoint[] => {
       }));
     }
 
-    const data = localStorage.getItem(STORAGE_KEYS.WAYPOINTS);
+    const data = localStorage.getItem(getScopedStorageKey(STORAGE_KEYS.WAYPOINTS));
     if (!data) return [];
     return JSON.parse(data) as SavedWaypoint[];
   } catch (e) {
@@ -102,7 +102,7 @@ export const deleteWaypointFromCache = (id: string): SavedWaypoint[] => {
 
 export const loadCachedTab = (): string | null => {
   try {
-    return localStorage.getItem(STORAGE_KEYS.ACTIVE_TAB);
+    return localStorage.getItem(getScopedStorageKey(STORAGE_KEYS.ACTIVE_TAB));
   } catch (e) {
     return null;
   }
@@ -110,7 +110,7 @@ export const loadCachedTab = (): string | null => {
 
 export const saveCachedTab = (tab: string): void => {
   try {
-    localStorage.setItem(STORAGE_KEYS.ACTIVE_TAB, tab);
+    localStorage.setItem(getScopedStorageKey(STORAGE_KEYS.ACTIVE_TAB), tab);
   } catch (e) {
     // Ignore
   }
