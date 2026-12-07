@@ -89,11 +89,11 @@ export async function initTelemetrySession(
   // Initial log
   await updateSession(false, true);
 
-  // Heartbeat every 10s
+  // Heartbeat every 60s to reduce unnecessary Firestore writes
   if (heartbeatTimer) clearInterval(heartbeatTimer);
   heartbeatTimer = setInterval(() => {
     updateSession(false, false);
-  }, 10000);
+  }, 60000);
 
   const handleUnload = () => {
     updateSession(true, false);
