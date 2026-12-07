@@ -14,30 +14,63 @@
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Helm Almanac" />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:url" content="https://helmalmanac.vercel.app/" />
     <meta property="og:title" content="Helm Almanac | Nautical Almanac &amp; Celestial Navigation Calculator" />
     <meta property="og:description" content="A free online nautical almanac and celestial navigation calculator for mariners." />
+    <meta property="og:image" content="https://helmalmanac.vercel.app/helm-icon.svg" />
+    <meta property="og:image:type" content="image/svg+xml" />
+    <meta property="og:image:alt" content="Helm Almanac nautical navigation compass logo" />
 
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="Helm Almanac | Nautical Almanac &amp; Celestial Navigation Calculator" />
     <meta name="twitter:description" content="A free online nautical almanac and celestial navigation calculator for mariners." />
+    <meta name="twitter:image" content="https://helmalmanac.vercel.app/helm-icon.svg" />
+    <meta name="twitter:image:alt" content="Helm Almanac nautical navigation compass logo" />
 
     <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
     {
-      "@context": "https://schema.org",
+      "@type": "Organization",
+      "@id": "https://helmalmanac.vercel.app/#organization",
+      "name": "Helm Almanac",
+      "url": "https://helmalmanac.vercel.app/",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://helmalmanac.vercel.app/helm-icon.svg"
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://helmalmanac.vercel.app/#website",
+      "name": "Helm Almanac",
+      "url": "https://helmalmanac.vercel.app/",
+      "publisher": {
+        "@id": "https://helmalmanac.vercel.app/#organization"
+      }
+    },
+    {
       "@type": "SoftwareApplication",
+      "@id": "https://helmalmanac.vercel.app/#application",
       "name": "Helm Almanac",
       "url": "https://helmalmanac.vercel.app/",
       "operatingSystem": "Web",
       "applicationCategory": "UtilitiesApplication",
       "description": "A nautical almanac and celestial navigation calculator for maritime navigators. Calculate celestial coordinates, altitude, azimuth, sunrise, sunset and twilight.",
+      "publisher": {
+        "@id": "https://helmalmanac.vercel.app/#organization"
+      },
       "offers": {
         "@type": "Offer",
         "price": "0",
         "priceCurrency": "USD"
       }
     }
-    </script>
+  ]
+}
+</script>
   </head>
   <body>
     <div id="root">
