@@ -521,7 +521,7 @@ export async function processSyncQueue(allowDuringFullSync = false): Promise<{ s
   notifySyncState();
   notifyDataChange('all');
 
-  return { success: remaining.length === 0, processed: processedCount };
+  return { success: getSyncQueue().length === 0, processed: processedCount };
 }
 
 // -------------------------------------------------------------
