@@ -80,6 +80,11 @@ export function hasStorageImportDecision(userId: string): boolean {
 
 export function markStorageImportDecision(userId: string, choice: 'import' | 'cloud'): void {
   try {
+    const owner = localStorage.getItem(STORAGE_IMPORT_OWNER_KEY);
+    if (owner && owner !== userId) return;
+    // Claim this guest snapshot for the account that made the choice, even when
+    // they elect to keep it separate from their cloud workspace.
+    localStorage.setItem(STORAGE_IMPORT_OWNER_KEY, userId);
     localStorage.setItem(STORAGE_IMPORT_DECISION_PREFIX + userId, choice + ':' + getGuestDataFingerprint());
   } catch (error) {
     console.warn('[Storage] Could not persist guest import choice:', error);
