@@ -11,9 +11,6 @@ import { MyHelmTab } from './components/MyHelmTab';
 import { initTelemetrySession } from './utils/telemetry';
 import { formatNautical, getDeviceTimeAndOffset } from './utils/astronomy';
 
-type AppTab = 'almanac' | 'stars' | 'compass' | 'myhelm' | 'accuracy' | 'about';
-const APP_TABS: AppTab[] = ['almanac', 'stars', 'compass', 'myhelm', 'accuracy', 'about'];
-const isAppTab = (value: string | null): value is AppTab => value !== null && APP_TABS.some(tab => tab === value);
 import { Compass, MapPin, Calendar, Clock, Anchor, Ship, Info, Navigation, Award, LogIn, LogOut, ShieldCheck, Bookmark } from 'lucide-react';
 import { 
   loadCachedObserver, 
@@ -26,13 +23,15 @@ import { initSyncEngine, syncAllWithCloud, getSyncQueue, activateUserStorage, ha
 import { auth, db, handleFirestoreError, OperationType } from './firebase';
 import { signInWithPopup, GoogleAuthProvider, onAuthStateChanged, User, signOut } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp, increment } from 'firebase/firestore';
+type AppTab = 'almanac' | 'stars' | 'compass' | 'myhelm' | 'accuracy' | 'about';
+const APP_TABS: AppTab[] = ['almanac', 'stars', 'compass', 'myhelm', 'accuracy', 'about'];
+const isAppTab = (value: string | null): value is AppTab => value !== null && APP_TABS.some(tab => tab === value);
+
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<AppTab>(() => {
     const cached = loadCachedTab();
-    if (cached && ['almanac', 'stars', 'compass', 'myhelm', 'accuracy', 'about'].includes(cached)) {
-      return cached as any;
-    }
+    if (isAppTab(cached)) return cached;
     return 'almanac';
   });
   const [selectedStar, setSelectedStar] = useState<string>('Vega');
