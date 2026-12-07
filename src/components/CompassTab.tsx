@@ -100,6 +100,10 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
   }, [ampBody, observer.date, observer.time]);
 
   const calculateAmplitude = () => {
+    if (!Number.isFinite(observer.lat) || Math.abs(observer.lat) > 90 || !Number.isFinite(observer.lon) || Math.abs(observer.lon) > 180) {
+      alert('Set a valid observer latitude and longitude before calculating.');
+      return;
+    }
     const lat = Math.abs(observer.lat);
     if (!Number.isFinite(lat) || lat >= 90 - 1e-8) {
       alert('Amplitude is undefined at the geographic poles.');
@@ -198,6 +202,10 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
   }, [azBody, observer.date, observer.time]);
 
   const calculateAzimuth = () => {
+    if (!Number.isFinite(observer.lat) || Math.abs(observer.lat) > 90 || !Number.isFinite(observer.lon) || Math.abs(observer.lon) > 180) {
+      alert('Set a valid observer latitude and longitude before calculating.');
+      return;
+    }
     const lat = observer.lat;
     const latRad = toRad(lat);
     const decDeg = readNumber(azDecDeg, 0, 90);
@@ -298,6 +306,10 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
   }, [intBody, observer.date, observer.time]);
 
   const calculateIntercept = () => {
+    if (!Number.isFinite(observer.lat) || Math.abs(observer.lat) > 90 || !Number.isFinite(observer.lon) || Math.abs(observer.lon) > 180) {
+      alert('Set a valid observer latitude and longitude before calculating.');
+      return;
+    }
     const lat = observer.lat;
     const latRad = toRad(lat);
 
