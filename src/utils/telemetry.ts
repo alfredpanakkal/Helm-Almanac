@@ -14,11 +14,12 @@ export interface UserSession {
   isOnline: boolean;
 }
 
-export function getSessionId(): string {
-  let id = sessionStorage.getItem('helm_session_id');
+export function getSessionId(scope = 'guest'): string {
+  const storageKey = 'helm_session_id:' + scope;
+  let id = sessionStorage.getItem(storageKey);
   if (!id) {
     id = 'sess_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8);
-    sessionStorage.setItem('helm_session_id', id);
+    sessionStorage.setItem(storageKey, id);
   }
   return id;
 }
@@ -29,7 +30,8 @@ export async function initTelemetrySession(
   getUserId: () => string | null,
   getActiveTab: () => string
 ): Promise<() => void> {
-  const sessionId = getSessionId();
+  const initialUserId = getUserId();
+  const sessionId = getSessionId(initialUserId || 'guest');
   const startTime = Date.now();
   const ua = typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 500) : 'Unknown Browser';
   let deviceType: UserSession['deviceType'] = 'Desktop';
