@@ -14,6 +14,13 @@ import {
 } from '../utils/astronomy';
 import { Compass, Calculator, Info, Navigation, ArrowRight, Save, Check } from 'lucide-react';
 import { saveCalculation } from '../utils/syncEngine';
+import { parseBoundedNumber } from '../utils/inputValidation';
+
+const readNumber = (value: string, label: string, min: number, max: number): number | null => {
+  const parsed = parseBoundedNumber(value, min, max);
+  if (parsed === null) alert(label + ' must be a number between ' + min + ' and ' + max + '.');
+  return parsed;
+};
 
 interface CompassTabProps {
   observer: ObserverPosition;
@@ -96,7 +103,12 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
   const calculateAmplitude = () => {
     const lat = Math.abs(observer.lat);
     const latRad = toRad(lat);
-    const decVal = (parseFloat(ampDecDeg) + (parseFloat(ampDecMin) || 0) / 60);
+    const decDeg = readNumber(ampDecDeg, 'Declination degrees', 0, 90);
+    const decMin = readNumber(ampDecMin, 'Declination minutes', 0, 59.9999);
+    const obsBearingInput = readNumber(ampObsBearing, 'Observed bearing', 0, 360);
+    const variationInput = readNumber(ampVariation, 'Variation', 0, 180);
+    if (decDeg === null || decMin === null || obsBearingInput === null || variationInput === null || (decDeg === 90 && decMin > 0)) return;
+    const decVal = decDeg + decMin / 60;
     const dec = decVal * (ampDecDir === "N" ? 1 : -1);
     const decRad = toRad(dec);
 
@@ -128,7 +140,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
     trueZn = norm360(trueZn);
 
     // Compare with observed compass bearing to find Compass Error
-    const obsBearing = parseFloat(ampObsBearing) || 0;
+    const obsBearing = obsBearingInput;
     let error = trueZn - obsBearing;
     if (error > 180) error -= 360;
     if (error < -180) error += 360;
@@ -137,7 +149,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
     const errorAbs = Math.abs(error);
 
     // Deviation = Error - Variation (using signed values: E is +, W is -)
-    const varSigned = parseFloat(ampVariation) * (ampVarDir === "E" ? 1 : -1);
+    const varSigned = variationInput * (ampVarDir === "E" ? 1 : -1);
     const errorSigned = errorAbs * (errorDir === "E" ? 1 : -1);
     const devSigned = errorSigned - varSigned;
     const devDir = devSigned >= 0 ? "E" : "W";
@@ -181,16 +193,21 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
   const calculateAzimuth = () => {
     const lat = observer.lat;
     const latRad = toRad(lat);
-    const decVal = (parseFloat(azDecDeg) + (parseFloat(azDecMin) || 0) / 60);
+    const decDeg = readNumber(azDecDeg, 'Declination degrees', 0, 90);
+    const decMin = readNumber(azDecMin, 'Declination minutes', 0, 59.9999);
+    const ghaVal = readNumber(azGHA, 'GHA', 0, 360);
+    const alt = readNumber(azAlt, 'Altitude', -90, 90);
+    const obsBearing = readNumber(azObsBearing, 'Observed bearing', 0, 360);
+    const variation = readNumber(azVariation, 'Variation', 0, 180);
+    if ([decDeg, decMin, ghaVal, alt, obsBearing, variation].some(value => value === null) || (decDeg === 90 && decMin! > 0)) return;
+    const decVal = decDeg! + decMin! / 60;
     const dec = decVal * (azDecDir === "N" ? 1 : -1);
     const decRad = toRad(dec);
 
-    const ghaVal = parseFloat(azGHA) || 0;
     const lha = norm360(ghaVal + observer.lon);
     const lhaRad = toRad(lha);
 
     // Altitude H
-    const alt = parseFloat(azAlt) || 0;
     const altRad = toRad(alt);
 
     // cos Z = (sin Dec - sin Lat * sin Alt) / (cos Lat * cos Alt)
@@ -218,7 +235,6 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
     trueZn = norm360(trueZn);
 
     // Compass calculations
-    const obsBearing = parseFloat(azObsBearing) || 0;
     let error = trueZn - obsBearing;
     if (error > 180) error -= 360;
     if (error < -180) error += 360;
@@ -226,7 +242,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
     const errorDir = error >= 0 ? "E" : "W";
     const errorAbs = Math.abs(error);
 
-    const varSigned = parseFloat(azVariation) * (azVarDir === "E" ? 1 : -1);
+    const varSigned = variation! * (azVarDir === "E" ? 1 : -1);
     const errorSigned = errorAbs * (errorDir === "E" ? 1 : -1);
     const devSigned = errorSigned - varSigned;
     const devDir = devSigned >= 0 ? "E" : "W";
@@ -271,15 +287,21 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
     const lat = observer.lat;
     const latRad = toRad(lat);
 
-    const decVal = (parseFloat(intDecDeg) + (parseFloat(intDecMin) || 0) / 60);
+    const ghaDeg = readNumber(intGHADeg, 'GHA degrees', 0, 359);
+    const ghaMin = readNumber(intGHAMin, 'GHA minutes', 0, 59.9999);
+    const decDeg = readNumber(intDecDeg, 'Declination degrees', 0, 90);
+    const decMin = readNumber(intDecMin, 'Declination minutes', 0, 59.9999);
+    const Ho = readNumber(intHo, 'Observed altitude', -90, 90);
+    const obsBearing = readNumber(intObsBearing, 'Observed bearing', 0, 360);
+    const variation = readNumber(intVariation, 'Variation', 0, 180);
+    if ([ghaDeg, ghaMin, decDeg, decMin, Ho, obsBearing, variation].some(value => value === null) || (decDeg === 90 && decMin! > 0)) return;
+    const decVal = decDeg! + decMin! / 60;
     const dec = decVal * (intDecDir === "N" ? 1 : -1);
     const decRad = toRad(dec);
 
-    const gha = (parseFloat(intGHADeg) + (parseFloat(intGHAMin) || 0) / 60);
+    const gha = ghaDeg! + ghaMin! / 60;
     const lha = norm360(gha + observer.lon);
     const lhaRad = toRad(lha);
-
-    const Ho = parseFloat(intHo) || 0;
 
     // sin Hc = sin Lat * sin Dec + cos Lat * cos Dec * cos LHA
     const sinHc = Math.sin(latRad) * Math.sin(decRad) + Math.cos(latRad) * Math.cos(decRad) * Math.cos(lhaRad);
@@ -310,7 +332,6 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
     const interceptAbs = Math.abs(interceptVal);
 
     // Compass Calculations
-    const obsBearing = parseFloat(intObsBearing) || 0;
     let error = Zn - obsBearing;
     if (error > 180) error -= 360;
     if (error < -180) error += 360;
@@ -318,7 +339,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
     const errorDir = error >= 0 ? "E" : "W";
     const errorAbs = Math.abs(error);
 
-    const varSigned = parseFloat(intVariation) * (intVarDir === "E" ? 1 : -1);
+    const varSigned = variation! * (intVarDir === "E" ? 1 : -1);
     const errorSigned = errorAbs * (errorDir === "E" ? 1 : -1);
     const devSigned = errorSigned - varSigned;
     const devDir = devSigned >= 0 ? "E" : "W";
