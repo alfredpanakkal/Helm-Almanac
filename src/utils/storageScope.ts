@@ -60,3 +60,13 @@ export function migrateStorageScope(
     storage.setItem(userKey, mergeStoredValue(key, storage.getItem(userKey), guestValue));
   }
 }
+
+export function fingerprintStorageValues(values: Array<[string, string | null]>): string {
+  const source = values.slice().sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, value]) => key + ':' + (value ?? '')).join('|');
+  let hash = 2166136261;
+  for (let index = 0; index < source.length; index++) {
+    hash = Math.imul(hash ^ source.charCodeAt(index), 16777619);
+  }
+  return (hash >>> 0).toString(36);
+}
