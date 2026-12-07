@@ -411,7 +411,9 @@ export function loadUserPreferences(): UserPreferences {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.PREFERENCES);
     if (!raw) return DEFAULT_PREFERENCES;
-    return { ...DEFAULT_PREFERENCES, ...JSON.parse(raw) };
+    const parsed = JSON.parse(raw);
+    const theme = ['system', 'light', 'dark'].includes(parsed?.theme) ? parsed.theme : 'system';
+    return { ...DEFAULT_PREFERENCES, ...parsed, theme };
   } catch (e) {
     return DEFAULT_PREFERENCES;
   }
