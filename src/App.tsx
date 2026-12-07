@@ -9,7 +9,7 @@ import { AboutTab } from './components/AboutTab';
 import { AdminDashboard } from './components/AdminDashboard';
 import { MyHelmTab } from './components/MyHelmTab';
 import { initTelemetrySession } from './utils/telemetry';
-import { formatNautical } from './utils/astronomy';
+import { formatNautical, getDeviceTimeAndOffset } from './utils/astronomy';
 import { Compass, MapPin, Calendar, Clock, Anchor, Ship, Info, Navigation, Award, LogIn, LogOut, ShieldCheck, Bookmark } from 'lucide-react';
 import { 
   loadCachedObserver, 
@@ -42,12 +42,13 @@ export default function App() {
   const [observer, setObserver] = useState<ObserverPosition>(() => {
     const cached = loadCachedObserver();
     if (cached) return cached;
+    const deviceTime = getDeviceTimeAndOffset();
     return {
       lat: 10.07, // 10° 04.2' N
       lon: 76.36, // 76° 21.6' E
-      date: '2026-07-19',
-      time: '13:04:19',
-      timezone: 5.5, // UTC+5:30
+      date: deviceTime.dateStr,
+      time: deviceTime.timeStr,
+      timezone: deviceTime.offsetHours,
     };
   });
 
