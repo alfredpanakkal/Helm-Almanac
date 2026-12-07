@@ -13,17 +13,13 @@ function mergeStoredValue(key: string, existingRaw: string | null, incomingRaw: 
     const incoming = JSON.parse(incomingRaw);
     if (Array.isArray(existing) && Array.isArray(incoming)) {
       const merged = new Map<string, Record<string, unknown>>();
-      const itemKey = (item: any, index: number) => {
-        if (key === 'helm_sync_queue') return String(item.collection) + ':' + String(item.id);
-        if (typeof item.id === 'string') return item.id;
-        if (key === 'helm_saved_waypoints_cache') {
-          return ['legacy', item.name || '', item.lat ?? item.latitude ?? '', item.lon ?? item.longitude ?? '', item.savedAt || item.updatedAt || index].join(':');
-        }
-        return null;
+      const itemKey = (item: any) => {
+        if (typeof item.id !== 'string') return null;
+        return key === 'helm_sync_queue' ? String(item.collection) + ':' + item.id : item.id;
       };
       existing.forEach((item, index) => {
         if (!item || typeof item !== 'object') return;
-        const id = itemKey(item, index);
+        const id = itemKey(item);
         if (id) merged.set(id, item);
       });
       incoming.forEach((item, index) => {
