@@ -155,6 +155,7 @@ export default function App() {
         }
         const accountTab = loadCachedTab();
         setActiveTab(accountTab && ['almanac', 'stars', 'compass', 'myhelm', 'accuracy', 'about'].includes(accountTab) ? accountTab as any : 'almanac');
+        setFirstLoginPrompt({ show: false, pendingCount: 0 });
         if (hasGuestData && canImportGuestData(currentUser.uid) && !hasStorageImportDecision(currentUser.uid)) {
           setFirstLoginPrompt({ show: true, pendingCount: pendingQueue.length });
         } else {
