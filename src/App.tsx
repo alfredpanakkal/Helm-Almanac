@@ -93,20 +93,24 @@ export default function App() {
 
   // Initialize and maintain telemetry session
   useEffect(() => {
+    if (!authReady) return;
+    let active = true;
     let cleanup: (() => void) | undefined;
     initTelemetrySession(
       () => telemetryStateRef.current.uid || null,
       () => telemetryStateRef.current.activeTab
     )
       .then(cleanFn => {
-        cleanup = cleanFn;
+        if (active) cleanup = cleanFn;
+        else cleanFn();
       })
       .catch(err => console.error('Telemetry init error:', err));
 
     return () => {
-      if (cleanup) cleanup();
+      active = false;
+      cleanup?.();
     };
-  }, [user?.uid]);
+  }, [authReady, user?.uid]);
 
   // Firebase Auth Listener & Local-First Sync Initialization
   useEffect(() => {
