@@ -319,8 +319,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       escapeCsv(s.deviceType || 'Desktop'),
       escapeCsv(s.isOnline ? 'Yes' : 'No'),
       escapeCsv(s.durationSeconds || 0),
-      escapeCsv(s.lat || 0),
-      escapeCsv(s.lon || 0),
+      escapeCsv(typeof s.lat === 'number' ? s.lat : ''),
+      escapeCsv(typeof s.lon === 'number' ? s.lon : ''),
       escapeCsv(s.activeTab || 'almanac')
     ]);
 
@@ -1164,7 +1164,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div className="p-3 rounded-lg bg-[var(--paper-dim)] border border-[var(--line)] flex justify-between items-center">
                 <span className="text-[var(--ink-soft)]">Observer Assumed Position:</span>
                 <span className="text-[var(--brass)] font-semibold">
-                  {selectedSession.lat?.toFixed(2)}° N, {selectedSession.lon?.toFixed(2)}° E
+                  {typeof selectedSession.lat === 'number' && typeof selectedSession.lon === 'number' ? `${selectedSession.lat.toFixed(2)}°, ${selectedSession.lon.toFixed(2)}°` : 'Not collected'}
                 </span>
               </div>
             </div>
