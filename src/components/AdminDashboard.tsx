@@ -1137,12 +1137,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="p-3 rounded-lg bg-[var(--paper-dim)] border border-[var(--line)]">
-                  <div className="text-[var(--ink-soft)]">User Email:</div>
+                  <div className="text-[var(--ink-soft)]">User ID / Email:</div>
                   <div className="text-[var(--ink)] font-semibold">{selectedSession.userEmail || selectedSession.userId || 'Anonymous'}</div>
                 </div>
                 <div className="p-3 rounded-lg bg-[var(--paper-dim)] border border-[var(--line)]">
                   <div className="text-[var(--ink-soft)]">IP Address:</div>
-                  <div className="text-[var(--ink)] font-semibold">{selectedSession.ip || '127.0.0.1'}</div>
+                  <div className="text-[var(--ink)] font-semibold">{selectedSession.ip || 'Not collected'}</div>
                 </div>
               </div>
 
