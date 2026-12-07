@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { parseBoundedNumber } from '../src/utils/inputValidation';
 import { removeProcessedQueueItems, mergeLatestLocalRecords } from '../src/utils/syncQueue';
 import type { SyncQueueItem } from '../src/types';
-import { migrateStorageScope, scopedStorageKey, fingerprintStorageValues } from '../src/utils/storageScope';
+import { migrateStorageScope, scopedStorageKey, fingerprintStorageValues, mergeLegacyWaypoints, LEGACY_WAYPOINTS_MIGRATION_KEY } from '../src/utils/storageScope';
 
 test('bounded number parser rejects empty, invalid and out-of-range input', () => {
   assert.equal(parseBoundedNumber('', 0, 360), null);
@@ -110,4 +110,29 @@ test('guest data fingerprint is order-independent and changes when saved data ch
   ]);
   assert.equal(first, sameValuesDifferentOrder);
   assert.notEqual(first, changed);
+});
+
+test('legacy waypoint migration merges into existing positions and ignores invalid coordinates', () => {
+  const current = [{ id: 'same', name: 'Account position', updatedAt: '2026-02-01T00:00:00.000Z' }];
+  const legacy = [
+    { id: 'same', name: 'Older guest copy', lat: 10, lon: 20, savedAt: '2026-01-01T00:00:00.000Z' },
+    { id: 'guest-waypoint', name: 'Guest waypoint', lat: 11, lon: 21, savedAt: '2026-01-02T00:00:00.000Z' },
+    { id: 'invalid-waypoint', name: 'Invalid', lat: 95, lon: 21, savedAt: '2026-01-03T00:00:00.000Z' }
+  ];
+  const merged = mergeLegacyWaypoints(current, legacy);
+  assert.equal(merged.length, 2);
+  assert.equal(merged.find(item => item.id === 'same')?.name, 'Account position');
+  assert.equal(merged.find(item => item.id === 'guest-waypoint')?.latitude, 11);
+});
+
+test('importing legacy waypoints resets the account migration marker', () => {
+  const legacyKey = 'helm_saved_waypoints_cache';
+  const markerKey = scopedStorageKey(LEGACY_WAYPOINTS_MIGRATION_KEY, 'user:user-a');
+  const values = new Map<string, string>([[legacyKey, JSON.stringify([{ id: 'wp1', lat: 10, lon: 20 }])], [markerKey, 'true']]);
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value); }
+  };
+  migrateStorageScope(storage, [legacyKey], 'user-a', true);
+  assert.equal(values.get(markerKey), 'false');
 });
