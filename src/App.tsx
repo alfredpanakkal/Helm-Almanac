@@ -86,6 +86,7 @@ export default function App() {
     return () => clearInterval(timer);
   }, []);
 
+  const telemetryCleanupRef = useRef<(() => Promise<void>) | null>(null);
   const telemetryStateRef = useRef({ activeTab, uid: user?.uid });
   useEffect(() => {
     telemetryStateRef.current = { activeTab, uid: user?.uid };
@@ -95,20 +96,27 @@ export default function App() {
   useEffect(() => {
     if (!authReady) return;
     let active = true;
-    let cleanup: (() => void) | undefined;
+    let cleanup: (() => Promise<void>) | undefined;
     initTelemetrySession(
       () => telemetryStateRef.current.uid || null,
       () => telemetryStateRef.current.activeTab
     )
       .then(cleanFn => {
-        if (active) cleanup = cleanFn;
-        else cleanFn();
+        if (active) {
+          cleanup = cleanFn;
+          telemetryCleanupRef.current = cleanFn;
+        } else {
+          void cleanFn();
+        }
       })
       .catch(err => console.error('Telemetry init error:', err));
 
     return () => {
       active = false;
-      cleanup?.();
+      if (cleanup) {
+        void cleanup();
+        if (telemetryCleanupRef.current === cleanup) telemetryCleanupRef.current = null;
+      }
     };
   }, [authReady, user?.uid]);
 
@@ -197,6 +205,8 @@ export default function App() {
   };
 
   const handleLogout = async () => {
+    await telemetryCleanupRef.current?.();
+    telemetryCleanupRef.current = null;
     await signOut(auth);
   };
 
