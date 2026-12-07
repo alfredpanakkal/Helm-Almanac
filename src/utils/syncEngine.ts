@@ -71,15 +71,16 @@ function getGuestDataFingerprint(): string {
 
 export function hasStorageImportDecision(userId: string): boolean {
   try {
-    return localStorage.getItem(STORAGE_IMPORT_DECISION_PREFIX + userId) === getGuestDataFingerprint();
+    const decision = localStorage.getItem(STORAGE_IMPORT_DECISION_PREFIX + userId);
+    return decision?.endsWith(':' + getGuestDataFingerprint()) ?? false;
   } catch {
     return false;
   }
 }
 
-export function markStorageImportDecision(userId: string, _choice: 'import' | 'cloud'): void {
+export function markStorageImportDecision(userId: string, choice: 'import' | 'cloud'): void {
   try {
-    localStorage.setItem(STORAGE_IMPORT_DECISION_PREFIX + userId, getGuestDataFingerprint());
+    localStorage.setItem(STORAGE_IMPORT_DECISION_PREFIX + userId, choice + ':' + getGuestDataFingerprint());
   } catch (error) {
     console.warn('[Storage] Could not persist guest import choice:', error);
   }
