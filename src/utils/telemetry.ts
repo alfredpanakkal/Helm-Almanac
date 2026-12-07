@@ -41,6 +41,7 @@ export async function initTelemetrySession(
 
   const updateSession = async (isLeaving = false, isInitial = false): Promise<void> => {
     if (disposed && !isLeaving) return;
+    if ((auth.currentUser?.uid ?? null) !== sessionUserId) return;
     if (writeInFlight) {
       await writeInFlight;
       if (isLeaving) return updateSession(true);
