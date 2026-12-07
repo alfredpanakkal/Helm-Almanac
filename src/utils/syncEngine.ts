@@ -41,12 +41,23 @@ export function getScopedStorageKey(key: string): string {
   return scopedStorageKey(key, activeStorageScope);
 }
 
-export function activateUserStorage(userId: string | null, importGuestData = false): void {
-  migrateStorageScope(localStorage, Object.values(STORAGE_KEYS), userId, importGuestData);
-  if (userId && importGuestData) markStorageImportDecision(userId, 'import');
-  activeStorageScope = userId ? 'user:' + userId : 'guest';
-  notifySyncState();
-  notifyDataChange('all');
+export function activateUserStorage(userId: string | null, importGuestData = false): boolean {
+  try {
+    migrateStorageScope(localStorage, Object.values(STORAGE_KEYS), userId, importGuestData);
+    if (userId && importGuestData) markStorageImportDecision(userId, 'import');
+    activeStorageScope = userId ? 'user:' + userId : 'guest';
+    notifySyncState();
+    notifyDataChange('all');
+    return true;
+  } catch (error) {
+    // Switch to the isolated account namespace even if the guest backup copy
+    // cannot be completed. Never fall back to showing guest records as account data.
+    activeStorageScope = userId ? 'user:' + userId : 'guest';
+    console.error('[Storage] Account namespace migration failed:', error);
+    notifySyncState();
+    notifyDataChange('all');
+    return false;
+  }
 }
 
 const STORAGE_IMPORT_DECISION_PREFIX = 'helm_storage_import_decision:';
