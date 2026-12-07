@@ -32,8 +32,8 @@ export const loadCachedObserver = (): ObserverPosition | null => {
     if (
       Number.isFinite(parsed.lat) && parsed.lat >= -90 && parsed.lat <= 90 &&
       Number.isFinite(parsed.lon) && parsed.lon >= -180 && parsed.lon <= 180 &&
-      typeof parsed.date === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(parsed.date) &&
-      typeof parsed.time === 'string' && /^\\d{2}:\\d{2}(:\\d{2})?$/.test(parsed.time) &&
+      typeof parsed.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.date) &&
+      typeof parsed.time === 'string' && /^\d{2}:\d{2}(:\d{2})?$/.test(parsed.time) &&
       Number.isFinite(parsed.timezone) && parsed.timezone >= -14 && parsed.timezone <= 14
     ) {
       return parsed as ObserverPosition;
