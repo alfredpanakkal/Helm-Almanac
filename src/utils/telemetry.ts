@@ -1,4 +1,4 @@
-import { db } from '../firebase';
+import { db, auth } from '../firebase';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 
 export interface UserSession {
@@ -26,7 +26,7 @@ let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
 export async function initTelemetrySession(
   getUserId: () => string | null,
   getActiveTab: () => string
-): Promise<() => void> {
+): Promise<() => Promise<void>> {
   const sessionUserId = getUserId();
   const sessionId = getSessionId();
   const startTime = Date.now();
@@ -78,7 +78,10 @@ export async function initTelemetrySession(
   };
   window.addEventListener('pagehide', handlePageHide);
 
-  return () => {
+  return async () => {
+    if (disposed) return;
+    // Flush the final status while the session's owner is still authenticated.
+    if ((auth.currentUser?.uid ?? null) === sessionUserId) await updateSession(true);
     disposed = true;
     if (heartbeatTimer) {
       clearInterval(heartbeatTimer);
