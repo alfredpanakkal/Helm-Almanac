@@ -84,15 +84,22 @@ export default function App() {
 
   // Apply the saved appearance preference; System follows the OS/browser setting.
   useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
     const applyTheme = () => {
-      const theme = loadUserPreferences().theme;
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme === 'system' ? 'light dark' : theme;
+      const preference = loadUserPreferences().theme;
+      const resolvedTheme = preference === 'system' ? (media.matches ? 'dark' : 'light') : preference;
+      document.documentElement.dataset.theme = resolvedTheme;
+      document.documentElement.style.colorScheme = resolvedTheme;
     };
     applyTheme();
-    return subscribeToDataChanges((collection) => {
+    media.addEventListener('change', applyTheme);
+    const unsubscribe = subscribeToDataChanges((collection) => {
       if (collection === 'preferences' || collection === 'all') applyTheme();
     });
+    return () => {
+      media.removeEventListener('change', applyTheme);
+      unsubscribe();
+    };
   }, []);
 
   // Record site visit
