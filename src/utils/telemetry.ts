@@ -39,7 +39,7 @@ export async function initTelemetrySession(
   let disposed = false;
   let writeInFlight: Promise<void> | null = null;
 
-  const updateSession = async (isLeaving = false, isInitial = false) => {
+  const updateSession = async (isLeaving = false, isInitial = false): Promise<void> => {
     if (disposed && !isLeaving) return;
     if (writeInFlight) {
       await writeInFlight;
