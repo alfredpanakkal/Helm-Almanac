@@ -117,6 +117,7 @@ export default function App() {
     initSyncEngine();
 
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      setAuthReady(false);
       setUser(currentUser);
       if (currentUser) {
         setUserEmail(currentUser.email || null);
