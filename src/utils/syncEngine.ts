@@ -66,7 +66,7 @@ const STORAGE_IMPORT_OWNER_KEY = 'helm_storage_import_owner';
 
 function getGuestDataFingerprint(): string {
   const keys = [STORAGE_KEYS.POSITIONS, STORAGE_KEYS.CALCULATIONS, STORAGE_KEYS.VESSELS, STORAGE_KEYS.PREFERENCES, STORAGE_KEYS.HISTORY, STORAGE_KEYS.SYNC_QUEUE, STORAGE_KEYS.LEGACY_WAYPOINTS];
-  return fingerprintStorageValues(keys.map(key => [key, localStorage.getItem(key)]));
+  return fingerprintStorageValues(keys.map(key => [key, localStorage.getItem(key)] as [string, string | null]));
 }
 
 export function hasStorageImportDecision(userId: string): boolean {
