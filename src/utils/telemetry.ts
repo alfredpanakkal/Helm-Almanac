@@ -14,14 +14,11 @@ export interface UserSession {
   isOnline: boolean;
 }
 
-export function getSessionId(scope = 'guest'): string {
-  const storageKey = 'helm_session_id:' + scope;
-  let id = sessionStorage.getItem(storageKey);
-  if (!id) {
-    id = 'sess_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8);
-    sessionStorage.setItem(storageKey, id);
-  }
-  return id;
+export function getSessionId(): string {
+  const randomPart = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID().replace(/-/g, '')
+    : Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+  return 'sess_' + Date.now() + '_' + randomPart;
 }
 
 let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
@@ -31,7 +28,7 @@ export async function initTelemetrySession(
   getActiveTab: () => string
 ): Promise<() => void> {
   const sessionUserId = getUserId();
-  const sessionId = getSessionId(sessionUserId || 'guest');
+  const sessionId = getSessionId();
   const startTime = Date.now();
   const ua = typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 500) : 'Unknown Browser';
   let deviceType: UserSession['deviceType'] = 'Desktop';
@@ -40,9 +37,10 @@ export async function initTelemetrySession(
 
   const sessionRef = doc(db, 'user_sessions', sessionId);
   let disposed = false;
+  let writeInFlight = false;
 
   const updateSession = async (isLeaving = false, isInitial = false) => {
-    if (disposed && !isLeaving) return;
+    if ((disposed && !isLeaving) || writeInFlight) return;
     // Capture identity at session creation so auth changes cannot rewrite ownership.
     const userId = sessionUserId;
     // Never send email, IP, or precise observer coordinates to public telemetry.
@@ -58,10 +56,13 @@ export async function initTelemetrySession(
     };
     if (isInitial) payload.startedAt = serverTimestamp();
 
+    writeInFlight = true;
     try {
       await setDoc(sessionRef, payload, { merge: true });
     } catch (err) {
       console.error('[Telemetry] Error updating session:', err);
+    } finally {
+      writeInFlight = false;
     }
   };
 
