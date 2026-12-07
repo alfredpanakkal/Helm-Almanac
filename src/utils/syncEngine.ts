@@ -10,6 +10,7 @@ import {
 } from '../types';
 import { auth, db } from '../firebase';
 import { removeProcessedQueueItems } from './syncQueue';
+import { LEGACY_STORAGE_MIGRATION_KEY, migrateStorageScope, scopedStorageKey } from './storageScope';
 import { 
   collection, 
   doc, 
@@ -31,6 +32,35 @@ export const STORAGE_KEYS = {
   PREFERENCES: 'helm_preferences_cache',
   SYNC_QUEUE: 'helm_sync_queue',
 };
+
+let activeStorageScope = 'guest';
+
+export function getScopedStorageKey(key: string): string {
+  const migrated = typeof localStorage !== 'undefined' && localStorage.getItem(LEGACY_STORAGE_MIGRATION_KEY) === 'true';
+  if (activeStorageScope === 'guest' && !migrated) return key;
+  return scopedStorageKey(key, activeStorageScope);
+}
+
+export function activateUserStorage(userId: string | null, importGuestData = false): void {
+  migrateStorageScope(localStorage, Object.values(STORAGE_KEYS), userId, importGuestData);
+  activeStorageScope = userId ? 'user:' + userId : 'guest';
+  notifySyncState();
+  notifyDataChange('all');
+}
+
+export function hasLocalGuestData(): boolean {
+  const keysToCheck = [STORAGE_KEYS.POSITIONS, STORAGE_KEYS.CALCULATIONS, STORAGE_KEYS.VESSELS, STORAGE_KEYS.PREFERENCES, STORAGE_KEYS.HISTORY, STORAGE_KEYS.SYNC_QUEUE, STORAGE_KEYS.LEGACY_WAYPOINTS];
+  return keysToCheck.some(key => {
+    const raw = localStorage.getItem(getScopedStorageKey(key));
+    if (!raw) return false;
+    try {
+      const value = JSON.parse(raw);
+      return Array.isArray(value) ? value.length > 0 : Object.keys(value || {}).length > 0;
+    } catch {
+      return raw.length > 0;
+    }
+  });
+}
 
 // Event emitter for UI reactivity across tabs and components
 type SyncStateListener = (state: { isSyncing: boolean; pendingCount: number; lastSyncedAt: string | null; error: string | null }) => void;
@@ -82,7 +112,7 @@ export function subscribeToDataChanges(listener: DataChangeListener): () => void
 // -------------------------------------------------------------
 export function getSyncQueue(): SyncQueueItem[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.SYNC_QUEUE);
+    const raw = localStorage.getItem(getScopedStorageKey(STORAGE_KEYS.SYNC_QUEUE));
     return raw ? JSON.parse(raw) : [];
   } catch (e) {
     return [];
@@ -91,7 +121,7 @@ export function getSyncQueue(): SyncQueueItem[] {
 
 function saveSyncQueue(queue: SyncQueueItem[]) {
   try {
-    localStorage.setItem(STORAGE_KEYS.SYNC_QUEUE, JSON.stringify(queue));
+    localStorage.setItem(getScopedStorageKey(STORAGE_KEYS.SYNC_QUEUE), JSON.stringify(queue));
     notifySyncState();
   } catch (e) {
     console.warn('Failed to save sync queue:', e);
@@ -117,12 +147,12 @@ function enqueueSync(coll: 'positions' | 'calculations' | 'vessels' | 'preferenc
 // -------------------------------------------------------------
 export function loadSavedPositions(): SavedPosition[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.POSITIONS);
+    const raw = localStorage.getItem(getScopedStorageKey(STORAGE_KEYS.POSITIONS));
     let positions: SavedPosition[] = raw ? JSON.parse(raw) : [];
 
     // Backward compatibility: migrate legacy waypoints if positions empty
     if (positions.length === 0) {
-      const legacyRaw = localStorage.getItem(STORAGE_KEYS.LEGACY_WAYPOINTS);
+      const legacyRaw = localStorage.getItem(getScopedStorageKey(STORAGE_KEYS.LEGACY_WAYPOINTS));
       if (legacyRaw) {
         try {
           const legacy = JSON.parse(legacyRaw);
@@ -152,7 +182,7 @@ export function loadSavedPositions(): SavedPosition[] {
 
 export function saveSavedPositions(positions: SavedPosition[], notify = true) {
   try {
-    localStorage.setItem(STORAGE_KEYS.POSITIONS, JSON.stringify(positions));
+    localStorage.setItem(getScopedStorageKey(STORAGE_KEYS.POSITIONS), JSON.stringify(positions));
     if (notify) notifyDataChange('positions');
   } catch (e) {
     console.warn('Failed to save positions:', e);
@@ -218,7 +248,7 @@ export function deletePosition(id: string): void {
 // -------------------------------------------------------------
 export function loadSavedCalculations(): SavedCalculation[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.CALCULATIONS);
+    const raw = localStorage.getItem(getScopedStorageKey(STORAGE_KEYS.CALCULATIONS));
     return raw ? JSON.parse(raw) : [];
   } catch (e) {
     return [];
@@ -227,7 +257,7 @@ export function loadSavedCalculations(): SavedCalculation[] {
 
 export function saveSavedCalculations(calcs: SavedCalculation[], notify = true) {
   try {
-    localStorage.setItem(STORAGE_KEYS.CALCULATIONS, JSON.stringify(calcs));
+    localStorage.setItem(getScopedStorageKey(STORAGE_KEYS.CALCULATIONS), JSON.stringify(calcs));
     if (notify) notifyDataChange('calculations');
   } catch (e) {
     console.warn('Failed to save calculations:', e);
@@ -294,7 +324,7 @@ export function deleteCalculation(id: string): void {
 // -------------------------------------------------------------
 export function loadRecentHistory(): RecentHistoryItem[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.HISTORY);
+    const raw = localStorage.getItem(getScopedStorageKey(STORAGE_KEYS.HISTORY));
     return raw ? JSON.parse(raw) : [];
   } catch (e) {
     return [];
@@ -319,14 +349,14 @@ export function addRecentHistory(
     };
     // Keep max 15 recent items
     const updated = [item, ...current.filter(h => h.title !== title || h.summary !== summary)].slice(0, 15);
-    localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(updated));
+    localStorage.setItem(getScopedStorageKey(STORAGE_KEYS.HISTORY), JSON.stringify(updated));
     notifyDataChange('history');
   } catch (e) {}
 }
 
 export function clearRecentHistory() {
   try {
-    localStorage.removeItem(STORAGE_KEYS.HISTORY);
+    localStorage.removeItem(getScopedStorageKey(STORAGE_KEYS.HISTORY));
     notifyDataChange('history');
   } catch (e) {}
 }
@@ -336,7 +366,7 @@ export function clearRecentHistory() {
 // -------------------------------------------------------------
 export function loadVessels(): VesselProfile[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.VESSELS);
+    const raw = localStorage.getItem(getScopedStorageKey(STORAGE_KEYS.VESSELS));
     return raw ? JSON.parse(raw) : [];
   } catch (e) {
     return [];
@@ -345,7 +375,7 @@ export function loadVessels(): VesselProfile[] {
 
 export function saveVessels(vessels: VesselProfile[], notify = true) {
   try {
-    localStorage.setItem(STORAGE_KEYS.VESSELS, JSON.stringify(vessels));
+    localStorage.setItem(getScopedStorageKey(STORAGE_KEYS.VESSELS), JSON.stringify(vessels));
     if (notify) notifyDataChange('vessels');
   } catch (e) {
     console.warn('Failed to save vessels:', e);
@@ -411,7 +441,7 @@ const DEFAULT_PREFERENCES: UserPreferences = {
 
 export function loadUserPreferences(): UserPreferences {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.PREFERENCES);
+    const raw = localStorage.getItem(getScopedStorageKey(STORAGE_KEYS.PREFERENCES));
     if (!raw) return DEFAULT_PREFERENCES;
     return { ...DEFAULT_PREFERENCES, ...JSON.parse(raw) };
   } catch (e) {
@@ -428,7 +458,7 @@ export function saveUserPreferences(prefs: Partial<UserPreferences>): UserPrefer
   };
 
   try {
-    localStorage.setItem(STORAGE_KEYS.PREFERENCES, JSON.stringify(updated));
+    localStorage.setItem(getScopedStorageKey(STORAGE_KEYS.PREFERENCES), JSON.stringify(updated));
     notifyDataChange('preferences');
   } catch (e) {}
 
@@ -634,7 +664,7 @@ export async function syncAllWithCloud(user = auth.currentUser): Promise<{ succe
       const remoteTime = new Date(remotePref.updatedAt || 0).getTime();
       const localTime = new Date(localPref.updatedAt || 0).getTime();
       if (remoteTime > localTime) {
-        localStorage.setItem(STORAGE_KEYS.PREFERENCES, JSON.stringify(remotePref));
+        localStorage.setItem(getScopedStorageKey(STORAGE_KEYS.PREFERENCES), JSON.stringify(remotePref));
       }
     }
 
