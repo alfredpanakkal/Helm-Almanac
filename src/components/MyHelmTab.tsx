@@ -661,7 +661,15 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {/* Appearance */}
+            <div className="p-3 bg-[var(--paper-dim)] border border-[var(--line)] rounded-lg space-y-1.5">
+              <label className="block text-[10px] font-mono uppercase tracking-wider text-[var(--ink-soft)] font-semibold">Appearance</label>
+              <select aria-label="Appearance theme" value={preferences.theme} onChange={(e) => setPreferences(saveUserPreferences({ theme: e.target.value as UserPreferences['theme'] }))} className="w-full text-xs font-mono p-1.5 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] outline-none focus:border-[var(--brass)]">
+                <option value="system">System (use device setting)</option><option value="light">Light</option><option value="dark">Dark</option>
+              </select>
+              <p className="text-[10px] text-[var(--ink-soft)]">System follows your device's appearance setting.</p>
+            </div>
             {/* Units */}
             <div className="p-3 bg-[var(--paper-dim)] border border-[var(--line)] rounded-lg space-y-1.5">
               <label className="block text-[10px] font-mono uppercase tracking-wider text-[var(--ink-soft)] font-semibold">
