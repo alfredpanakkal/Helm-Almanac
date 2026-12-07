@@ -10,6 +10,10 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { MyHelmTab } from './components/MyHelmTab';
 import { initTelemetrySession } from './utils/telemetry';
 import { formatNautical, getDeviceTimeAndOffset } from './utils/astronomy';
+
+type AppTab = 'almanac' | 'stars' | 'compass' | 'myhelm' | 'accuracy' | 'about';
+const APP_TABS: AppTab[] = ['almanac', 'stars', 'compass', 'myhelm', 'accuracy', 'about'];
+const isAppTab = (value: string | null): value is AppTab => value !== null && APP_TABS.some(tab => tab === value);
 import { Compass, MapPin, Calendar, Clock, Anchor, Ship, Info, Navigation, Award, LogIn, LogOut, ShieldCheck, Bookmark } from 'lucide-react';
 import { 
   loadCachedObserver, 
@@ -24,7 +28,7 @@ import { signInWithPopup, GoogleAuthProvider, onAuthStateChanged, User, signOut 
 import { doc, getDoc, setDoc, serverTimestamp, increment } from 'firebase/firestore';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'almanac' | 'stars' | 'compass' | 'myhelm' | 'accuracy' | 'about'>(() => {
+  const [activeTab, setActiveTab] = useState<AppTab>(() => {
     const cached = loadCachedTab();
     if (cached && ['almanac', 'stars', 'compass', 'myhelm', 'accuracy', 'about'].includes(cached)) {
       return cached as any;
@@ -154,7 +158,7 @@ export default function App() {
           setObserver({ lat: 10.07, lon: 76.36, date: deviceTime.dateStr, time: deviceTime.timeStr, timezone: deviceTime.offsetHours });
         }
         const accountTab = loadCachedTab();
-        setActiveTab(accountTab && ['almanac', 'stars', 'compass', 'myhelm', 'accuracy', 'about'].includes(accountTab) ? accountTab as any : 'almanac');
+        setActiveTab(isAppTab(accountTab) ? accountTab : 'almanac');
         setFirstLoginPrompt({ show: false, pendingCount: 0 });
         if (hasGuestData && canImportGuestData(currentUser.uid) && !hasStorageImportDecision(currentUser.uid)) {
           setFirstLoginPrompt({ show: true, pendingCount: pendingQueue.length });
@@ -183,7 +187,7 @@ export default function App() {
         const guestObserver = loadCachedObserver();
         if (guestObserver) setObserver(guestObserver);
         const guestTab = loadCachedTab();
-        setActiveTab(guestTab && ['almanac', 'stars', 'compass', 'myhelm', 'accuracy', 'about'].includes(guestTab) ? guestTab as any : 'almanac');
+        setActiveTab(isAppTab(guestTab) ? guestTab : 'almanac');
         setFirstLoginPrompt({ show: false, pendingCount: 0 });
         setUserEmail(null);
         setIsAdmin(false);
