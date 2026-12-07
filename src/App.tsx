@@ -316,113 +316,113 @@ export default function App() {
           {/* RENDER ACTIVE SCREEN */}
           <div className="flex-1">
             <Suspense fallback={<TabLoadingFallback />}>
-            {activeTab === 'almanac' && (
-              <AlmanacTab
-                observer={observer}
-                selectedStarName={selectedStar}
-                onSelectStar={setSelectedStar}
-              />
-            )}
-            {activeTab === 'stars' && (
-              <div className="relative h-full flex flex-col">
-                {!user && (
-                  <div className="absolute inset-0 z-10 bg-[var(--paper)]/60 backdrop-blur-[2px] flex flex-col items-center justify-center p-6 text-center rounded-xl">
-                    <div className="bg-[var(--card)] p-6 rounded-lg shadow-lg border border-[var(--line)] max-w-sm">
-                      <Compass className="w-8 h-8 text-[var(--brass)] mx-auto mb-3" />
-                      <h3 className="font-serif text-lg text-[var(--ink)] font-semibold mb-2">Login to Access</h3>
-                      <p className="text-sm text-[var(--ink-soft)] mb-4">Please log in to your account to use the interactive star chart.</p>
-                      <button onClick={handleLogin} className="px-4 py-2 bg-[var(--brass)] text-[var(--bg-dark)] font-medium rounded hover:opacity-90 transition-opacity flex items-center justify-center gap-2 mx-auto">
-                        <LogIn className="w-4 h-4" /> Sign in with Google
-                      </button>
-                    </div>
-                  </div>
-                )}
-                <div className={`flex-1 transition-opacity ${!user ? 'opacity-30 pointer-events-none' : ''}`}>
-                  <StarChartTab
-                    observer={observer}
-                    selectedStarName={selectedStar}
-                    onSelectStar={setSelectedStar}
-                  />
-                </div>
-              </div>
-            )}
-            {activeTab === 'compass' && (
-              <div className="relative h-full flex flex-col">
-                {!user && (
-                  <div className="absolute inset-0 z-10 bg-[var(--paper)]/60 backdrop-blur-[2px] flex flex-col items-center justify-center p-6 text-center rounded-xl">
-                    <div className="bg-[var(--card)] p-6 rounded-lg shadow-lg border border-[var(--line)] max-w-sm">
-                      <Navigation className="w-8 h-8 text-[var(--brass)] mx-auto mb-3" />
-                      <h3 className="font-serif text-lg text-[var(--ink)] font-semibold mb-2">Login to Access</h3>
-                      <p className="text-sm text-[var(--ink-soft)] mb-4">Please log in to your account to use the compass error calculation tools.</p>
-                      <button onClick={handleLogin} className="px-4 py-2 bg-[var(--brass)] text-[var(--bg-dark)] font-medium rounded hover:opacity-90 transition-opacity flex items-center justify-center gap-2 mx-auto">
-                        <LogIn className="w-4 h-4" /> Sign in with Google
-                      </button>
-                    </div>
-                  </div>
-                )}
-                <div className={`flex-1 transition-opacity ${!user ? 'opacity-30 pointer-events-none' : ''}`}>
-                  <CompassTab
-                    observer={observer}
-                    selectedStarName={selectedStar}
-                  />
-                </div>
-              </div>
-            )}
-            {activeTab === 'myhelm' && (
-              <MyHelmTab
-                observer={observer}
-                onChangeObserver={setObserver}
-                user={user}
-                onLogin={handleLogin}
-                onLogout={handleLogout}
-                onNavigateTab={setActiveTab}
-              />
-            )}
-            {activeTab === 'accuracy' && (
-              <div className="h-full flex flex-col">
-                {isAdmin ? (
-                  <AdminDashboard
-                    observer={observer}
-                    onChangeObserver={setObserver}
-                    userEmail={userEmail}
-                    isAdmin={isAdmin}
-                  />
-                ) : (
-                  <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
-                    <div className="bg-[var(--card)] p-6 rounded-lg shadow-lg border border-[var(--line)] max-w-sm w-full">
-                      <ShieldCheck className="w-8 h-8 text-[var(--brass)] mx-auto mb-3" />
-                      <h3 className="font-serif text-lg text-[var(--ink)] font-semibold mb-2">Admin Access Required</h3>
-                      <p className="text-sm text-[var(--ink-soft)] mb-4">
-                        This section requires administrative privileges verified by Firebase Auth custom claims (<code>admin: true</code>).
-                      </p>
-                      {!user ? (
-                        <button
-                          onClick={handleLogin}
-                          className="w-full px-4 py-2 bg-[var(--brass)] text-[var(--bg-dark)] font-medium rounded hover:opacity-90 transition-opacity flex items-center justify-center gap-2 cursor-pointer"
-                        >
-                          <LogIn className="w-4 h-4" />
-                          Sign in with Google
+              {activeTab === 'almanac' && (
+                <AlmanacTab
+                  observer={observer}
+                  selectedStarName={selectedStar}
+                  onSelectStar={setSelectedStar}
+                />
+              )}
+              {activeTab === 'stars' && (
+                <div className="relative h-full flex flex-col">
+                  {!user && (
+                    <div className="absolute inset-0 z-10 bg-[var(--paper)]/60 backdrop-blur-[2px] flex flex-col items-center justify-center p-6 text-center rounded-xl">
+                      <div className="bg-[var(--card)] p-6 rounded-lg shadow-lg border border-[var(--line)] max-w-sm">
+                        <Compass className="w-8 h-8 text-[var(--brass)] mx-auto mb-3" />
+                        <h3 className="font-serif text-lg text-[var(--ink)] font-semibold mb-2">Login to Access</h3>
+                        <p className="text-sm text-[var(--ink-soft)] mb-4">Please log in to your account to use the interactive star chart.</p>
+                        <button onClick={handleLogin} className="px-4 py-2 bg-[var(--brass)] text-[var(--bg-dark)] font-medium rounded hover:opacity-90 transition-opacity flex items-center justify-center gap-2 mx-auto">
+                          <LogIn className="w-4 h-4" /> Sign in with Google
                         </button>
-                      ) : (
-                        <p className="text-xs text-[var(--ink-soft)]">
-                          Signed in as <span className="font-mono text-[var(--ink)]">{userEmail || user.email}</span>. Your account does not have administrative permissions.
-                        </p>
-                      )}
+                      </div>
                     </div>
+                  )}
+                  <div className={`flex-1 transition-opacity ${!user ? 'opacity-30 pointer-events-none' : ''}`}>
+                    <StarChartTab
+                      observer={observer}
+                      selectedStarName={selectedStar}
+                      onSelectStar={setSelectedStar}
+                    />
                   </div>
-                )}
-              </div>
-            )}
-            {activeTab === 'about' && (
-              <AboutTab 
-                onOpenAdmin={() => setActiveTab('accuracy')}
-                isAdmin={isAdmin}
-                user={user}
-                userEmail={userEmail}
-                onLogin={handleLogin}
-                observer={observer}
-              />
-            )}
+                </div>
+              )}
+              {activeTab === 'compass' && (
+                <div className="relative h-full flex flex-col">
+                  {!user && (
+                    <div className="absolute inset-0 z-10 bg-[var(--paper)]/60 backdrop-blur-[2px] flex flex-col items-center justify-center p-6 text-center rounded-xl">
+                      <div className="bg-[var(--card)] p-6 rounded-lg shadow-lg border border-[var(--line)] max-w-sm">
+                        <Navigation className="w-8 h-8 text-[var(--brass)] mx-auto mb-3" />
+                        <h3 className="font-serif text-lg text-[var(--ink)] font-semibold mb-2">Login to Access</h3>
+                        <p className="text-sm text-[var(--ink-soft)] mb-4">Please log in to your account to use the compass error calculation tools.</p>
+                        <button onClick={handleLogin} className="px-4 py-2 bg-[var(--brass)] text-[var(--bg-dark)] font-medium rounded hover:opacity-90 transition-opacity flex items-center justify-center gap-2 mx-auto">
+                          <LogIn className="w-4 h-4" /> Sign in with Google
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  <div className={`flex-1 transition-opacity ${!user ? 'opacity-30 pointer-events-none' : ''}`}>
+                    <CompassTab
+                      observer={observer}
+                      selectedStarName={selectedStar}
+                    />
+                  </div>
+                </div>
+              )}
+              {activeTab === 'myhelm' && (
+                <MyHelmTab
+                  observer={observer}
+                  onChangeObserver={setObserver}
+                  user={user}
+                  onLogin={handleLogin}
+                  onLogout={handleLogout}
+                  onNavigateTab={setActiveTab}
+                />
+              )}
+              {activeTab === 'accuracy' && (
+                <div className="h-full flex flex-col">
+                  {isAdmin ? (
+                    <AdminDashboard
+                      observer={observer}
+                      onChangeObserver={setObserver}
+                      userEmail={userEmail}
+                      isAdmin={isAdmin}
+                    />
+                  ) : (
+                    <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
+                      <div className="bg-[var(--card)] p-6 rounded-lg shadow-lg border border-[var(--line)] max-w-sm w-full">
+                        <ShieldCheck className="w-8 h-8 text-[var(--brass)] mx-auto mb-3" />
+                        <h3 className="font-serif text-lg text-[var(--ink)] font-semibold mb-2">Admin Access Required</h3>
+                        <p className="text-sm text-[var(--ink-soft)] mb-4">
+                          This section requires administrative privileges verified by Firebase Auth custom claims (<code>admin: true</code>).
+                        </p>
+                        {!user ? (
+                          <button
+                            onClick={handleLogin}
+                            className="w-full px-4 py-2 bg-[var(--brass)] text-[var(--bg-dark)] font-medium rounded hover:opacity-90 transition-opacity flex items-center justify-center gap-2 cursor-pointer"
+                          >
+                            <LogIn className="w-4 h-4" />
+                            Sign in with Google
+                          </button>
+                        ) : (
+                          <p className="text-xs text-[var(--ink-soft)]">
+                            Signed in as <span className="font-mono text-[var(--ink)]">{userEmail || user.email}</span>. Your account does not have administrative permissions.
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+              {activeTab === 'about' && (
+                <AboutTab 
+                  onOpenAdmin={() => setActiveTab('accuracy')}
+                  isAdmin={isAdmin}
+                  user={user}
+                  userEmail={userEmail}
+                  onLogin={handleLogin}
+                  observer={observer}
+                />
+              )}
             </Suspense>
           </div>
 
