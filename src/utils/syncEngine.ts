@@ -43,9 +43,20 @@ export function getScopedStorageKey(key: string): string {
 
 export function activateUserStorage(userId: string | null, importGuestData = false): void {
   migrateStorageScope(localStorage, Object.values(STORAGE_KEYS), userId, importGuestData);
+  if (userId && importGuestData) markStorageImportDecision(userId, 'import');
   activeStorageScope = userId ? 'user:' + userId : 'guest';
   notifySyncState();
   notifyDataChange('all');
+}
+
+const STORAGE_IMPORT_DECISION_PREFIX = 'helm_storage_import_decision:';
+
+export function hasStorageImportDecision(userId: string): boolean {
+  return localStorage.getItem(STORAGE_IMPORT_DECISION_PREFIX + userId) !== null;
+}
+
+export function markStorageImportDecision(userId: string, choice: 'import' | 'cloud'): void {
+  localStorage.setItem(STORAGE_IMPORT_DECISION_PREFIX + userId, choice);
 }
 
 export function hasLocalGuestData(): boolean {
