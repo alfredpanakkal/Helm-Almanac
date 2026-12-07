@@ -85,8 +85,16 @@ export async function initTelemetrySession(
 
   return async () => {
     if (disposed) return;
-    // Flush the final status while the session's owner is still authenticated.
-    if ((auth.currentUser?.uid ?? null) === sessionUserId) await updateSession(true);
+    // Flush the final status while the session's owner is still authenticated,
+    // but never let an offline Firestore request block sign-out indefinitely.
+    if ((auth.currentUser?.uid ?? null) === sessionUserId && (typeof navigator === 'undefined' || navigator.onLine)) {
+      let timeoutId: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([
+        updateSession(true),
+        new Promise<void>(resolve => { timeoutId = setTimeout(resolve, 1500); })
+      ]);
+      if (timeoutId) clearTimeout(timeoutId);
+    }
     disposed = true;
     if (heartbeatTimer) {
       clearInterval(heartbeatTimer);
