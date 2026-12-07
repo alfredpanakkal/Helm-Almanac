@@ -116,7 +116,9 @@ export default function App() {
   useEffect(() => {
     initSyncEngine();
 
+    let authTransition = 0;
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      const transitionId = ++authTransition;
       setAuthReady(false);
       setUser(currentUser);
       if (currentUser) {
@@ -129,6 +131,7 @@ export default function App() {
         } catch {
           setIsAdmin(false);
         }
+        if (transitionId !== authTransition) return;
 
         // Separate this account's local cache from guest and other account data.
         // Keep guest data available until the user explicitly chooses to import it.
@@ -165,6 +168,7 @@ export default function App() {
         } catch (error) {
           console.error('Failed to load account settings:', error);
         }
+        if (transitionId !== authTransition) return;
       } else {
         activateUserStorage(null, false);
         const guestObserver = loadCachedObserver();
@@ -175,7 +179,7 @@ export default function App() {
         setUserEmail(null);
         setIsAdmin(false);
       }
-      setAuthReady(true);
+      if (transitionId === authTransition) setAuthReady(true);
     });
     return () => unsubscribe();
   }, []);
