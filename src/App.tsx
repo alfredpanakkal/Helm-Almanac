@@ -17,7 +17,7 @@ import {
   loadCachedTab, 
   saveCachedTab 
 } from './utils/storage';
-import { initSyncEngine, syncAllWithCloud, getSyncQueue } from './utils/syncEngine';
+import { initSyncEngine, syncAllWithCloud, getSyncQueue, activateUserStorage, hasLocalGuestData } from './utils/syncEngine';
 
 import { auth, db, handleFirestoreError, OperationType } from './firebase';
 import { signInWithPopup, GoogleAuthProvider, onAuthStateChanged, User, signOut } from 'firebase/auth';
@@ -116,7 +116,6 @@ export default function App() {
 
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
-      setAuthReady(true);
       if (currentUser) {
         setUserEmail(currentUser.email || null);
 
@@ -128,12 +127,14 @@ export default function App() {
           setIsAdmin(false);
         }
 
-        // Check if user has un-synced local data on this device
+        // Separate this account's local cache from guest and other account data.
+        // Keep guest data available until the user explicitly chooses to import it.
+        const hasGuestData = hasLocalGuestData();
         const pendingQueue = getSyncQueue();
-        if (pendingQueue.length > 0) {
+        activateUserStorage(currentUser.uid, false);
+        if (hasGuestData) {
           setFirstLoginPrompt({ show: true, pendingCount: pendingQueue.length });
         } else {
-          // Sync any cloud data
           syncAllWithCloud(currentUser);
         }
 
@@ -153,9 +154,12 @@ export default function App() {
           handleFirestoreError(error, OperationType.GET, `users/${currentUser.uid}/settings/default`);
         }
       } else {
+        activateUserStorage(null, false);
+        setFirstLoginPrompt({ show: false, pendingCount: 0 });
         setUserEmail(null);
         setIsAdmin(false);
       }
+      setAuthReady(true);
     });
     return () => unsubscribe();
   }, []);
@@ -426,12 +430,13 @@ export default function App() {
                 <h3 className="font-serif font-semibold text-base text-[var(--ink)]">Local Helm Data Found</h3>
               </div>
               <p className="text-[var(--ink-soft)] font-sans text-xs leading-relaxed">
-                You have saved navigation waypoints or calculations on this device. Would you like to keep and synchronize them with your cloud account?
+                Saved navigation data exists in the guest workspace on this device. Choose whether to import it into this account or keep it separate and load only this account's cloud data.
               </p>
               <div className="flex flex-col sm:flex-row gap-2 pt-2">
                 <button
                   type="button"
                   onClick={async () => {
+                    if (user) activateUserStorage(user.uid, true);
                     setFirstLoginPrompt({ show: false, pendingCount: 0 });
                     if (user) await syncAllWithCloud(user);
                   }}
@@ -447,7 +452,7 @@ export default function App() {
                   }}
                   className="py-2 px-3 border border-[var(--line)] bg-[var(--paper-dim)] text-[var(--ink)] rounded-lg hover:border-[var(--brass)] cursor-pointer text-center"
                 >
-                  Use Cloud Data
+                  Use This Account's Cloud Data
                 </button>
               </div>
             </div>
