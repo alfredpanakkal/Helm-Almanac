@@ -65,11 +65,17 @@ export function migrateStorageScope(
   for (const key of keys) {
     const guestValue = storage.getItem(key);
     if (guestValue === null) continue;
+    if (key === 'helm_saved_waypoints_cache') {
+      const legacyWaypoints = JSON.parse(guestValue);
+      if (!Array.isArray(legacyWaypoints)) continue;
+      const positionsKey = scopedStorageKey('helm_positions_cache', userScope);
+      const positionsRaw = storage.getItem(positionsKey);
+      const positions = positionsRaw ? JSON.parse(positionsRaw) : [];
+      storage.setItem(positionsKey, JSON.stringify(mergeLegacyWaypoints(positions, legacyWaypoints)));
+      continue;
+    }
     const userKey = scopedStorageKey(key, userScope);
     storage.setItem(userKey, mergeStoredValue(key, storage.getItem(userKey), guestValue));
-    if (key === 'helm_saved_waypoints_cache') {
-      storage.setItem(scopedStorageKey(LEGACY_WAYPOINTS_MIGRATION_KEY, userScope), 'false');
-    }
   }
 }
 
