@@ -448,11 +448,14 @@ export default function App() {
                   type="button"
                   onClick={async () => {
                     if (user) {
-                      activateUserStorage(user.uid, true);
+                      const imported = activateUserStorage(user.uid, true);
+                      if (!imported) {
+                        alert('Local data could not be imported because device storage is unavailable. Your guest data has been preserved; free device storage and try again.');
+                        return;
+                      }
                       const importedObserver = loadCachedObserver();
                       if (importedObserver) setObserver(importedObserver);
                     }
-                    if (user) markStorageImportDecision(user.uid, 'cloud');
                     setFirstLoginPrompt({ show: false, pendingCount: 0 });
                     if (user) await syncAllWithCloud(user);
                   }}
@@ -463,6 +466,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={async () => {
+                    if (user) markStorageImportDecision(user.uid, 'cloud');
                     setFirstLoginPrompt({ show: false, pendingCount: 0 });
                     if (user) await syncAllWithCloud(user);
                   }}
