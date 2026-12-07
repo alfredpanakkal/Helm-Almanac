@@ -1,5 +1,3 @@
-export const LEGACY_STORAGE_MIGRATION_KEY = 'helm_storage_scope_migrated_v1';
-
 export type StorageAdapter = Pick<Storage, 'getItem' | 'setItem'>;
 
 export function scopedStorageKey(key: string, scope: string): string {
@@ -37,17 +35,14 @@ function mergeStoredValue(key: string, existingRaw: string | null, incomingRaw: 
       return incomingTime > existingTime ? incomingRaw : existingRaw;
     }
   } catch {
-    // Keep the existing value when either payload is malformed.
+    // Keep the existing account value if either payload is malformed.
   }
   return existingRaw;
 }
 
 /**
- * Copies legacy guest data into an isolated guest namespace, then optionally
- * imports that guest snapshot into a signed-in user's namespace.
- *
- * Existing target records are merged by ID and newest timestamp; no source
- * key is deleted and no existing target record is silently overwritten.
+ * Import legacy guest records into a user namespace only after explicit consent.
+ * The original keys remain untouched as the guest workspace and recovery copy.
  */
 export function migrateStorageScope(
   storage: StorageAdapter,
@@ -55,27 +50,13 @@ export function migrateStorageScope(
   userId: string | null,
   importGuestData: boolean
 ): void {
-  const guestScope = 'guest';
-  const migrated = storage.getItem(LEGACY_STORAGE_MIGRATION_KEY) === 'true';
+  if (!userId || !importGuestData) return;
 
-  if (!migrated) {
-    for (const key of keys) {
-      const guestKey = scopedStorageKey(key, guestScope);
-      const legacyValue = storage.getItem(key);
-      if (legacyValue !== null) {
-        storage.setItem(guestKey, mergeStoredValue(key, storage.getItem(guestKey), legacyValue));
-      }
-    }
-    storage.setItem(LEGACY_STORAGE_MIGRATION_KEY, 'true');
-  }
-
-  if (userId && importGuestData) {
-    const userScope = 'user:' + userId;
-    for (const key of keys) {
-      const guestValue = storage.getItem(scopedStorageKey(key, guestScope));
-      if (guestValue === null) continue;
-      const userKey = scopedStorageKey(key, userScope);
-      storage.setItem(userKey, mergeStoredValue(key, storage.getItem(userKey), guestValue));
-    }
+  const userScope = 'user:' + userId;
+  for (const key of keys) {
+    const guestValue = storage.getItem(key);
+    if (guestValue === null) continue;
+    const userKey = scopedStorageKey(key, userScope);
+    storage.setItem(userKey, mergeStoredValue(key, storage.getItem(userKey), guestValue));
   }
 }
