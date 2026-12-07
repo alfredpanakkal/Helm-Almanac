@@ -20,7 +20,7 @@ test('bounded number parser accepts valid boundary and decimal input', () => {
 
 test('sync queue reconciliation preserves newer edits to the same record', () => {
   const original: SyncQueueItem = { id: 'p1', collection: 'positions', action: 'upsert', data: {}, timestamp: 't1' };
-  const newer: SyncQueueItem = { ...original, data: { name: 'new' }, timestamp: 't2' };
+  const newer: SyncQueueItem = { ...original, data: { name: 'new' }, timestamp: 't1' };
   const unrelated: SyncQueueItem = { id: 'p2', collection: 'positions', action: 'delete', data: null, timestamp: 't3' };
   assert.deepEqual(removeProcessedQueueItems([newer, unrelated], [original]), [newer, unrelated]);
   assert.deepEqual(removeProcessedQueueItems([original, unrelated], [original]), [unrelated]);
