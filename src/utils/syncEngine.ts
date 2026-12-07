@@ -36,7 +36,12 @@ export const STORAGE_KEYS = {
 let activeStorageScope = 'guest';
 
 export function getScopedStorageKey(key: string): string {
-  const migrated = typeof localStorage !== 'undefined' && localStorage.getItem(LEGACY_STORAGE_MIGRATION_KEY) === 'true';
+  let migrated = false;
+  try {
+    migrated = typeof localStorage !== 'undefined' && localStorage.getItem(LEGACY_STORAGE_MIGRATION_KEY) === 'true';
+  } catch {
+    // If storage is blocked, callers' read/write guards handle the failure.
+  }
   if (activeStorageScope === 'guest' && !migrated) return key;
   return scopedStorageKey(key, activeStorageScope);
 }
@@ -68,7 +73,11 @@ const STORAGE_IMPORT_DECISION_PREFIX = 'helm_storage_import_decision:';
 const STORAGE_IMPORT_OWNER_KEY = 'helm_storage_import_owner';
 
 export function hasStorageImportDecision(userId: string): boolean {
-  return localStorage.getItem(STORAGE_IMPORT_DECISION_PREFIX + userId) !== null;
+  try {
+    return localStorage.getItem(STORAGE_IMPORT_DECISION_PREFIX + userId) !== null;
+  } catch {
+    return false;
+  }
 }
 
 export function markStorageImportDecision(userId: string, choice: 'import' | 'cloud'): void {
@@ -76,22 +85,30 @@ export function markStorageImportDecision(userId: string, choice: 'import' | 'cl
 }
 
 export function canImportGuestData(userId: string): boolean {
-  const owner = localStorage.getItem(STORAGE_IMPORT_OWNER_KEY);
-  return !owner || owner === userId;
+  try {
+    const owner = localStorage.getItem(STORAGE_IMPORT_OWNER_KEY);
+    return !owner || owner === userId;
+  } catch {
+    return false;
+  }
 }
 
 export function hasLocalGuestData(): boolean {
   const keysToCheck = [STORAGE_KEYS.POSITIONS, STORAGE_KEYS.CALCULATIONS, STORAGE_KEYS.VESSELS, STORAGE_KEYS.PREFERENCES, STORAGE_KEYS.HISTORY, STORAGE_KEYS.SYNC_QUEUE, STORAGE_KEYS.LEGACY_WAYPOINTS];
-  return keysToCheck.some(key => {
-    const raw = localStorage.getItem(getScopedStorageKey(key));
-    if (!raw) return false;
-    try {
-      const value = JSON.parse(raw);
-      return Array.isArray(value) ? value.length > 0 : Object.keys(value || {}).length > 0;
-    } catch {
-      return raw.length > 0;
-    }
-  });
+  try {
+    return keysToCheck.some(key => {
+      const raw = localStorage.getItem(getScopedStorageKey(key));
+      if (!raw) return false;
+      try {
+        const value = JSON.parse(raw);
+        return Array.isArray(value) ? value.length > 0 : Object.keys(value || {}).length > 0;
+      } catch {
+        return raw.length > 0;
+      }
+    });
+  } catch {
+    return false;
+  }
 }
 
 // Event emitter for UI reactivity across tabs and components
