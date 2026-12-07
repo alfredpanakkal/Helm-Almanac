@@ -9,6 +9,7 @@ import {
   PositionSource
 } from '../types';
 import { auth, db } from '../firebase';
+import { removeProcessedQueueItems } from './syncQueue';
 import { 
   collection, 
   doc, 
@@ -39,6 +40,7 @@ const syncStateListeners: Set<SyncStateListener> = new Set();
 const dataChangeListeners: Set<DataChangeListener> = new Set();
 
 let isSyncing = false;
+let isFullSyncing = false;
 let lastSyncedAt: string | null = null;
 let lastSyncError: string | null = null;
 
@@ -442,8 +444,8 @@ export function saveUserPreferences(prefs: Partial<UserPreferences>): UserPrefer
 // -------------------------------------------------------------
 // Cloud Sync Queue Processor
 // -------------------------------------------------------------
-export async function processSyncQueue(): Promise<{ success: boolean; processed: number }> {
-  if (isSyncing || !navigator.onLine) {
+export async function processSyncQueue(allowDuringFullSync = false): Promise<{ success: boolean; processed: number }> {
+  if (isSyncing || (isFullSyncing && !allowDuringFullSync) || !navigator.onLine) {
     return { success: false, processed: 0 };
   }
 
@@ -462,6 +464,7 @@ export async function processSyncQueue(): Promise<{ success: boolean; processed:
   notifySyncState();
 
   const remaining: SyncQueueItem[] = [];
+  const processedItems: SyncQueueItem[] = [];
   let processedCount = 0;
 
   for (const item of queue) {
@@ -503,6 +506,7 @@ export async function processSyncQueue(): Promise<{ success: boolean; processed:
         }
       }
 
+      processedItems.push(item);
       processedCount++;
     } catch (err: any) {
       console.warn(`[SyncEngine] Failed syncing ${item.collection}/${item.id}:`, err);
@@ -511,7 +515,7 @@ export async function processSyncQueue(): Promise<{ success: boolean; processed:
     }
   }
 
-  saveSyncQueue(remaining);
+  saveSyncQueue(removeProcessedQueueItems(getSyncQueue(), processedItems));
   lastSyncedAt = new Date().toISOString();
   isSyncing = false;
   notifySyncState();
@@ -528,12 +532,15 @@ export async function syncAllWithCloud(user = auth.currentUser): Promise<{ succe
     return { success: false, message: 'Offline or not signed in' };
   }
 
-  isSyncing = true;
-  notifySyncState();
+  if (isFullSyncing) return { success: false, message: 'A full sync is already running' };
+  isFullSyncing = true;
 
   try {
-    // 1. Process any outgoing queued changes first
-    await processSyncQueue();
+    // Flush queued writes first; do not pull stale cloud data over pending deletes/updates.
+    const outgoing = await processSyncQueue(true);
+    if (!outgoing.success) return { success: false, message: 'Some local changes are still pending. Full sync was paused to protect them.' };
+    isSyncing = true;
+    notifySyncState();
 
     // 2. Pull remote positions
     const posSnap = await getDocs(collection(db, 'users', user.uid, 'positions'));
@@ -633,8 +640,10 @@ export async function syncAllWithCloud(user = auth.currentUser): Promise<{ succe
       }
     }
 
-    // Process any new enqueued items to cloud
-    await processSyncQueue();
+    // Flush writes created during the pull after releasing the pull lock.
+    isSyncing = false;
+    const outgoingAfterPull = await processSyncQueue(true);
+    if (!outgoingAfterPull.success) return { success: false, message: 'Cloud data was pulled, but some local changes remain queued.' };
 
     lastSyncedAt = new Date().toISOString();
     lastSyncError = null;
@@ -649,6 +658,10 @@ export async function syncAllWithCloud(user = auth.currentUser): Promise<{ succe
     isSyncing = false;
     notifySyncState();
     return { success: false, message: lastSyncError || 'Sync failed' };
+  } finally {
+    isSyncing = false;
+    isFullSyncing = false;
+    notifySyncState();
   }
 }
 
