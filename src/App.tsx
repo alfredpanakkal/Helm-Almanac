@@ -158,7 +158,7 @@ export default function App() {
             }));
           }
         } catch (error) {
-          handleFirestoreError(error, OperationType.GET, `users/${currentUser.uid}/settings/default`);
+          console.error('Failed to load account settings:', error);
         }
       } else {
         activateUserStorage(null, false);
