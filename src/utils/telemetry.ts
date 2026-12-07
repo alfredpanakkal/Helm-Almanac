@@ -1,4 +1,4 @@
-import { db, auth } from '../firebase';
+import { db } from '../firebase';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 
 export interface UserSession {
