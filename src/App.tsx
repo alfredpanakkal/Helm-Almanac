@@ -1,13 +1,33 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useRef } from 'react';
 import { ObserverPosition } from './types';
 import { HeaderControls } from './components/HeaderControls';
 import { AlmanacTab } from './components/AlmanacTab';
-import { StarChartTab } from './components/StarChartTab';
-import { CompassTab } from './components/CompassTab';
-import { AccuracyTab } from './components/AccuracyTab';
-import { AboutTab } from './components/AboutTab';
-import { AdminDashboard } from './components/AdminDashboard';
-import { MyHelmTab } from './components/MyHelmTab';
+
+const StarChartTab = lazy(() =>
+  import('./components/StarChartTab').then(({ StarChartTab }) => ({ default: StarChartTab }))
+);
+const CompassTab = lazy(() =>
+  import('./components/CompassTab').then(({ CompassTab }) => ({ default: CompassTab }))
+);
+const AboutTab = lazy(() =>
+  import('./components/AboutTab').then(({ AboutTab }) => ({ default: AboutTab }))
+);
+const AdminDashboard = lazy(() =>
+  import('./components/AdminDashboard').then(({ AdminDashboard }) => ({ default: AdminDashboard }))
+);
+const MyHelmTab = lazy(() =>
+  import('./components/MyHelmTab').then(({ MyHelmTab }) => ({ default: MyHelmTab }))
+);
+
+const TabLoadingFallback = () => (
+  <div
+    className="min-h-48 flex items-center justify-center text-xs font-mono text-[var(--ink-soft)]"
+    role="status"
+    aria-live="polite"
+  >
+    Loading workspace…
+  </div>
+);
 import { initTelemetrySession } from './utils/telemetry';
 import { formatNautical } from './utils/astronomy';
 import { Compass, MapPin, Calendar, Clock, Anchor, Ship, Info, Navigation, Award, LogIn, LogOut, ShieldCheck, Bookmark } from 'lucide-react';
@@ -294,6 +314,7 @@ export default function App() {
 
           {/* RENDER ACTIVE SCREEN */}
           <div className="flex-1">
+            <Suspense fallback={<TabLoadingFallback />}>
             {activeTab === 'almanac' && (
               <AlmanacTab
                 observer={observer}
@@ -401,6 +422,7 @@ export default function App() {
                 observer={observer}
               />
             )}
+            </Suspense>
           </div>
 
         </article>
