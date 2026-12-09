@@ -168,19 +168,20 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
                 const isSelected = selectedStarName === b.name;
 
                 let color = "fill-amber-500";
-                let size = isSelected ? 8 : 6;
+                const size = 6;
                 if (b.type === "moon") color = "fill-slate-400";
                 if (b.type === "planet") color = "fill-teal-600";
 
                 return (
-                  <g key={b.name} role="button" tabIndex={0} aria-label={`Select ${b.name}`} aria-pressed={isSelected} className="cursor-pointer" onClick={() => onSelectStar(b.name)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelectStar(b.name); } }}>
+                  <g key={b.name} role="button" tabIndex={0} aria-label={`Select ${b.name}`} aria-pressed={isSelected} className="chart-point cursor-pointer" onClick={() => onSelectStar(b.name)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelectStar(b.name); } }}>
+                    {isSelected && (
+                      <circle cx={x} cy={y} r={size + 4} fill="none" stroke="var(--focus-ring)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" aria-hidden="true" />
+                    )}
                     <circle
                       cx={x}
                       cy={y}
                       r={size}
-                      className={`${color} hover:opacity-80 transition-all ${
-                        isSelected ? "stroke-[var(--brass)] stroke-2" : ""
-                      }`}
+                      className={`${color} hover:opacity-80 transition-all ${isSelected ? "stroke-[var(--focus-ring)] stroke-1" : ""}`}
                     />
                     <text
                       x={x + 7}
@@ -188,6 +189,7 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
                       className={`font-mono text-[8px] ${
                         isSelected ? "fill-[var(--brass)] font-semibold" : "fill-[var(--ink-soft)]"
                       }`}
+                      stroke="var(--card)" strokeWidth="3" strokeLinejoin="round" paintOrder="stroke"
                     >
                       {b.name}
                     </text>
@@ -202,16 +204,19 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
                 const isSelected = selectedStarName === star.name;
 
                 // Magnitude based scaling
-                const r = isSelected ? 5.5 : Math.max(1.5, 3.5 - star.mag * 0.7);
+                const r = Math.max(1.5, 3.5 - star.mag * 0.7);
 
                 return (
-                  <g key={star.name} role="button" tabIndex={0} aria-label={`Select ${star.name}`} aria-pressed={isSelected} className="cursor-pointer" onClick={() => onSelectStar(star.name)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelectStar(star.name); } }}>
+                  <g key={star.name} role="button" tabIndex={0} aria-label={`Select ${star.name}`} aria-pressed={isSelected} className="chart-point cursor-pointer" onClick={() => onSelectStar(star.name)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelectStar(star.name); } }}>
+                    {isSelected && (
+                      <circle cx={x} cy={y} r={r + 4} fill="none" stroke="var(--focus-ring)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" aria-hidden="true" />
+                    )}
                     <circle
                       cx={x}
                       cy={y}
                       r={r}
                       className={`transition-all hover:fill-[var(--brass)] ${
-                        isSelected ? "fill-[var(--brass)] stroke-[var(--ink)] stroke-1" : "fill-[var(--ink)] opacity-75"
+                        isSelected ? "fill-[var(--brass)]" : "fill-[var(--ink)] opacity-75"
                       }`}
                     />
                     {(isSelected || star.mag < 1.0) && (
@@ -221,6 +226,7 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
                         className={`font-mono text-[7px] ${
                           isSelected ? "fill-[var(--brass)] font-semibold text-[8px]" : "fill-[var(--ink-soft)]"
                         }`}
+                        stroke="var(--card)" strokeWidth="3" strokeLinejoin="round" paintOrder="stroke"
                       >
                         {star.name}
                       </text>

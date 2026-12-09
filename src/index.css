@@ -1,13 +1,13 @@
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800;900&family=Geist+Mono:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Fraunces", Georgia, serif;
-  --font-display: "Fraunces", Georgia, serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 :root {
@@ -17,68 +17,67 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  /* Chartroom Instruments — warm chart paper, deep navy and restrained brass. */
-  --paper: #f1ecdf;
-  --paper-dim: #e7dfce;
-  --ink: #18334a;
-  --ink-soft: #526779;
-  --brass: #a77e38;
-  --brass-line: #c2a36a;
-  --line: #cfc4ad;
-  --card: #faf7ef;
-  --accent-green: #315e48;
-  --accent-red: #9a5148;
-  --bg-dark: #101a22;
+  /* Shared Helm Sheet and biro theme: white, graphite and one blue accent. */
+  --paper: #FFFFFF;
+  --paper-dim: #F4F4F4;
+  --ink: #111111;
+  --ink-soft: #6B6B6B;
+  --brass: #1A4BE0;
+  --brass-line: #D1D5DB;
+  --line: #E5E7EB;
+  --card: #FFFFFF;
+  --accent-green: #E8EDFF;
+  --accent-red: #9A5148;
+  --bg-dark: #111827;
 
-  --surface-raised: #fffdf7;
-  --surface-muted: #e9e2d3;
-  --focus-ring: #277b62;
-  --shadow-panel: 0 14px 36px rgb(24 51 74 / 8%);
-  --radius-panel: 1rem;
-  --radius-control: 0.65rem;
+  --surface-raised: #FFFFFF;
+  --surface-muted: #F4F4F4;
+  --focus-ring: #1A4BE0;
+  --shadow-panel: none;
+  --radius-panel: 0.75rem;
+  --radius-control: 0.5rem;
   --content-max: 90rem;
   --motion-fast: 150ms;
-  --motion-base: 220ms;
+  --motion-base: 150ms;
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --paper: #f1ecdf;
-  --paper-dim: #e7dfce;
-  --ink: #18334a;
-  --ink-soft: #526779;
-  --brass: #a77e38;
-  --brass-line: #c2a36a;
-  --line: #cfc4ad;
-  --card: #faf7ef;
-  --accent-green: #315e48;
-  --accent-red: #9a5148;
-  --bg-dark: #101a22;
-  --surface-raised: #fffdf7;
-  --surface-muted: #e9e2d3;
-  --focus-ring: #277b62;
-  --shadow-panel: 0 14px 36px rgb(24 51 74 / 8%);
+  --paper: #FFFFFF;
+  --paper-dim: #F4F4F4;
+  --ink: #111111;
+  --ink-soft: #6B6B6B;
+  --brass: #1A4BE0;
+  --brass-line: #D1D5DB;
+  --line: #E5E7EB;
+  --card: #FFFFFF;
+  --accent-green: #E8EDFF;
+  --accent-red: #9A5148;
+  --bg-dark: #111827;
+  --surface-raised: #FFFFFF;
+  --surface-muted: #F4F4F4;
+  --focus-ring: #1A4BE0;
+  --shadow-panel: none;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --paper: #0c1821;
-  --paper-dim: #11232d;
-  --ink: #e3ebe8;
-  --ink-soft: #a4b6b5;
-  --brass: #d2b276;
-  --brass-line: #806c49;
-  --line: #2b414b;
-  --card: #142630;
-  --accent-green: #76b394;
-  --accent-red: #d58a7e;
-  --bg-dark: #071118;
-  --surface-raised: #192f39;
-  --surface-muted: #10232d;
-  --focus-ring: #83c5a5;
-  --shadow-panel: 0 16px 40px rgb(0 0 0 / 22%);
+  --paper: #111827;
+  --paper-dim: #111827;
+  --ink: #F9FAFB;
+  --ink-soft: #9CA3AF;
+  --brass: #315CC5;
+  --brass-line: #4B5563;
+  --line: #374151;
+  --card: #1F2937;
+  --accent-green: #1E2B48;
+  --accent-red: #D58A7E;
+  --bg-dark: #111827;
+  --surface-raised: #1F2937;
+  --surface-muted: #273548;
+  --focus-ring: #315CC5;
+  --shadow-panel: none;
 }
-
 * {
   box-sizing: border-box;
 }
@@ -126,6 +125,17 @@ a {
   outline-offset: 3px;
 }
 
+/* SVG chart points use marker-level focus instead of a bounding-box outline. */
+.chart-point:focus {
+  outline: none;
+}
+
+.chart-point:focus-visible > circle:last-of-type {
+  stroke: var(--focus-ring);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
 ::selection {
   color: var(--paper);
   background: var(--accent-green);
@@ -167,7 +177,6 @@ a {
 
 .surface-hover:hover {
   border-color: var(--brass-line);
-  transform: translateY(-1px);
 }
 
 .animate-fadeIn {
