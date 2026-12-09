@@ -236,7 +236,10 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-[var(--line)]">
         <div className="flex items-center gap-2">
           <Anchor className="w-5 h-5 text-[var(--brass)]" />
-          <div>\n            <p className="instrument-eyebrow mb-1">Position reference</p>\n            <h2 className="instrument-heading text-base sm:text-lg">Observer position</h2>\n          </div>
+          <div>
+            <p className="instrument-eyebrow mb-1">Position reference</p>
+            <h2 className="instrument-heading text-base sm:text-lg">Observer position</h2>
+          </div>
         </div>
         
         <div className="flex flex-wrap items-center gap-2">
@@ -640,6 +643,6 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 };
