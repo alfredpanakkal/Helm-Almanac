@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { isValidObserverCoordinates, isValidUtcOffset, isValidDateString, isValidTimeString, parseBoundedNumber } from '../src/utils/inputValidation';
 import { validateLocalBackup, restoreLocalBackup, LOCAL_BACKUP_VERSION } from '../src/utils/backup';
+import { loadSavedPositions, savePosition } from '../src/utils/localStore';
 
 describe('local-first input validation', () => {
   it('accepts valid coordinate and UTC offset boundaries', () => {
@@ -76,6 +77,31 @@ describe('local backup restore', () => {
       values.set('helm_positions_cache', '[{"id":"existing"}]');
       assert.throws(() => restoreLocalBackup(JSON.stringify({ version: 99, exportedAt: 'now', data: {} })));
       assert.equal(values.get('helm_positions_cache'), '[{"id":"existing"}]');
+    });
+  });
+});
+
+describe('local position storage', () => {
+  it('migrates legacy waypoints without deleting the original key', () => {
+    withMemoryStorage(values => {
+      values.set('helm_saved_waypoints_cache', JSON.stringify([
+        { id: 'legacy-1', name: 'Old Anchorage', lat: 10, lon: 76, timezone: 5.5, savedAt: '2026-01-01T00:00:00.000Z' },
+        { id: 'invalid-1', name: 'Invalid', lat: 95, lon: 190, timezone: 5.5 }
+      ]));
+      const positions = loadSavedPositions();
+      assert.equal(positions.length, 1);
+      assert.equal(positions[0].id, 'legacy-1');
+      assert.equal(positions[0].latitude, 10);
+      assert.equal(values.has('helm_saved_waypoints_cache'), true);
+      assert.equal(JSON.parse(values.get('helm_positions_cache') || '[]').length, 1);
+    });
+  });
+
+  it('rejects coordinates outside navigational bounds when saving', () => {
+    withMemoryStorage(() => {
+      assert.throws(() => savePosition('Invalid', 91, 0, 0), RangeError);
+      assert.throws(() => savePosition('Invalid', 0, 181, 0), RangeError);
+      assert.throws(() => savePosition('Invalid', 0, 0, 15), RangeError);
     });
   });
 });
