@@ -352,7 +352,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
             {m} Method
           </button>
         ))}
-      </div>
+      </nav>
 
       {/* AMPLITUDE COMPONENT VIEW */}
       {method === 'amplitude' && (
