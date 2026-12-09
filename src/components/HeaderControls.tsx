@@ -278,7 +278,7 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
 
           <button
             onClick={() => setShowWaypoints(!showWaypoints)}
-            className="text-xs font-mono px-2.5 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] hover:border-[var(--brass)] text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer transition-all flex items-center gap-1"
+            className="min-h-10 text-xs font-mono px-2.5 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] hover:border-[var(--brass)] text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer transition-all flex items-center gap-1"
             title="Saved Locations & Waypoints"
           >
             <Bookmark className="w-3 h-3 text-[var(--brass)]" />
@@ -288,7 +288,7 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
           <button
             onClick={getGeoLocation}
             disabled={isLocating}
-            className="text-xs font-mono px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] hover:border-[var(--brass)] text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer transition-all flex items-center gap-1.5 disabled:opacity-60"
+            className="min-h-10 text-xs font-mono px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] hover:border-[var(--brass)] text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer transition-all flex items-center gap-1.5 disabled:opacity-60"
             title="Auto-fill coordinates, date, time & UTC offset from GPS"
           >
             {isLocating ? (
@@ -393,13 +393,13 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
       {/* INPUT CONTROLS SECTION */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
         {/* LEFT COLUMN: LATITUDE & LONGITUDE DMS INPUTS */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid min-w-0 grid-cols-2 gap-2 sm:gap-3">
           {/* Latitude DMS inputs */}
           <div>
             <label className="block text-[9px] font-mono uppercase tracking-wider text-[var(--ink-soft)] mb-1 flex items-center gap-1">
               <MapPin className="w-3 h-3 text-[var(--brass)]" /> Latitude
             </label>
-            <div className="flex gap-1 items-center">
+            <div className="flex min-w-0 gap-1 items-center">
               <input
                 type="number"
                 min="0"
