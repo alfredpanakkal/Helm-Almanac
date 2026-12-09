@@ -161,7 +161,7 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
 
           {/* SUCCESS MESSAGE */}
           {submitSuccess && (
-            <div role="status" aria-live="polite" className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-lg text-emerald-700 dark:text-emerald-300 flex items-center gap-2 animate-fade-in">
+            <div role="status" aria-live="polite" className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-lg text-emerald-700 dark:text-emerald-300 flex items-center gap-2 animate-fadeIn">
               <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
               <span>Thank you! Your message has been transmitted and logged for review.</span>
             </div>
@@ -180,7 +180,7 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
             <label className="block font-mono uppercase tracking-wider text-[10px] text-[var(--ink-soft)] mb-2 font-semibold">
               Select Category
             </label>
-            <div className="flex flex-wrap gap-2">
+            <div role="group" aria-label="Feedback category" className="flex flex-wrap gap-2">
               {CATEGORIES.map((cat) => {
                 const Icon = cat.icon;
                 const isSelected = category === cat.id;
@@ -215,7 +215,7 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
               maxLength={100}
               placeholder="e.g., Question about Sight Reduction math or feature request"
               value={subject}
-              onChange={(e) => setSubject(e.target.value)}
+              onChange={(e) => { setSubject(e.target.value); if (error) setError(null); }}
               className="w-full text-xs font-mono p-2.5 border border-[var(--line)] rounded-lg bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
             />
           </div>
@@ -232,7 +232,7 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
               maxLength={2000}
               placeholder="Write your feedback, question, or advice here..."
               value={message}
-              onChange={(e) => setMessage(e.target.value)}
+              onChange={(e) => { setMessage(e.target.value); if (error) setError(null); }}
               className="w-full text-xs font-mono p-2.5 border border-[var(--line)] rounded-lg bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none resize-y min-h-[90px]"
             />
             <div className="flex justify-end text-[10px] text-[var(--ink-soft)] font-mono mt-0.5">
