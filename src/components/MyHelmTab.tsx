@@ -266,7 +266,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
   return (
     <div className="space-y-4">
       {/* SECTION HEADER & NAVIGATION BAR */}
-      <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-4 shadow-xs">
+      <div className="instrument-panel p-4 sm:p-5 shadow-none">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--line)]">
           <div className="flex items-center gap-2">
             <Anchor className="w-5 h-5 text-[var(--brass)]" />
@@ -307,7 +307,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
         )}
 
         {/* SECTION TABS */}
-        <div className="flex border-b border-[var(--line)] pt-3 gap-1 overflow-x-auto">
+        <nav aria-label="My Helm sections" className="flex border-b border-[var(--line)] pt-3 gap-1 overflow-x-auto">
           {[
             { id: 'positions', label: `Saved Positions (${positions.length})`, icon: MapPin },
             { id: 'calculations', label: `Calculations (${calculations.length})`, icon: Bookmark },
@@ -320,7 +320,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
             return (
               <button
                 key={tab.id}
-                onClick={() => setActiveSection(tab.id as any)}
+                onClick={() => setActiveSection(tab.id as any)} aria-pressed={isActive}
                 className={`flex items-center gap-1.5 px-3 py-2 text-xs font-serif font-medium border-b-2 cursor-pointer transition-all shrink-0 ${
                   isActive
                     ? 'border-[var(--brass)] text-[var(--brass)] font-semibold'
@@ -332,14 +332,14 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
               </button>
             );
           })}
-        </div>
+        </nav>
       </div>
 
       {/* ------------------------------------------------------------- */}
       {/* SECTION 1: SAVED POSITIONS */}
       {/* ------------------------------------------------------------- */}
       {activeSection === 'positions' && (
-        <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-4 space-y-4">
+        <div className="instrument-panel p-4 sm:p-5 shadow-none space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="font-serif font-semibold text-sm text-[var(--ink)]">Saved Navigation Positions</h3>
@@ -365,7 +365,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
               {positions.map(pos => (
                 <div
                   key={pos.id}
-                  className="p-3 bg-[var(--paper-dim)] border border-[var(--line)] rounded-lg hover:border-[var(--brass)] transition-colors flex flex-col justify-between space-y-2"
+                  className="surface-hover p-3 bg-[var(--surface-muted)] border border-[var(--line)] rounded-lg flex flex-col justify-between space-y-2"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -423,7 +423,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
       {/* SECTION 2: SAVED CALCULATIONS */}
       {/* ------------------------------------------------------------- */}
       {activeSection === 'calculations' && (
-        <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-4 space-y-4">
+        <div className="instrument-panel p-4 sm:p-5 shadow-none space-y-4">
           <div>
             <h3 className="font-serif font-semibold text-sm text-[var(--ink)]">Saved Calculations & Observations</h3>
             <p className="text-[11px] text-[var(--ink-soft)] font-sans">
@@ -440,7 +440,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
               {calculations.map(calc => (
                 <div
                   key={calc.id}
-                  className="p-3 bg-[var(--paper-dim)] border border-[var(--line)] rounded-lg hover:border-[var(--brass)] transition-colors space-y-2"
+                  className="surface-hover p-3 bg-[var(--surface-muted)] border border-[var(--line)] rounded-lg space-y-2"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -514,7 +514,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
       {/* SECTION 3: RECENT CALCULATION HISTORY */}
       {/* ------------------------------------------------------------- */}
       {activeSection === 'history' && (
-        <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-4 space-y-4">
+        <div className="instrument-panel p-4 sm:p-5 shadow-none space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="font-serif font-semibold text-sm text-[var(--ink)]">Recent Activity History</h3>
@@ -575,7 +575,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
       {/* SECTION 4: MY VESSELS */}
       {/* ------------------------------------------------------------- */}
       {activeSection === 'vessels' && (
-        <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-4 space-y-4">
+        <div className="instrument-panel p-4 sm:p-5 shadow-none space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="font-serif font-semibold text-sm text-[var(--ink)]">Vessel Profiles</h3>
@@ -604,7 +604,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
               {vessels.map(vessel => (
                 <div
                   key={vessel.id}
-                  className="p-3 bg-[var(--paper-dim)] border border-[var(--line)] rounded-lg hover:border-[var(--brass)] transition-colors space-y-2"
+                  className="surface-hover p-3 bg-[var(--surface-muted)] border border-[var(--line)] rounded-lg space-y-2"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2">
@@ -653,7 +653,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
       {/* SECTION 5: PREFERENCES & CLOUD SYNC */}
       {/* ------------------------------------------------------------- */}
       {activeSection === 'preferences' && (
-        <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-4 space-y-4">
+        <div className="instrument-panel p-4 sm:p-5 shadow-none space-y-4">
           <div>
             <h3 className="font-serif font-semibold text-sm text-[var(--ink)]">Nautical & Application Preferences</h3>
             <p className="text-[11px] text-[var(--ink-soft)] font-sans">
