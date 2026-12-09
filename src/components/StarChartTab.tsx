@@ -173,7 +173,7 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
                 if (b.type === "planet") color = "fill-teal-600";
 
                 return (
-                  <g key={b.name} role="button" tabIndex={0} aria-label={`Select ${b.name}`} className="cursor-pointer" onClick={() => onSelectStar(b.name)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelectStar(b.name); } }}>
+                  <g key={b.name} role="button" tabIndex={0} aria-label={`Select ${b.name}`} aria-pressed={isSelected} className="cursor-pointer" onClick={() => onSelectStar(b.name)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelectStar(b.name); } }}>
                     <circle
                       cx={x}
                       cy={y}
@@ -205,7 +205,7 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
                 const r = isSelected ? 5.5 : Math.max(1.5, 3.5 - star.mag * 0.7);
 
                 return (
-                  <g key={star.name} role="button" tabIndex={0} aria-label={`Select ${star.name}`} className="cursor-pointer" onClick={() => onSelectStar(star.name)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelectStar(star.name); } }}>
+                  <g key={star.name} role="button" tabIndex={0} aria-label={`Select ${star.name}`} aria-pressed={isSelected} className="cursor-pointer" onClick={() => onSelectStar(star.name)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelectStar(star.name); } }}>
                     <circle
                       cx={x}
                       cy={y}
@@ -302,6 +302,7 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
                 <button
                   type="button"
                   key={star.name}
+                  aria-pressed={isSelected}
                   onClick={() => onSelectStar(star.name)}
                   className={`w-full text-left py-2 px-2 flex justify-between items-center cursor-pointer hover:bg-[var(--paper-dim)] transition-colors rounded ${
                     isSelected ? "bg-[var(--paper-dim)]" : ""
