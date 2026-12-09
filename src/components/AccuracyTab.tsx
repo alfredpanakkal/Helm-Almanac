@@ -338,7 +338,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
     <div className="space-y-4 animate-fadeIn" id="accuracy-benchmark-tab">
       
       {/* SECTION 1: GLOBAL CALIBRATION OVERVIEW BANNER */}
-      <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-4 shadow-sm" id="calib-overview">
+      <div className="instrument-panel p-4 sm:p-5 shadow-none" id="calib-overview">
         <div className="flex flex-col md:flex-row items-center gap-4">
           <div className="bg-[var(--paper-dim)] p-3 rounded-full border border-[var(--line)]">
             <Award className="w-8 h-8 text-[var(--brass)]" id="badge-icon" />
@@ -355,11 +355,11 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
           <div className="flex gap-3 shrink-0">
             <div className="bg-[var(--paper-dim)] border border-[var(--line)] rounded-lg px-3 py-2 text-center">
               <span className="block text-[8px] font-mono text-[var(--ink-soft)] uppercase tracking-wider">Avg GHA Error</span>
-              <span className="text-xs font-mono font-bold text-emerald-700">±{avgGhaErr.toFixed(2)}′</span>
+              <span className="text-xs font-mono font-bold text-[var(--accent-green)]">±{avgGhaErr.toFixed(2)}′</span>
             </div>
             <div className="bg-[var(--paper-dim)] border border-[var(--line)] rounded-lg px-3 py-2 text-center">
               <span className="block text-[8px] font-mono text-[var(--ink-soft)] uppercase tracking-wider">Avg Dec Error</span>
-              <span className="text-xs font-mono font-bold text-emerald-700">±{avgDecErr.toFixed(2)}′</span>
+              <span className="text-xs font-mono font-bold text-[var(--accent-green)]">±{avgDecErr.toFixed(2)}′</span>
             </div>
             <div className="bg-[var(--paper-dim)] border border-[var(--line)] rounded-lg px-3 py-2 text-center">
               <span className="block text-[8px] font-mono text-[var(--ink-soft)] uppercase tracking-wider">Peak Dev</span>
@@ -376,13 +376,14 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
           <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--brass)] block">
             Select Calibration Dataset
           </span>
-          <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl overflow-hidden divide-y divide-[var(--line)]" id="case-selectors-list">
+          <div className="instrument-panel overflow-hidden divide-y divide-[var(--line)] shadow-none" id="case-selectors-list">
             {BENCHMARK_CASES.map((c) => {
               const isActive = c.id === selectedCaseId;
               return (
                 <button
                   key={c.id}
                   id={`btn-${c.id}`}
+                  aria-pressed={isActive}
                   onClick={() => {
                     setSelectedCaseId(c.id);
                     setUserResult(null);
@@ -421,7 +422,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
             </button>
           </div>
 
-          <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-4 shadow-sm space-y-4" id="active-benchmark-view">
+          <div className="instrument-panel p-4 sm:p-5 shadow-none space-y-4" id="active-benchmark-view">
             <div className="bg-[var(--paper-dim)] border border-[var(--line)] p-3 rounded-lg text-xs space-y-2 font-mono">
               <div className="text-[10px] text-[var(--brass)] font-semibold uppercase tracking-wider">
                 Benchmark Conditions:
@@ -456,7 +457,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
                       </td>
                       <td className="py-2.5 text-right">
                         {r.status === 'excellent' ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[var(--accent-green)] bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                             <CheckCircle className="w-3 h-3" /> Excellent
                           </span>
                         ) : r.status === 'good' ? (
@@ -487,7 +488,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
       </div>
 
       {/* SECTION 3: INTERACTIVE CALIBRATION MANUAL PLAYGROUND */}
-      <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-4 shadow-sm space-y-4 animate-fadeIn" id="manual-calculator-playground">
+      <div className="instrument-panel p-4 sm:p-5 shadow-none space-y-4 animate-fadeIn" id="manual-calculator-playground">
         <div className="border-b border-[var(--line)] pb-2 flex items-center justify-between">
           <div className="flex items-center gap-1.5">
             <HelpIcon className="w-4 h-4 text-[var(--brass)]" id="help-badge-icon" />
@@ -586,7 +587,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
                 </div>
                 <div className="flex justify-between py-0.5">
                   <span className="text-[var(--ink-soft)]">Precision Assessment:</span>
-                  <span className="font-bold text-emerald-700">{userResult.rating}</span>
+                  <span className="font-bold text-[var(--accent-green)]">{userResult.rating}</span>
                 </div>
                 <button
                   id="btn-reset-custom"
