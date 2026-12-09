@@ -11,7 +11,6 @@ interface AboutTabProps {
   isAdmin?: boolean;
   user?: User | null;
   userEmail?: string | null;
-  onLogin?: () => void;
   observer?: ObserverPosition;
 }
 
@@ -20,7 +19,6 @@ export const AboutTab: React.FC<AboutTabProps> = ({
   isAdmin,
   user = null,
   userEmail = null,
-  onLogin = () => {},
   observer = { lat: 10.07, lon: 76.36, date: '2026-07-19', time: '12:00:00', timezone: 5.5 }
 }) => {
   const [totalVisits, setTotalVisits] = useState<number | null>(null);
@@ -40,10 +38,10 @@ export const AboutTab: React.FC<AboutTabProps> = ({
   }, []);
 
   return (
-    <div className="h-full flex flex-col gap-6 p-4 sm:p-6 overflow-y-auto animate-fade-in">
+    <div className="h-full flex flex-col gap-5 p-3 sm:p-5 overflow-y-auto animate-fadeIn">
       
       {/* HEADER HERO */}
-      <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-6 relative overflow-hidden">
+      <div className="instrument-panel p-5 sm:p-6 relative overflow-hidden">
         <div className="absolute top-0 right-0 p-8 opacity-5 text-[var(--brass)] pointer-events-none">
           <Anchor className="w-48 h-48 rotate-12" />
         </div>
@@ -52,7 +50,7 @@ export const AboutTab: React.FC<AboutTabProps> = ({
             <Anchor className="w-3.5 h-3.5" />
             <span>Nautical Calculator</span>
           </div>
-          <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[var(--ink)] tracking-tight mb-2">
+          <h2 className="instrument-heading text-2xl sm:text-3xl mb-2">
             Nautical Calculator
           </h2>
           <p className="text-sm sm:text-base text-[var(--ink-soft)] leading-relaxed font-sans">
@@ -65,7 +63,7 @@ export const AboutTab: React.FC<AboutTabProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         
         {/* AUTHOR & OPEN-SOURCE */}
-        <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-5 flex flex-col gap-4">
+        <div className="instrument-panel p-5 flex flex-col gap-4 shadow-none">
           <div className="flex items-center gap-2.5 pb-3 border-b border-[var(--line)]">
             <div className="p-2 bg-[var(--brass)]/10 rounded-lg text-[var(--brass)]">
               <Anchor className="w-4.5 h-4.5" />
@@ -83,7 +81,7 @@ export const AboutTab: React.FC<AboutTabProps> = ({
         </div>
 
         {/* TECH STACK */}
-        <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-5 flex flex-col gap-4">
+        <div className="instrument-panel p-5 flex flex-col gap-4 shadow-none">
           <div className="flex items-center gap-2.5 pb-3 border-b border-[var(--line)]">
             <div className="p-2 bg-[var(--brass)]/10 rounded-lg text-[var(--brass)]">
               <Code className="w-4.5 h-4.5" />
@@ -100,7 +98,7 @@ export const AboutTab: React.FC<AboutTabProps> = ({
             </div>
             <div className="flex justify-between py-1 border-b border-[var(--line)]/50">
               <span className="text-[var(--ink)]">Framework</span>
-              <span>React 18 + TS</span>
+              <span>React 19 + TypeScript</span>
             </div>
             <div className="flex justify-between py-1 border-b border-[var(--line)]/50">
               <span className="text-[var(--ink)]">Bundler / Dev server</span>
@@ -138,8 +136,8 @@ export const AboutTab: React.FC<AboutTabProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         
         {/* DISCLAIMER */}
-        <div className="bg-[var(--card)] border border-red-500/10 rounded-xl p-5 flex flex-col gap-3">
-          <div className="flex items-center gap-2 text-red-500 pb-2 border-b border-red-500/10">
+        <div className="instrument-panel p-5 flex flex-col gap-3 shadow-none">
+          <div className="flex items-center gap-2 text-[var(--ink-soft)] pb-2 border-b border-[var(--line)]">
             <ShieldAlert className="w-4 h-4" />
             <h3 className="font-serif font-semibold text-sm">Navigational Disclaimer</h3>
           </div>
@@ -149,7 +147,7 @@ export const AboutTab: React.FC<AboutTabProps> = ({
         </div>
 
         {/* THANKS / APPRECIATION */}
-        <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-5 flex flex-col gap-3">
+        <div className="instrument-panel p-5 flex flex-col gap-3 shadow-none">
           <div className="flex items-center gap-2 text-[var(--brass)] pb-2 border-b border-[var(--line)]">
             <Heart className="w-4 h-4" />
             <h3 className="font-serif font-semibold text-sm">Special Gratitude</h3>
@@ -167,12 +165,11 @@ export const AboutTab: React.FC<AboutTabProps> = ({
       <FeedbackSection
         user={user}
         userEmail={userEmail}
-        onLogin={onLogin}
         observer={observer}
       />
 
       {/* SITE STATS */}
-      <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-5 flex flex-col gap-3">
+      <div className="instrument-panel p-5 flex flex-col gap-3 shadow-none">
         <div className="flex items-center justify-between pb-2 border-b border-[var(--line)]">
           <div className="flex items-center gap-2 text-[var(--brass)]">
             <Activity className="w-4 h-4" />

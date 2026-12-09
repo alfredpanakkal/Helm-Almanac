@@ -231,12 +231,15 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
   };
 
   return (
-    <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-4 mb-4 shadow-xs relative">
+    <section className="instrument-panel relative p-4 sm:p-5 mb-0 shadow-none">
       {/* HEADER BAR */}
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3 pb-3 border-b border-[var(--line)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-[var(--line)]">
         <div className="flex items-center gap-2">
           <Anchor className="w-5 h-5 text-[var(--brass)]" />
-          <h2 className="font-serif font-semibold text-lg text-[var(--ink)]">Observer Assumed Position</h2>
+          <div>
+            <p className="instrument-eyebrow mb-1">Position reference</p>
+            <h2 className="instrument-heading text-base sm:text-lg">Observer position</h2>
+          </div>
         </div>
         
         <div className="flex flex-wrap items-center gap-2">
@@ -275,7 +278,7 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
 
           <button
             onClick={() => setShowWaypoints(!showWaypoints)}
-            className="text-xs font-mono px-2.5 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] hover:border-[var(--brass)] text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer transition-all flex items-center gap-1"
+            className="min-h-11 text-xs font-mono px-2.5 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] hover:border-[var(--brass)] text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer transition-all flex items-center gap-1"
             title="Saved Locations & Waypoints"
           >
             <Bookmark className="w-3 h-3 text-[var(--brass)]" />
@@ -285,7 +288,7 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
           <button
             onClick={getGeoLocation}
             disabled={isLocating}
-            className="text-xs font-mono px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] hover:border-[var(--brass)] text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer transition-all flex items-center gap-1.5 disabled:opacity-60"
+            className="min-h-11 text-xs font-mono px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] hover:border-[var(--brass)] text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer transition-all flex items-center gap-1.5 disabled:opacity-60"
             title="Auto-fill coordinates, date, time & UTC offset from GPS"
           >
             {isLocating ? (
@@ -388,15 +391,15 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
       )}
 
       {/* INPUT CONTROLS SECTION */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
         {/* LEFT COLUMN: LATITUDE & LONGITUDE DMS INPUTS */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid min-w-0 grid-cols-2 gap-2 sm:gap-3">
           {/* Latitude DMS inputs */}
           <div>
             <label className="block text-[9px] font-mono uppercase tracking-wider text-[var(--ink-soft)] mb-1 flex items-center gap-1">
               <MapPin className="w-3 h-3 text-[var(--brass)]" /> Latitude
             </label>
-            <div className="flex gap-1 items-center">
+            <div className="flex min-w-0 gap-1 items-center">
               <input
                 type="number"
                 min="0"
@@ -432,7 +435,7 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
             <label className="block text-[9px] font-mono uppercase tracking-wider text-[var(--ink-soft)] mb-1 flex items-center gap-1">
               <MapPin className="w-3 h-3 text-[var(--brass)]" /> Longitude
             </label>
-            <div className="flex gap-1 items-center">
+            <div className="flex min-w-0 gap-1 items-center">
               <input
                 type="number"
                 min="0"
@@ -499,7 +502,7 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
             </button>
           </div>
 
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div>
               <label className="block text-[9px] font-mono uppercase tracking-wider text-[var(--ink-soft)] mb-1 flex items-center gap-1">
                 <Calendar className="w-3 h-3 text-[var(--brass)]" /> Date (Local)
@@ -640,6 +643,6 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 };

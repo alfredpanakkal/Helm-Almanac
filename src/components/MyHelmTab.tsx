@@ -45,8 +45,6 @@ import {
   Calendar,
   Cloud,
   CloudOff,
-  LogIn,
-  LogOut,
   AlertCircle,
   Save,
   CheckCircle2,
@@ -58,8 +56,6 @@ interface MyHelmTabProps {
   observer: ObserverPosition;
   onChangeObserver: (pos: ObserverPosition) => void;
   user: User | null;
-  onLogin: () => void;
-  onLogout: () => void;
   onNavigateTab: (tab: any) => void;
 }
 
@@ -67,8 +63,6 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
   observer,
   onChangeObserver,
   user,
-  onLogin,
-  onLogout,
   onNavigateTab
 }) => {
   const [activeSection, setActiveSection] = useState<'positions' | 'calculations' | 'history' | 'vessels' | 'preferences'>('positions');
@@ -157,10 +151,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
   }, []);
 
   const handleManualSync = async () => {
-    if (!user) {
-      onLogin();
-      return;
-    }
+    if (!user) return;
     setSyncFeedback('Synchronizing...');
     const result = await syncAllWithCloud(user);
     if (result.success) {
@@ -266,14 +257,14 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
   return (
     <div className="space-y-4">
       {/* SECTION HEADER & NAVIGATION BAR */}
-      <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-4 shadow-xs">
+      <div className="instrument-panel p-4 sm:p-5 shadow-none">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--line)]">
           <div className="flex items-center gap-2">
             <Anchor className="w-5 h-5 text-[var(--brass)]" />
             <div>
               <h2 className="font-serif font-semibold text-lg text-[var(--ink)]">My Helm</h2>
               <p className="text-[11px] text-[var(--ink-soft)] font-sans">
-                Personal navigation logbook, saved waypoints, vessel records, and local-first cloud sync
+                Personal navigation logbook, saved waypoints, vessel records, and device-local storage
               </p>
             </div>
           </div>
@@ -288,12 +279,12 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
 
             <button
               onClick={handleManualSync}
-              disabled={syncState.isSyncing}
+              disabled={!user || syncState.isSyncing}
               className="text-xs font-mono px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] hover:border-[var(--brass)] text-[var(--ink)] cursor-pointer transition-all flex items-center gap-1.5"
-              title={user ? "Sync local changes with cloud" : "Sign in to enable cloud sync"}
+              title="Cloud sync is available only for an existing session"
             >
               <RotateCw className={`w-3.5 h-3.5 text-[var(--brass)] ${syncState.isSyncing ? 'animate-spin' : ''}`} />
-              <span>{syncState.isSyncing ? 'Syncing...' : user ? 'Cloud Sync' : 'Sign in to Sync'}</span>
+              <span>{syncState.isSyncing ? 'Syncing...' : user ? 'Cloud Sync' : 'Local Only'}</span>
             </button>
           </div>
         </div>
@@ -307,7 +298,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
         )}
 
         {/* SECTION TABS */}
-        <div className="flex border-b border-[var(--line)] pt-3 gap-1 overflow-x-auto">
+        <nav aria-label="My Helm sections" className="flex border-b border-[var(--line)] pt-3 gap-1 overflow-x-auto">
           {[
             { id: 'positions', label: `Saved Positions (${positions.length})`, icon: MapPin },
             { id: 'calculations', label: `Calculations (${calculations.length})`, icon: Bookmark },
@@ -320,7 +311,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
             return (
               <button
                 key={tab.id}
-                onClick={() => setActiveSection(tab.id as any)}
+                onClick={() => setActiveSection(tab.id as any)} aria-pressed={isActive}
                 className={`flex items-center gap-1.5 px-3 py-2 text-xs font-serif font-medium border-b-2 cursor-pointer transition-all shrink-0 ${
                   isActive
                     ? 'border-[var(--brass)] text-[var(--brass)] font-semibold'
@@ -332,14 +323,14 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
               </button>
             );
           })}
-        </div>
+        </nav>
       </div>
 
       {/* ------------------------------------------------------------- */}
       {/* SECTION 1: SAVED POSITIONS */}
       {/* ------------------------------------------------------------- */}
       {activeSection === 'positions' && (
-        <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-4 space-y-4">
+        <div className="instrument-panel p-4 sm:p-5 shadow-none space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="font-serif font-semibold text-sm text-[var(--ink)]">Saved Navigation Positions</h3>
@@ -365,7 +356,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
               {positions.map(pos => (
                 <div
                   key={pos.id}
-                  className="p-3 bg-[var(--paper-dim)] border border-[var(--line)] rounded-lg hover:border-[var(--brass)] transition-colors flex flex-col justify-between space-y-2"
+                  className="surface-hover p-3 bg-[var(--surface-muted)] border border-[var(--line)] rounded-lg flex flex-col justify-between space-y-2"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -404,7 +395,9 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                         Apply Position
                       </button>
                       <button
-                        onClick={() => deletePosition(pos.id)}
+                        onClick={() => {
+                          if (window.confirm(`Delete saved position "${pos.name}"?`)) deletePosition(pos.id);
+                        }}
                         className="p-1 text-red-400 hover:text-red-600 transition-colors cursor-pointer"
                         title="Delete position"
                       >
@@ -423,7 +416,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
       {/* SECTION 2: SAVED CALCULATIONS */}
       {/* ------------------------------------------------------------- */}
       {activeSection === 'calculations' && (
-        <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-4 space-y-4">
+        <div className="instrument-panel p-4 sm:p-5 shadow-none space-y-4">
           <div>
             <h3 className="font-serif font-semibold text-sm text-[var(--ink)]">Saved Calculations & Observations</h3>
             <p className="text-[11px] text-[var(--ink-soft)] font-sans">
@@ -440,7 +433,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
               {calculations.map(calc => (
                 <div
                   key={calc.id}
-                  className="p-3 bg-[var(--paper-dim)] border border-[var(--line)] rounded-lg hover:border-[var(--brass)] transition-colors space-y-2"
+                  className="surface-hover p-3 bg-[var(--surface-muted)] border border-[var(--line)] rounded-lg space-y-2"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -473,7 +466,9 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                         Restore Coordinates
                       </button>
                       <button
-                        onClick={() => deleteCalculation(calc.id)}
+                        onClick={() => {
+                        if (window.confirm(`Delete saved calculation "${calc.title}"?`)) deleteCalculation(calc.id);
+                      }}
                         className="p-1 text-red-400 hover:text-red-600 transition-colors cursor-pointer"
                         title="Delete calculation"
                       >
@@ -514,7 +509,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
       {/* SECTION 3: RECENT CALCULATION HISTORY */}
       {/* ------------------------------------------------------------- */}
       {activeSection === 'history' && (
-        <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-4 space-y-4">
+        <div className="instrument-panel p-4 sm:p-5 shadow-none space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="font-serif font-semibold text-sm text-[var(--ink)]">Recent Activity History</h3>
@@ -524,7 +519,9 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
             </div>
             {history.length > 0 && (
               <button
-                onClick={clearRecentHistory}
+                onClick={() => {
+                  if (window.confirm("Clear all recent activity history from this device?")) clearRecentHistory();
+                }}
                 className="text-xs font-mono px-2.5 py-1 text-red-500 hover:text-red-700 cursor-pointer"
               >
                 Clear History
@@ -575,7 +572,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
       {/* SECTION 4: MY VESSELS */}
       {/* ------------------------------------------------------------- */}
       {activeSection === 'vessels' && (
-        <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-4 space-y-4">
+        <div className="instrument-panel p-4 sm:p-5 shadow-none space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="font-serif font-semibold text-sm text-[var(--ink)]">Vessel Profiles</h3>
@@ -604,7 +601,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
               {vessels.map(vessel => (
                 <div
                   key={vessel.id}
-                  className="p-3 bg-[var(--paper-dim)] border border-[var(--line)] rounded-lg hover:border-[var(--brass)] transition-colors space-y-2"
+                  className="surface-hover p-3 bg-[var(--surface-muted)] border border-[var(--line)] rounded-lg space-y-2"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2">
@@ -612,7 +609,9 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                       <h4 className="font-serif font-semibold text-sm text-[var(--ink)]">{vessel.name}</h4>
                     </div>
                     <button
-                      onClick={() => deleteVessel(vessel.id)}
+                      onClick={() => {
+                          if (window.confirm(`Delete vessel profile "${vessel.name}"?`)) deleteVessel(vessel.id);
+                        }}
                       className="p-1 text-red-400 hover:text-red-600 transition-colors cursor-pointer"
                       title="Delete vessel"
                     >
@@ -653,11 +652,11 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
       {/* SECTION 5: PREFERENCES & CLOUD SYNC */}
       {/* ------------------------------------------------------------- */}
       {activeSection === 'preferences' && (
-        <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-4 space-y-4">
+        <div className="instrument-panel p-4 sm:p-5 shadow-none space-y-4">
           <div>
             <h3 className="font-serif font-semibold text-sm text-[var(--ink)]">Nautical & Application Preferences</h3>
             <p className="text-[11px] text-[var(--ink-soft)] font-sans">
-              Preferences are saved locally and automatically synced with your personal cloud account when authenticated.
+              Preferences are saved on this device and remain available offline.
             </p>
           </div>
 
@@ -723,29 +722,14 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
               <div className="flex items-center gap-2">
                 <Cloud className="w-5 h-5 text-[var(--brass)]" />
                 <div>
-                  <h4 className="font-serif font-semibold text-sm text-[var(--ink)]">Cloud Synchronization & Account</h4>
+                  <h4 className="font-serif font-semibold text-sm text-[var(--ink)]">Storage & Connection</h4>
                   <p className="text-[11px] text-[var(--ink-soft)] font-sans">
-                    {user ? `Connected as ${user.email}` : 'Running in local-first anonymous mode'}
+                    {user ? 'Existing cloud session connected' : 'Running locally on this device'}
                   </p>
                 </div>
               </div>
 
-              {user ? (
-                <button
-                  onClick={onLogout}
-                  className="px-3 py-1.5 border border-[var(--line)] bg-[var(--card)] hover:border-[var(--brass)] text-xs font-mono rounded text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer"
-                >
-                  Sign Out
-                </button>
-              ) : (
-                <button
-                  onClick={onLogin}
-                  className="px-3 py-1.5 bg-[var(--brass)] text-amber-950 font-semibold text-xs font-mono rounded hover:opacity-90 cursor-pointer flex items-center gap-1.5"
-                >
-                  <LogIn className="w-3.5 h-3.5" />
-                  <span>Sign In with Google</span>
-                </button>
-              )}
+              <span className="text-[10px] font-mono text-[var(--ink-soft)]">{user ? 'Existing cloud session' : 'Local-only mode'}</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-[var(--line)] text-xs font-mono text-[var(--ink-soft)]">
