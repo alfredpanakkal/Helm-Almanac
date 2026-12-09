@@ -125,6 +125,17 @@ a {
   outline-offset: 3px;
 }
 
+/* SVG chart points use marker-level focus instead of a bounding-box outline. */
+.chart-point:focus {
+  outline: none;
+}
+
+.chart-point:focus-visible > circle:last-of-type {
+  stroke: var(--focus-ring);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
 ::selection {
   color: var(--paper);
   background: var(--accent-green);
