@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { db, auth } from '../firebase';
+import { db } from '../firebase';
 import { collection, onSnapshot, doc, deleteDoc, getDocs, getDoc, updateDoc } from 'firebase/firestore';
-import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { ObserverPosition } from '../types';
 import { AccuracyTab } from './AccuracyTab';
 import { 
@@ -334,68 +333,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     document.body.removeChild(link);
   };
 
-  const handleExportToGoogleSheets = async () => {
-    const confirmed = window.confirm(`Are you sure you want to export ${filteredSessions.length} sessions to a new Google Sheet?`);
-    if (!confirmed) return;
-
-    try {
-      const provider = new GoogleAuthProvider();
-      provider.addScope('https://www.googleapis.com/auth/drive.file');
-      provider.addScope('https://www.googleapis.com/auth/spreadsheets');
-      
-      const result = await signInWithPopup(auth, provider);
-      const credential = GoogleAuthProvider.credentialFromResult(result);
-      const token = credential?.accessToken;
-
-      if (!token) throw new Error("Failed to get Google access token");
-
-      const createRes = await fetch('https://sheets.googleapis.com/v4/spreadsheets', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          properties: {
-            title: `Helm Almanac - Sessions Export ${new Date().toLocaleDateString()}`
-          }
-        })
-      });
-      
-      if (!createRes.ok) throw new Error("Failed to create spreadsheet");
-      const spreadsheet = await createRes.json();
-      
-      const values = [
-        ['Status', 'User / Email', 'IP Address', 'Device', 'Duration', 'Last Active'],
-        ...filteredSessions.map(sess => [
-          sess.isOnline ? 'Online' : 'Offline',
-          sess.userEmail || sess.userId || 'Anonymous',
-          sess.ip || 'Unknown',
-          sess.deviceType || 'Unknown',
-          formatDuration(sess.durationSeconds),
-          formatTime(sess.lastPingAt)
-        ])
-      ];
-
-      const updateRes = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheet.spreadsheetId}/values/Sheet1!A1:F${values.length}?valueInputOption=USER_ENTERED`, {
-        method: 'PUT',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ values })
-      });
-
-      if (!updateRes.ok) throw new Error("Failed to update spreadsheet data");
-
-      alert(`Successfully exported data to Google Sheets!`);
-      window.open(spreadsheet.spreadsheetUrl, '_blank');
-    } catch (error) {
-      console.error("Export failed:", error);
-      alert("Export to Google Sheets failed. See console for details.");
-    }
-  };
-
   const handleUpdateFeedbackStatus = async (id: string, newStatus: 'new' | 'reviewed' | 'resolved') => {
     try {
       await updateDoc(doc(db, 'feedback', id), { status: newStatus });
@@ -438,70 +375,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     document.body.removeChild(link);
   };
 
-  const handleExportFeedbackToGoogleSheets = async () => {
-    const confirmed = window.confirm(`Are you sure you want to export ${feedbackList.length} feedback messages to a new Google Sheet?`);
-    if (!confirmed) return;
-
-    try {
-      const provider = new GoogleAuthProvider();
-      provider.addScope('https://www.googleapis.com/auth/drive.file');
-      provider.addScope('https://www.googleapis.com/auth/spreadsheets');
-      
-      const result = await signInWithPopup(auth, provider);
-      const credential = GoogleAuthProvider.credentialFromResult(result);
-      const token = credential?.accessToken;
-
-      if (!token) throw new Error("Failed to get Google access token");
-
-      const createRes = await fetch('https://sheets.googleapis.com/v4/spreadsheets', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          properties: {
-            title: `Helm Almanac - Feedback Export ${new Date().toLocaleDateString()}`
-          }
-        })
-      });
-      
-      if (!createRes.ok) throw new Error("Failed to create spreadsheet");
-      const spreadsheet = await createRes.json();
-      
-      const values = [
-        ['ID', 'User', 'Email', 'Category', 'Subject', 'Message', 'Status', 'Created At', 'Context'],
-        ...feedbackList.map(f => [
-          f.id,
-          f.userName || 'N/A',
-          f.userEmail || 'N/A',
-          f.category,
-          f.subject,
-          f.message,
-          f.status,
-          f.createdAt?.toDate ? f.createdAt.toDate().toISOString() : 'N/A',
-          f.observerContext ? `${f.observerContext.formattedLat || f.observerContext.lat}, ${f.observerContext.formattedLon || f.observerContext.lon}` : 'None'
-        ])
-      ];
-
-      const updateRes = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheet.spreadsheetId}/values/Sheet1!A1:I${values.length}?valueInputOption=USER_ENTERED`, {
-        method: 'PUT',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ values })
-      });
-
-      if (!updateRes.ok) throw new Error("Failed to update spreadsheet data");
-
-      alert(`Successfully exported feedback to Google Sheets!`);
-      window.open(spreadsheet.spreadsheetUrl, '_blank');
-    } catch (error) {
-      console.error("Export failed:", error);
-      alert("Export to Google Sheets failed. See console for details.");
-    }
-  };
 
   return (
     <div className="space-y-6">
@@ -679,14 +552,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
             {/* Actions */}
             <div className="flex items-center gap-2">
-              <button
-                onClick={handleExportToGoogleSheets}
-                className="px-3 py-1.5 text-xs font-mono rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] hover:border-[var(--brass)] text-[var(--ink)] cursor-pointer flex items-center gap-1.5 transition-all"
-                title="Export sessions to Google Sheets"
-              >
-                <Database className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">To Sheets</span>
-              </button>
+
               <button
                 onClick={handleExportCSV}
                 className="px-3 py-1.5 text-xs font-mono rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] hover:border-[var(--brass)] text-[var(--ink)] cursor-pointer flex items-center gap-1.5 transition-all"
@@ -945,14 +811,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                onClick={handleExportFeedbackToGoogleSheets}
-                className="px-3 py-1.5 text-xs font-mono rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] hover:border-[var(--brass)] text-[var(--ink)] cursor-pointer flex items-center gap-1.5 transition-all"
-                title="Export feedback to Google Sheets"
-              >
-                <Database className="w-3.5 h-3.5 text-[var(--brass)]" />
-                <span>To Sheets</span>
-              </button>
+
               <button
                 onClick={handleExportFeedbackCSV}
                 className="px-3 py-1.5 text-xs font-mono rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] hover:border-[var(--brass)] text-[var(--ink)] cursor-pointer flex items-center gap-1.5 transition-all"
