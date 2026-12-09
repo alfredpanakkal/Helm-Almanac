@@ -1,23 +1,15 @@
-# Express API Map — Helm Almanac
+# Application API Map — Helm Almanac
 
-## 1. Endpoints (`server.ts`)
+Helm Almanac has no application API or backend.
 
-### `GET /api/user-email`
-- **Purpose**: Extracts the authenticated user's email from request headers (Google Cloud / App Hosting / Proxy headers) or query parameters.
-- **Authentication**: Header inspection (`x-goog-authenticated-user-email`, etc.).
-- **Input**: HTTP request headers / query string `?email=...`.
-- **Output**: JSON `{ email: string | null }`.
-- **Error Handling**: Graceful fallback returning `{ email: null }`.
+## Browser capabilities
 
-### `GET /api/client-info`
-- **Purpose**: Retrieves client IP address, User-Agent, and inferred device type (Desktop, Mobile, Tablet) for telemetry logging.
-- **Authentication**: None.
-- **Input**: HTTP request headers (`x-forwarded-for`, `user-agent`).
-- **Output**: JSON `{ ip: string, userAgent: string, deviceType: string }`.
-- **Error Handling**: Defaults to `127.0.0.1` and `Unknown Browser` on missing headers.
+- **Geolocation:** The user can request their device's location through the browser Geolocation API. Permission is handled by the browser. If unavailable or denied, coordinates can be entered manually.
+- **Local storage:** Observer settings, waypoints, saved calculations, history, vessels and preferences stay in the current browser profile.
+- **Service worker:** After the first successful load, same-origin application assets are cached for subsequent offline visits.
+- **Feedback:** The About tab links to the public GitHub issue tracker. The app does not submit feedback or attach observer data.
 
-### `GET /api/health`
-- **Purpose**: Server health check endpoint.
-- **Authentication**: None.
-- **Input**: None.
-- **Output**: JSON `{ status: 'ok' }`.
+## External requests
+
+- Google Fonts may be requested for typography; system font fallbacks are used if unavailable.
+- No Firebase, Firestore, analytics, telemetry, IP geolocation service, account service or app-owned API endpoint is used.

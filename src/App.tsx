@@ -1,22 +1,18 @@
-import React, { lazy, Suspense, useState, useEffect, useRef } from 'react';
+import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { ObserverPosition } from './types';
 import { HeaderControls } from './components/HeaderControls';
 import { AlmanacTab } from './components/AlmanacTab';
 
-import { initTelemetrySession } from './utils/telemetry';
 import { formatNautical } from './utils/astronomy';
-import { Compass, MapPin, Calendar, Clock, Info, Navigation, ShieldCheck, Bookmark } from 'lucide-react';
+import { Compass, MapPin, Calendar, Clock, Info, Navigation, Award, Bookmark } from 'lucide-react';
 import { 
   loadCachedObserver, 
   saveCachedObserver, 
   loadCachedTab, 
   saveCachedTab 
 } from './utils/storage';
-import { initSyncEngine, syncAllWithCloud, loadUserPreferences, subscribeToDataChanges } from './utils/syncEngine';
+import { loadUserPreferences, subscribeToDataChanges } from './utils/localStore';
 
-import { auth, db, handleFirestoreError, OperationType } from './firebase';
-import { onAuthStateChanged, User } from 'firebase/auth';
-import { doc, getDoc, setDoc, serverTimestamp, increment } from 'firebase/firestore';
 
 const StarChartTab = lazy(() =>
   import('./components/StarChartTab').then(({ StarChartTab }) => ({ default: StarChartTab }))
@@ -27,12 +23,20 @@ const CompassTab = lazy(() =>
 const AboutTab = lazy(() =>
   import('./components/AboutTab').then(({ AboutTab }) => ({ default: AboutTab }))
 );
-const AdminDashboard = lazy(() =>
-  import('./components/AdminDashboard').then(({ AdminDashboard }) => ({ default: AdminDashboard }))
+const AccuracyTab = lazy(() =>
+  import('./components/AccuracyTab').then(({ AccuracyTab }) => ({ default: AccuracyTab }))
 );
 const MyHelmTab = lazy(() =>
   import('./components/MyHelmTab').then(({ MyHelmTab }) => ({ default: MyHelmTab }))
 );
+
+const DEFAULT_OBSERVER_TIMEZONE = 5.5;
+
+function getDefaultObserverDateTime() {
+  const localTime = new Date(Date.now() + DEFAULT_OBSERVER_TIMEZONE * 60 * 60 * 1000);
+  const iso = localTime.toISOString();
+  return { date: iso.slice(0, 10), time: iso.slice(11, 19) };
+}
 
 const TabLoadingFallback = () => (
   <div
@@ -53,29 +57,27 @@ export default function App() {
     return 'almanac';
   });
   const [selectedStar, setSelectedStar] = useState<string>('Vega');
-  const [userEmail, setUserEmail] = useState<string | null>(null);
-  const [user, setUser] = useState<User | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
 
   // Initialize observer state from localStorage cache if available, else default to Cochin Port, India
   const [observer, setObserver] = useState<ObserverPosition>(() => {
     const cached = loadCachedObserver();
     if (cached) return cached;
+    const defaultTime = getDefaultObserverDateTime();
     return {
       lat: 10.07, // 10° 04.2' N
       lon: 76.36, // 76° 21.6' E
-      date: '2026-07-19',
-      time: '13:04:19',
-      timezone: 5.5, // UTC+5:30
+      date: defaultTime.date,
+      time: defaultTime.time,
+      timezone: DEFAULT_OBSERVER_TIMEZONE,
     };
   });
 
-  // Sync observer to local storage whenever it updates
+  // Persist observer settings whenever they change
   useEffect(() => {
     saveCachedObserver(observer);
   }, [observer]);
 
-  // Sync active tab to local storage whenever it updates
+  // Persist the active tab whenever it changes
   useEffect(() => {
     saveCachedTab(activeTab);
   }, [activeTab]);
@@ -100,21 +102,6 @@ export default function App() {
     };
   }, []);
 
-  // Record site visit
-  useEffect(() => {
-    const recordVisit = async () => {
-      try {
-        await setDoc(doc(db, 'logs', 'site_stats'), {
-          totalVisits: increment(1),
-          lastVisitAt: serverTimestamp()
-        }, { merge: true });
-      } catch (err) {
-        console.error('Failed to log site visit:', err);
-      }
-    };
-    recordVisit();
-  }, []);
-
   const [utcClock, setUtcClock] = useState(() => new Date().toISOString().substring(11, 19));
 
   useEffect(() => {
@@ -122,74 +109,6 @@ export default function App() {
       setUtcClock(new Date().toISOString().substring(11, 19));
     }, 1000);
     return () => clearInterval(timer);
-  }, []);
-
-  const telemetryStateRef = useRef({ observer, activeTab, userEmail, uid: user?.uid });
-  useEffect(() => {
-    telemetryStateRef.current = { observer, activeTab, userEmail, uid: user?.uid };
-  }, [observer, activeTab, userEmail, user?.uid]);
-
-  // Initialize and maintain telemetry session
-  useEffect(() => {
-    let cleanup: (() => void) | undefined;
-    initTelemetrySession(
-      () => telemetryStateRef.current.userEmail,
-      () => telemetryStateRef.current.uid || null,
-      () => telemetryStateRef.current.observer,
-      () => telemetryStateRef.current.activeTab
-    )
-      .then(cleanFn => {
-        cleanup = cleanFn;
-      })
-      .catch(err => console.error('Telemetry init error:', err));
-
-    return () => {
-      if (cleanup) cleanup();
-    };
-  }, [user?.uid]);
-
-  // Firebase Auth Listener & Local-First Sync Initialization
-  useEffect(() => {
-    initSyncEngine();
-
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      setUser(currentUser);
-      if (currentUser) {
-        setUserEmail(currentUser.email || null);
-
-        // Admin status comes only from the token claim
-        try {
-          const tokenResult = await currentUser.getIdTokenResult();
-          setIsAdmin(tokenResult.claims.admin === true);
-        } catch {
-          setIsAdmin(false);
-        }
-
-        // Check if user has un-synced local data on this device
-        // Keep existing authenticated sessions synchronized; calculations remain public.
-        syncAllWithCloud(currentUser);
-
-        // Load default settings
-        try {
-          const settingsDoc = await getDoc(doc(db, 'users', currentUser.uid, 'settings', 'default'));
-          if (settingsDoc.exists()) {
-            const data = settingsDoc.data();
-            setObserver(prev => ({
-              ...prev,
-              lat: typeof data.defaultLat === 'number' ? data.defaultLat : prev.lat,
-              lon: typeof data.defaultLon === 'number' ? data.defaultLon : prev.lon,
-              timezone: typeof data.defaultTimezone === 'number' ? data.defaultTimezone : prev.timezone,
-            }));
-          }
-        } catch (error) {
-          handleFirestoreError(error, OperationType.GET, `users/${currentUser.uid}/settings/default`);
-        }
-      } else {
-        setUserEmail(null);
-        setIsAdmin(false);
-      }
-    });
-    return () => unsubscribe();
   }, []);
 
   return (
@@ -204,7 +123,7 @@ export default function App() {
             <div>
               <h1 className="font-serif font-semibold text-lg sm:text-xl text-[var(--ink)] tracking-wide" style={{ fontFamily: "Cinzel, serif" }}>
                 HELM.ALMANAC
-              </h1>         </h1>
+              </h1>
             </div>
           </div>
 
@@ -237,9 +156,9 @@ export default function App() {
               { id: 'stars', label: 'Interactive Star Chart', icon: Compass },
               { id: 'compass', label: 'Compass Error Calc', icon: Navigation },
               { id: 'myhelm', label: 'My Helm', icon: Bookmark },
-              { id: 'accuracy', label: 'Admin Dashboard', icon: ShieldCheck },
+              { id: 'accuracy', label: 'Accuracy', icon: Award },
               { id: 'about', label: 'About', icon: Info }
-            ].filter(tab => tab.id !== 'accuracy' || isAdmin || activeTab === 'accuracy').map((tab) => {
+            ].map((tab) => {
               const Icon = tab.icon;
               return (
                 <button
@@ -255,7 +174,7 @@ export default function App() {
                 >
                   <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                   <span className="hidden sm:inline">{tab.label}</span>
-                  <span className="sm:hidden">{tab.label === 'Admin Dashboard' ? 'Admin' : tab.label.split(' ').slice(-1)[0]}</span>
+                  <span className="sm:hidden">{tab.label.split(' ').slice(-1)[0]}</span>
                 </button>
               );
             })}
@@ -285,51 +204,18 @@ export default function App() {
                 />
               )}
               {activeTab === 'myhelm' && (
-                <MyHelmTab
-                  observer={observer}
-                  onChangeObserver={setObserver}
-                  user={user}
-                  onNavigateTab={setActiveTab}
-                />
+                <MyHelmTab observer={observer} onChangeObserver={setObserver} />
               )}
               {activeTab === 'accuracy' && (
-                <div className="h-full flex flex-col">
-                  {isAdmin ? (
-                    <AdminDashboard
-                      observer={observer}
-                      onChangeObserver={setObserver}
-                      userEmail={userEmail}
-                      isAdmin={isAdmin}
-                    />
-                  ) : (
-                    <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
-                      <div className="bg-[var(--card)] p-6 rounded-lg shadow-lg border border-[var(--line)] max-w-sm w-full">
-                        <ShieldCheck className="w-8 h-8 text-[var(--brass)] mx-auto mb-3" />
-                        <h3 className="font-serif text-lg text-[var(--ink)] font-semibold mb-2">Admin Access Required</h3>
-                        <p className="text-sm text-[var(--ink-soft)] mb-4">
-                          This section requires administrative privileges verified by Firebase Auth custom claims (<code>admin: true</code>).
-                        </p>
-                        <p className="text-xs text-[var(--ink-soft)]">This section is restricted to authorized administrators.</p>
-                      </div>
-                    </div>
-                  )}
-                </div>
+                <AccuracyTab observer={observer} onChangeObserver={setObserver} />
               )}
-              {activeTab === 'about' && (
-                <AboutTab 
-                  onOpenAdmin={() => setActiveTab('accuracy')}
-                  isAdmin={isAdmin}
-                  user={user}
-                  userEmail={userEmail}
-                  observer={observer}
-                />
-              )}
+              {activeTab === 'about' && <AboutTab />}
             </Suspense>
           </div>
 
         </article>
 
-        {/* SHIP BOARDING TELEMETRY FOOTER */}
+        {/* APPLICATION STATUS FOOTER */}
         <footer className="bg-[var(--paper-dim)] border-t border-[var(--line)] px-4 py-2 flex flex-col sm:flex-row items-center justify-between text-[10px] font-mono text-[var(--ink-soft)] gap-1.5">
           <div className="flex items-center gap-1">
             <Info className="w-3.5 h-3.5 text-[var(--brass)]" />

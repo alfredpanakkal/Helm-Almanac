@@ -1,75 +1,40 @@
 # Feature Inventory — Helm Almanac
 
-## 1. HeaderControls & Observer Assumed Position
-- **Location**: Top of main dashboard (`src/components/HeaderControls.tsx`)
-- **Component**: `HeaderControls`
-- **Dependencies**: `astronomy-engine`, `lucide-react`, `storage.ts`
-- **Data source**: Local state & `localStorage` cache
-- **Storage**: `localStorage` (`helm_observer_cache`, `helm_saved_waypoints_cache`)
-- **API**: None (Client-side geolocation API + `ipapi.co` fallback)
-- **Offline capability**: Fully operational offline
-- **Authentication requirement**: None (optional Google login for cloud sync)
-- **Current status**: Active & Fully Functional
+All application features are public. No login, account, server API or cloud database is required.
 
-## 2. AlmanacTab (Celestial Almanac)
-- **Location**: Tab 1 (`src/components/AlmanacTab.tsx`)
-- **Component**: `AlmanacTab`
-- **Dependencies**: `astronomy.ts`, `astronomy-engine`
-- **Data source**: Local ephemeris computation
-- **Storage**: None (computed dynamically)
-- **API**: None
-- **Offline capability**: Fully operational offline
-- **Authentication requirement**: None
-- **Current status**: Active & Fully Functional
+## 1. Observer Controls
+- **Component:** `src/components/HeaderControls.tsx`
+- **Features:** Latitude/longitude entry, date/time and UTC offset, device-clock reset, browser GPS permission, saved waypoints and nautical presets.
+- **Data:** Local browser storage.
+- **Network:** GPS uses the browser Geolocation API only. No IP-based location fallback.
 
-## 3. StarChartTab (Interactive Star Chart)
-- **Location**: Tab 2 (`src/components/StarChartTab.tsx`)
-- **Component**: `StarChartTab`
-- **Dependencies**: `astronomy.ts`, `astronomy-engine`
-- **Data source**: Local ephemeris computation
-- **Storage**: None
-- **API**: None
-- **Offline capability**: Fully operational offline
-- **Authentication requirement**: Requires login for access (gated feature)
-- **Current status**: Active & Fully Functional
+## 2. Celestial Almanac
+- **Component:** `src/components/AlmanacTab.tsx`
+- **Features:** Daily celestial coordinates and rise/set/twilight calculations.
+- **Data source:** Local astronomy calculations.
 
-## 4. CompassTab (Compass Error Calculator)
-- **Location**: Tab 3 (`src/components/CompassTab.tsx`)
-- **Component**: `CompassTab`
-- **Dependencies**: `astronomy.ts`, `astronomy-engine`
-- **Data source**: Local computation
-- **Storage**: None
-- **API**: None
-- **Offline capability**: Fully operational offline
-- **Authentication requirement**: Requires login for access (gated feature)
-- **Current status**: Active & Fully Functional
+## 3. Interactive Star Chart
+- **Component:** `src/components/StarChartTab.tsx`
+- **Features:** Search and inspect navigational stars and their positions.
+- **Data source:** Local astronomy calculations and bundled star data.
 
-## 5. AccuracyTab (Admin Dashboard)
-- **Location**: Tab 4 (`src/components/AccuracyTab.tsx`)
-- **Component**: `AdminDashboard`
-- **Dependencies**: Firebase Firestore (`db`), `astronomy.ts`
-- **Data source**: Firestore telemetry collections & site stats
-- **Storage**: Firestore database
-- **API**: Firestore SDK queries
-- **Offline capability**: Read-only offline cache
-- **Authentication requirement**: Requires admin password (`Helm15#`) or `yoursalfred@gmail.com`
-- **Current status**: Active & Fully Functional
+## 4. Compass Calculations
+- **Component:** `src/components/CompassTab.tsx`
+- **Features:** Amplitude, azimuth and intercept methods.
+- **Safety:** Input ranges and singular calculation geometry are checked before results are displayed.
 
-## 6. AboutTab (Documentation & Handbook)
-- **Location**: Tab 5 (`src/components/AboutTab.tsx`)
-- **Component**: `AboutTab`
-- **Dependencies**: Lucide React
-- **Data source**: Static handbook content
-- **Storage**: None
-- **API**: None
-- **Offline capability**: Fully operational offline
-- **Authentication requirement**: None
-- **Current status**: Active & Fully Functional
+## 5. My Helm
+- **Component:** `src/components/MyHelmTab.tsx`
+- **Features:** Saved positions, calculation snapshots, recent history, vessel profiles and preferences.
+- **Storage:** Browser local storage.
+- **Backup:** Versioned JSON export and validated import.
 
-## 7. Express API Endpoints
-- **Location**: `/server.ts`
-- **Endpoints**:
-  - `GET /api/user-email`: Extracts user email from request headers (`x-goog-authenticated-user-email`, etc.) or query params.
-  - `GET /api/client-info`: Extracts client IP, user agent, and device type.
-  - `GET /api/health`: Health check endpoint.
-- **Offline capability**: Requires server running (local dev or hosting platform).
+## 6. Accuracy
+- **Component:** `src/components/AccuracyTab.tsx`
+- **Features:** Public calculation benchmark cases and comparison against reference values.
+- **Access:** Available to every visitor.
+
+## 7. About and Feedback
+- **Component:** `src/components/AboutTab.tsx`
+- **Features:** Project information, navigational disclaimer and public GitHub issue tracker link.
+- **Data:** Static content; no remote visitor counter or feedback submission.

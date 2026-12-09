@@ -13,7 +13,7 @@ import {
   norm360
 } from '../utils/astronomy';
 import { Sun, Moon, Sparkles, Star as StarIcon, Compass, BookOpen, Clock, Save, Check } from 'lucide-react';
-import { saveCalculation } from '../utils/syncEngine';
+import { saveCalculation } from '../utils/localStore';
 
 interface AlmanacTabProps {
   observer: ObserverPosition;

@@ -1,41 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { Anchor, Code, Heart, ShieldAlert, BookOpen, ExternalLink, Activity, ShieldCheck } from 'lucide-react';
-import { db } from '../firebase';
-import { doc, getDoc } from 'firebase/firestore';
-import { User } from 'firebase/auth';
-import { ObserverPosition } from '../types';
+import React from 'react';
+import { Anchor, Code, Heart, ShieldAlert, ExternalLink } from 'lucide-react';
 import { FeedbackSection } from './FeedbackSection';
 
-interface AboutTabProps {
-  onOpenAdmin?: () => void;
-  isAdmin?: boolean;
-  user?: User | null;
-  userEmail?: string | null;
-  observer?: ObserverPosition;
-}
-
-export const AboutTab: React.FC<AboutTabProps> = ({ 
-  onOpenAdmin, 
-  isAdmin,
-  user = null,
-  userEmail = null,
-  observer = { lat: 10.07, lon: 76.36, date: '2026-07-19', time: '12:00:00', timezone: 5.5 }
-}) => {
-  const [totalVisits, setTotalVisits] = useState<number | null>(null);
-
-  useEffect(() => {
-    const fetchVisits = async () => {
-      try {
-        const statsDoc = await getDoc(doc(db, 'logs', 'site_stats'));
-        if (statsDoc.exists()) {
-          setTotalVisits(statsDoc.data().totalVisits);
-        }
-      } catch (err) {
-        console.error('Failed to load visit count:', err);
-      }
-    };
-    fetchVisits();
-  }, []);
+export const AboutTab: React.FC = () => {
 
   return (
     <div className="h-full flex flex-col gap-5 p-3 sm:p-5 overflow-y-auto animate-fadeIn">
@@ -109,24 +76,14 @@ export const AboutTab: React.FC<AboutTabProps> = ({
               <span>Tailwind CSS</span>
             </div>
             <div className="flex justify-between py-1">
-              <span className="text-[var(--ink)]">Cloud Storage & Auth</span>
-              <span>Firebase</span>
+              <span className="text-[var(--ink)]">Personal data</span>
+              <span>Browser local storage</span>
             </div>
           </div>
           <div className="pt-2 border-t border-[var(--line)]/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <p className="text-[11px] text-[var(--ink-soft)] leading-normal flex-1">
               Uses Astronomy Engine for geocentric, topocentric, and refraction-adjusted positions. Accuracy target: sub-arcminute.
             </p>
-            {isAdmin && onOpenAdmin && (
-              <button
-                onClick={onOpenAdmin}
-                className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-semibold rounded-lg border border-[var(--brass)] bg-[var(--paper-dim)] text-[var(--brass)] hover:bg-[var(--brass)] hover:text-[var(--bg-dark)] transition-all cursor-pointer shadow-sm"
-                title="Access Admin Dashboard & Accuracy Benchmark"
-              >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Admin Dashboard</span>
-              </button>
-            )}
           </div>
         </div>
 
@@ -162,35 +119,7 @@ export const AboutTab: React.FC<AboutTabProps> = ({
       </div>
 
       {/* FEEDBACK, QUESTIONS & CONTRIBUTIONS FORM */}
-      <FeedbackSection
-        user={user}
-        userEmail={userEmail}
-        observer={observer}
-      />
-
-      {/* SITE STATS */}
-      <div className="instrument-panel p-5 flex flex-col gap-3 shadow-none">
-        <div className="flex items-center justify-between pb-2 border-b border-[var(--line)]">
-          <div className="flex items-center gap-2 text-[var(--brass)]">
-            <Activity className="w-4 h-4" />
-            <h3 className="font-serif font-semibold text-sm">Log Keeping</h3>
-          </div>
-          {totalVisits !== null && (
-            <div className="inline-flex items-center px-2 py-0.5 rounded-full bg-[var(--brass)]/10 text-[var(--brass)] text-xs font-mono">
-              Live
-            </div>
-          )}
-        </div>
-        <div className="text-sm text-[var(--ink-soft)] space-y-1">
-          {totalVisits !== null ? (
-            <p>
-              Total Instrument Accesses: <strong className="text-[var(--ink)] font-mono">{totalVisits.toLocaleString()}</strong>
-            </p>
-          ) : (
-            <p className="animate-pulse">Accessing logs...</p>
-          )}
-        </div>
-      </div>
+      <FeedbackSection />
 
       {/* LINKTREE LINK FOOTER */}
       <div className="mt-4 flex justify-center">
