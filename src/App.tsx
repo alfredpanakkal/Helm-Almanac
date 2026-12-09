@@ -266,7 +266,7 @@ export default function App() {
                 )}
                 <button
                   onClick={handleLogout}
-                  className="p-2 rounded border border-[var(--line)] bg-[var(--card)] hover:border-[var(--brass)] cursor-pointer transition-all flex items-center justify-center gap-1"
+                  className="min-h-11 min-w-11 p-2 rounded border border-[var(--line)] bg-[var(--card)] hover:border-[var(--brass)] cursor-pointer transition-all flex items-center justify-center gap-1"
                   title="Logout"
                 >
                   <LogOut className="w-4 h-4 text-[var(--ink-soft)]" />
@@ -275,7 +275,7 @@ export default function App() {
             ) : (
               <button
                 onClick={handleLogin}
-                className="px-3 py-1.5 rounded border border-[var(--line)] bg-[var(--card)] hover:border-[var(--brass)] cursor-pointer transition-all flex items-center justify-center gap-1.5 text-xs font-medium text-[var(--ink-soft)] hover:text-[var(--ink)]"
+                className="min-h-11 px-3 py-1.5 rounded border border-[var(--line)] bg-[var(--card)] hover:border-[var(--brass)] cursor-pointer transition-all flex items-center justify-center gap-1.5 text-xs font-medium text-[var(--ink-soft)] hover:text-[var(--ink)]"
                 title="Login to Save Settings"
               >
                 <LogIn className="w-4 h-4" />
@@ -295,7 +295,7 @@ export default function App() {
               <div className="flex justify-end mt-1 mb-3">
                 <button
                   onClick={handleSaveSettings}
-                  className="text-[11px] font-mono px-3 py-1.5 bg-[var(--card)] border border-[var(--line)] rounded-md text-[var(--ink-soft)] hover:text-[var(--ink)] hover:border-[var(--brass)] transition-colors"
+                  className="min-h-11 text-[11px] font-mono px-3 py-1.5 bg-[var(--card)] border border-[var(--line)] rounded-md text-[var(--ink-soft)] hover:text-[var(--ink)] hover:border-[var(--brass)] transition-colors"
                 >
                   Save Position to Cloud
                 </button>
