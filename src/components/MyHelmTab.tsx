@@ -45,8 +45,6 @@ import {
   Calendar,
   Cloud,
   CloudOff,
-  LogIn,
-  LogOut,
   AlertCircle,
   Save,
   CheckCircle2,
@@ -58,8 +56,6 @@ interface MyHelmTabProps {
   observer: ObserverPosition;
   onChangeObserver: (pos: ObserverPosition) => void;
   user: User | null;
-  onLogin: () => void;
-  onLogout: () => void;
   onNavigateTab: (tab: any) => void;
 }
 
@@ -67,8 +63,6 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
   observer,
   onChangeObserver,
   user,
-  onLogin,
-  onLogout,
   onNavigateTab
 }) => {
   const [activeSection, setActiveSection] = useState<'positions' | 'calculations' | 'history' | 'vessels' | 'preferences'>('positions');
@@ -157,10 +151,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
   }, []);
 
   const handleManualSync = async () => {
-    if (!user) {
-      onLogin();
-      return;
-    }
+    if (!user) return;
     setSyncFeedback('Synchronizing...');
     const result = await syncAllWithCloud(user);
     if (result.success) {
@@ -273,7 +264,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
             <div>
               <h2 className="font-serif font-semibold text-lg text-[var(--ink)]">My Helm</h2>
               <p className="text-[11px] text-[var(--ink-soft)] font-sans">
-                Personal navigation logbook, saved waypoints, vessel records, and local-first cloud sync
+                Personal navigation logbook, saved waypoints, vessel records, and device-local storage
               </p>
             </div>
           </div>
@@ -290,10 +281,10 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
               onClick={handleManualSync}
               disabled={syncState.isSyncing}
               className="text-xs font-mono px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] hover:border-[var(--brass)] text-[var(--ink)] cursor-pointer transition-all flex items-center gap-1.5"
-              title={user ? "Sync local changes with cloud" : "Sign in to enable cloud sync"}
+              title="Cloud sync is available only for an existing session"
             >
               <RotateCw className={`w-3.5 h-3.5 text-[var(--brass)] ${syncState.isSyncing ? 'animate-spin' : ''}`} />
-              <span>{syncState.isSyncing ? 'Syncing...' : user ? 'Cloud Sync' : 'Sign in to Sync'}</span>
+              <span>{syncState.isSyncing ? 'Syncing...' : user ? 'Cloud Sync' : 'Local Only'}</span>
             </button>
           </div>
         </div>
@@ -665,7 +656,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
           <div>
             <h3 className="font-serif font-semibold text-sm text-[var(--ink)]">Nautical & Application Preferences</h3>
             <p className="text-[11px] text-[var(--ink-soft)] font-sans">
-              Preferences are saved locally and automatically synced with your personal cloud account when authenticated.
+              Preferences are saved on this device and remain available offline.
             </p>
           </div>
 
@@ -731,29 +722,14 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
               <div className="flex items-center gap-2">
                 <Cloud className="w-5 h-5 text-[var(--brass)]" />
                 <div>
-                  <h4 className="font-serif font-semibold text-sm text-[var(--ink)]">Cloud Synchronization & Account</h4>
+                  <h4 className="font-serif font-semibold text-sm text-[var(--ink)]">Storage & Connection</h4>
                   <p className="text-[11px] text-[var(--ink-soft)] font-sans">
-                    {user ? `Connected as ${user.email}` : 'Running in local-first anonymous mode'}
+                    {user ? 'Existing cloud session connected' : 'Running locally on this device'}
                   </p>
                 </div>
               </div>
 
-              {user ? (
-                <button
-                  onClick={onLogout}
-                  className="px-3 py-1.5 border border-[var(--line)] bg-[var(--card)] hover:border-[var(--brass)] text-xs font-mono rounded text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer"
-                >
-                  Sign Out
-                </button>
-              ) : (
-                <button
-                  onClick={onLogin}
-                  className="px-3 py-1.5 bg-[var(--brass)] text-amber-950 font-semibold text-xs font-mono rounded hover:opacity-90 cursor-pointer flex items-center gap-1.5"
-                >
-                  <LogIn className="w-3.5 h-3.5" />
-                  <span>Sign In with Google</span>
-                </button>
-              )}
+              <span className="text-[10px] font-mono text-[var(--ink-soft)]">{user ? 'Existing cloud session' : 'Local-only mode'}</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-[var(--line)] text-xs font-mono text-[var(--ink-soft)]">
