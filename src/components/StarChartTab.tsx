@@ -269,7 +269,8 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
               <Search className="w-4 h-4 text-[var(--ink-soft)] absolute left-2.5 top-2.5" />
               <input
                 type="text"
-                placeholder="Search navigational stars..."\n                aria-label="Search navigational stars"
+                placeholder="Search navigational stars..."
+                aria-label="Search navigational stars"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="w-full text-xs font-mono pl-9 pr-3 py-2 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
@@ -281,7 +282,8 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
                 {sortedListItems.length} Navigational Stars
               </span>
               <button
-                aria-pressed={filterVisible}\n                onClick={() => setFilterVisible(!filterVisible)}
+                aria-pressed={filterVisible}
+                onClick={() => setFilterVisible(!filterVisible)}
                 className={`text-[10px] font-mono px-2 py-1 rounded border cursor-pointer transition-all flex items-center gap-1 ${
                   filterVisible
                     ? "bg-[var(--accent-green)] text-white border-[var(--accent-green)]"
