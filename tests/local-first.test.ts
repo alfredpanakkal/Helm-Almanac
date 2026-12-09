@@ -92,6 +92,31 @@ describe('local backup restore', () => {
     ]);
   });
 
+  it('rolls back earlier writes if a restore fails part-way through', () => {
+    const { values, storage } = createMemoryStorage();
+    values.set('helm_positions_cache', '[{"id":"keep"}]');
+    let shouldFail = true;
+    const failingStorage = {
+      getItem: storage.getItem,
+      removeItem: storage.removeItem,
+      setItem: (key: string, value: string) => {
+        if (key === 'helm_positions_cache' && shouldFail) {
+          shouldFail = false;
+          throw new Error('simulated storage quota error');
+        }
+        storage.setItem(key, value);
+      }
+    } as unknown as Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+    const backup = JSON.stringify({
+      version: LOCAL_BACKUP_VERSION,
+      exportedAt: '2026-12-09T00:00:00.000Z',
+      data: { helm_positions_cache: [{ id: 'replacement', name: 'New', latitude: 10, longitude: 76, timezone: 5.5 }] }
+    });
+
+    assert.throws(() => restoreLocalBackup(backup, failingStorage));
+    assert.equal(values.get('helm_positions_cache'), '[{"id":"keep"}]');
+  });
+
   it('does not modify local data when the backup is invalid', () => {
     const { values, storage } = createMemoryStorage();
     values.set('helm_positions_cache', '[{"id":"existing"}]');
