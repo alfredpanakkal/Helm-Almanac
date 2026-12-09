@@ -189,3 +189,56 @@ a {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Responsive and motion refinements — Phase 7 */
+.instrument-panel,
+.instrument-panel > * {
+  min-width: 0;
+}
+
+.tab-strip {
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tab-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.tab-strip > button {
+  min-height: 2.75rem;
+  scroll-snap-align: start;
+  touch-action: manipulation;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button:not(:disabled) {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-duration: var(--motion-fast);
+    transition-timing-function: ease;
+  }
+}
+
+button:not(:disabled):active {
+  transform: scale(0.985);
+}
+
+@media (max-width: 639px) {
+  .instrument-panel {
+    border-radius: 0.85rem;
+  }
+
+  input,
+  select,
+  textarea {
+    max-width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):active {
+    transform: none;
+  }
+}
