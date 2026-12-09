@@ -234,16 +234,16 @@ export default function App() {
   }
 
   return (
-    <main className="min-h-screen flex flex-col transition-all bg-[var(--paper)]">
+    <main className="min-h-screen flex flex-col bg-[var(--paper)] text-[var(--ink)]">
       {/* Full-screen Celestial App Wrapper */}
-      <div className="w-full flex-1 bg-[var(--paper)] overflow-hidden flex flex-col min-h-screen transition-colors duration-300">
+      <div className="w-full flex-1 bg-[var(--paper)] flex flex-col min-h-dvh transition-colors duration-300">
         
         {/* UPPER SHIP HEADER */}
-        <header className="bg-[var(--paper-dim)] border-b border-[var(--line)] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <header className="bg-[var(--paper-dim)] border-b border-[var(--line)] px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Ship className="w-6 h-6 text-[var(--brass)]" />
+            <Ship className="w-6 h-6 text-[var(--brass)]" aria-hidden="true" />
             <div>
-              <h1 className="font-serif font-semibold text-lg sm:text-xl text-[var(--ink)] tracking-tight">
+              <h1 className="font-display font-semibold text-xl sm:text-2xl text-[var(--ink)] tracking-tight">
                 Helm <span className="font-sans font-normal text-xs sm:text-sm text-[var(--brass)] uppercase tracking-wider bg-[var(--paper-dim)] px-2 py-0.5 rounded border border-[var(--line)]">Almanac</span>
               </h1>
             </div>
@@ -286,7 +286,7 @@ export default function App() {
         </header>
 
         {/* MAIN BODY LAYOUT */}
-        <article className="flex-1 p-3 sm:p-5 flex flex-col space-y-4">
+        <article className="flex-1 w-full max-w-[90rem] mx-auto px-3 py-4 sm:px-6 sm:py-6 lg:px-8 flex flex-col gap-4 sm:gap-5">
           
           {/* ASSUMED Observer Controls */}
           <div>
@@ -295,7 +295,7 @@ export default function App() {
               <div className="flex justify-end mt-1 mb-3">
                 <button
                   onClick={handleSaveSettings}
-                  className="text-[10px] font-mono px-3 py-1 bg-[var(--card)] border border-[var(--line)] rounded text-[var(--ink-soft)] hover:text-[var(--ink)] hover:border-[var(--brass)] transition-colors"
+                  className="text-[11px] font-mono px-3 py-1.5 bg-[var(--card)] border border-[var(--line)] rounded-md text-[var(--ink-soft)] hover:text-[var(--ink)] hover:border-[var(--brass)] transition-colors"
                 >
                   Save Position to Cloud
                 </button>
@@ -304,7 +304,7 @@ export default function App() {
           </div>
 
           {/* TAB NAVIGATION ROW */}
-          <div className="flex border-b border-[var(--line)] pb-1.5 gap-1.5 sm:gap-2 overflow-x-auto">
+          <nav aria-label="Almanac views" className="flex border-b border-[var(--line)] gap-1 sm:gap-2 overflow-x-auto overscroll-x-contain">
             {[
               { id: 'almanac', label: 'Celestial Almanac', icon: Calendar },
               { id: 'stars', label: 'Interactive Star Chart', icon: Compass },
@@ -319,7 +319,7 @@ export default function App() {
                   key={tab.id}
                   id={`tab-${tab.id}`}
                   onClick={() => setActiveTab(tab.id as any)}
-                  className={`flex items-center gap-1.5 px-2.5 py-2 text-xs sm:text-sm font-serif font-medium border-b-2 cursor-pointer transition-all shrink-0 ${
+                  className={`flex items-center gap-2 px-3 py-3 text-xs sm:text-sm font-medium border-b-2 cursor-pointer transition-colors shrink-0 ${
                     activeTab === tab.id
                       ? "border-[var(--brass)] text-[var(--brass)] font-semibold"
                       : "border-transparent text-[var(--ink-soft)] hover:text-[var(--ink)] hover:border-[var(--line)]"
