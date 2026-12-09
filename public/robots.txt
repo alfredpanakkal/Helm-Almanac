@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://helmalmanac.vercel.app/sitemap.xml
+Sitemap: https://almanac.helmology.com/sitemap.xml
