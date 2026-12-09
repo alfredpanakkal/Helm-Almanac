@@ -5,17 +5,17 @@ import { AlmanacTab } from './components/AlmanacTab';
 
 import { initTelemetrySession } from './utils/telemetry';
 import { formatNautical } from './utils/astronomy';
-import { Compass, MapPin, Calendar, Clock, Anchor, Ship, Info, Navigation, Award, LogIn, LogOut, ShieldCheck, Bookmark } from 'lucide-react';
+import { Compass, MapPin, Calendar, Clock, Ship, Info, Navigation, ShieldCheck, Bookmark } from 'lucide-react';
 import { 
   loadCachedObserver, 
   saveCachedObserver, 
   loadCachedTab, 
   saveCachedTab 
 } from './utils/storage';
-import { initSyncEngine, syncAllWithCloud, getSyncQueue, loadUserPreferences, subscribeToDataChanges } from './utils/syncEngine';
+import { initSyncEngine, syncAllWithCloud, loadUserPreferences, subscribeToDataChanges } from './utils/syncEngine';
 
 import { auth, db, handleFirestoreError, OperationType } from './firebase';
-import { signInWithPopup, GoogleAuthProvider, onAuthStateChanged, User, signOut } from 'firebase/auth';
+import { onAuthStateChanged, User } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp, increment } from 'firebase/firestore';
 
 const StarChartTab = lazy(() =>
@@ -57,7 +57,6 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [firstLoginPrompt, setFirstLoginPrompt] = useState<{ show: boolean; pendingCount: number }>({ show: false, pendingCount: 0 });
 
   // Initialize observer state from localStorage cache if available, else default to Cochin Port, India
   const [observer, setObserver] = useState<ObserverPosition>(() => {
@@ -169,13 +168,8 @@ export default function App() {
         }
 
         // Check if user has un-synced local data on this device
-        const pendingQueue = getSyncQueue();
-        if (pendingQueue.length > 0) {
-          setFirstLoginPrompt({ show: true, pendingCount: pendingQueue.length });
-        } else {
-          // Sync any cloud data
-          syncAllWithCloud(currentUser);
-        }
+        // Keep existing authenticated sessions synchronized; calculations remain public.
+        syncAllWithCloud(currentUser);
 
         // Load default settings
         try {
@@ -199,35 +193,6 @@ export default function App() {
     });
     return () => unsubscribe();
   }, []);
-
-  const handleLogin = async () => {
-    const provider = new GoogleAuthProvider();
-    try {
-      await signInWithPopup(auth, provider);
-    } catch (error) {
-      console.error("Login failed:", error);
-    }
-  };
-
-  const handleLogout = async () => {
-    await signOut(auth);
-  };
-
-  const handleSaveSettings = async () => {
-    if (!user) return;
-    try {
-      await setDoc(doc(db, 'users', user.uid, 'settings', 'default'), {
-        userId: user.uid,
-        defaultLat: observer.lat,
-        defaultLon: observer.lon,
-        defaultTimezone: observer.timezone,
-        updatedAt: serverTimestamp()
-      }, { merge: true });
-      alert("Settings saved securely to Firebase!");
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, `users/${user.uid}/settings/default`);
-    }
-  };
 
   if (!authReady) {
     return <div className="min-h-screen bg-[var(--paper)] flex items-center justify-center text-[var(--ink)]">Loading...</div>;
@@ -258,30 +223,7 @@ export default function App() {
                 <Clock className="w-3 h-3 text-[var(--brass)]" /> {observer.date} @ {observer.time} (LMT)
               </span>
             </div>
-            
-            {user ? (
-              <div className="flex items-center gap-2">
-                {user.photoURL && (
-                  <img src={user.photoURL} alt="Profile" className="w-8 h-8 rounded-full border border-[var(--line)]" referrerPolicy="no-referrer" />
-                )}
-                <button
-                  onClick={handleLogout}
-                  className="min-h-11 min-w-11 p-2 rounded border border-[var(--line)] bg-[var(--card)] hover:border-[var(--brass)] cursor-pointer transition-all flex items-center justify-center gap-1"
-                  title="Logout"
-                >
-                  <LogOut className="w-4 h-4 text-[var(--ink-soft)]" />
-                </button>
-              </div>
-            ) : (
-              <button
-                onClick={handleLogin}
-                className="min-h-11 px-3 py-1.5 rounded border border-[var(--line)] bg-[var(--card)] hover:border-[var(--brass)] cursor-pointer transition-all flex items-center justify-center gap-1.5 text-xs font-medium text-[var(--ink-soft)] hover:text-[var(--ink)]"
-                title="Login to Save Settings"
-              >
-                <LogIn className="w-4 h-4" />
-                <span>Log In</span>
-              </button>
-            )}
+
           </div>
         </header>
 
@@ -291,16 +233,7 @@ export default function App() {
           {/* ASSUMED Observer Controls */}
           <div>
             <HeaderControls observer={observer} onChange={setObserver} />
-            {user && (
-              <div className="flex justify-end mt-1 mb-3">
-                <button
-                  onClick={handleSaveSettings}
-                  className="min-h-11 text-[11px] font-mono px-3 py-1.5 bg-[var(--card)] border border-[var(--line)] rounded-md text-[var(--ink-soft)] hover:text-[var(--ink)] hover:border-[var(--brass)] transition-colors"
-                >
-                  Save Position to Cloud
-                </button>
-              </div>
-            )}
+
           </div>
 
           {/* TAB NAVIGATION ROW */}
@@ -345,57 +278,23 @@ export default function App() {
                 />
               )}
               {activeTab === 'stars' && (
-                <div className="relative h-full flex flex-col">
-                  {!user && (
-                    <div className="absolute inset-0 z-10 bg-[var(--paper)]/60 backdrop-blur-[2px] flex flex-col items-center justify-center p-6 text-center rounded-xl">
-                      <div className="bg-[var(--card)] p-6 rounded-lg shadow-lg border border-[var(--line)] max-w-sm">
-                        <Compass className="w-8 h-8 text-[var(--brass)] mx-auto mb-3" />
-                        <h3 className="font-serif text-lg text-[var(--ink)] font-semibold mb-2">Login to Access</h3>
-                        <p className="text-sm text-[var(--ink-soft)] mb-4">Please log in to your account to use the interactive star chart.</p>
-                        <button onClick={handleLogin} className="px-4 py-2 bg-[var(--brass)] text-[var(--bg-dark)] font-medium rounded hover:opacity-90 transition-opacity flex items-center justify-center gap-2 mx-auto">
-                          <LogIn className="w-4 h-4" /> Sign in with Google
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                  <div className={`flex-1 transition-opacity ${!user ? 'opacity-30 pointer-events-none' : ''}`}>
-                    <StarChartTab
-                      observer={observer}
-                      selectedStarName={selectedStar}
-                      onSelectStar={setSelectedStar}
-                    />
-                  </div>
-                </div>
+                <StarChartTab
+                  observer={observer}
+                  selectedStarName={selectedStar}
+                  onSelectStar={setSelectedStar}
+                />
               )}
               {activeTab === 'compass' && (
-                <div className="relative h-full flex flex-col">
-                  {!user && (
-                    <div className="absolute inset-0 z-10 bg-[var(--paper)]/60 backdrop-blur-[2px] flex flex-col items-center justify-center p-6 text-center rounded-xl">
-                      <div className="bg-[var(--card)] p-6 rounded-lg shadow-lg border border-[var(--line)] max-w-sm">
-                        <Navigation className="w-8 h-8 text-[var(--brass)] mx-auto mb-3" />
-                        <h3 className="font-serif text-lg text-[var(--ink)] font-semibold mb-2">Login to Access</h3>
-                        <p className="text-sm text-[var(--ink-soft)] mb-4">Please log in to your account to use the compass error calculation tools.</p>
-                        <button onClick={handleLogin} className="px-4 py-2 bg-[var(--brass)] text-[var(--bg-dark)] font-medium rounded hover:opacity-90 transition-opacity flex items-center justify-center gap-2 mx-auto">
-                          <LogIn className="w-4 h-4" /> Sign in with Google
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                  <div className={`flex-1 transition-opacity ${!user ? 'opacity-30 pointer-events-none' : ''}`}>
-                    <CompassTab
-                      observer={observer}
-                      selectedStarName={selectedStar}
-                    />
-                  </div>
-                </div>
+                <CompassTab
+                  observer={observer}
+                  selectedStarName={selectedStar}
+                />
               )}
               {activeTab === 'myhelm' && (
                 <MyHelmTab
                   observer={observer}
                   onChangeObserver={setObserver}
                   user={user}
-                  onLogin={handleLogin}
-                  onLogout={handleLogout}
                   onNavigateTab={setActiveTab}
                 />
               )}
@@ -416,19 +315,7 @@ export default function App() {
                         <p className="text-sm text-[var(--ink-soft)] mb-4">
                           This section requires administrative privileges verified by Firebase Auth custom claims (<code>admin: true</code>).
                         </p>
-                        {!user ? (
-                          <button
-                            onClick={handleLogin}
-                            className="w-full px-4 py-2 bg-[var(--brass)] text-[var(--bg-dark)] font-medium rounded hover:opacity-90 transition-opacity flex items-center justify-center gap-2 cursor-pointer"
-                          >
-                            <LogIn className="w-4 h-4" />
-                            Sign in with Google
-                          </button>
-                        ) : (
-                          <p className="text-xs text-[var(--ink-soft)]">
-                            Signed in as <span className="font-mono text-[var(--ink)]">{userEmail || user.email}</span>. Your account does not have administrative permissions.
-                          </p>
-                        )}
+                        <p className="text-xs text-[var(--ink-soft)]">This section is restricted to authorized administrators.</p>
                       </div>
                     </div>
                   )}
@@ -440,7 +327,6 @@ export default function App() {
                   isAdmin={isAdmin}
                   user={user}
                   userEmail={userEmail}
-                  onLogin={handleLogin}
                   observer={observer}
                 />
               )}
@@ -469,43 +355,6 @@ export default function App() {
             <a className="underline underline-offset-2 hover:text-[var(--brass)]" href="/about/">About Helm Almanac</a>
           </nav>
         </footer>
-
-        {/* FIRST LOGIN / LOCAL DATA MERGE PROMPT */}
-        {firstLoginPrompt.show && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
-            <div className="bg-[var(--card)] border border-[var(--brass)] rounded-xl max-w-md w-full p-5 shadow-2xl space-y-3 font-mono text-xs">
-              <div className="flex items-center gap-2 text-[var(--brass)] pb-2 border-b border-[var(--line)]">
-                <Anchor className="w-5 h-5 shrink-0" />
-                <h3 className="font-serif font-semibold text-base text-[var(--ink)]">Local Helm Data Found</h3>
-              </div>
-              <p className="text-[var(--ink-soft)] font-sans text-xs leading-relaxed">
-                You have saved navigation waypoints or calculations on this device. Would you like to keep and synchronize them with your cloud account?
-              </p>
-              <div className="flex flex-col sm:flex-row gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setFirstLoginPrompt({ show: false, pendingCount: 0 });
-                    if (user) await syncAllWithCloud(user);
-                  }}
-                  className="flex-1 py-2 px-3 bg-[var(--brass)] text-amber-950 font-semibold rounded-lg hover:opacity-90 cursor-pointer text-center"
-                >
-                  Keep &amp; Sync Local Data
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setFirstLoginPrompt({ show: false, pendingCount: 0 });
-                    if (user) await syncAllWithCloud(user);
-                  }}
-                  className="py-2 px-3 border border-[var(--line)] bg-[var(--paper-dim)] text-[var(--ink)] rounded-lg hover:border-[var(--brass)] cursor-pointer text-center"
-                >
-                  Use Cloud Data
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
 
       </div>
     </main>
