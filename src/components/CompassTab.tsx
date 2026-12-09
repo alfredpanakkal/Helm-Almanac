@@ -335,16 +335,17 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
   };
 
   return (
-    <div className="space-y-4 animate-fadeIn">
+    <div className="space-y-5 animate-fadeIn">
       {/* Tab select methods */}
-      <div className="flex border-b border-[var(--line)] pb-2 gap-1 overflow-x-auto">
+      <nav aria-label="Compass error calculation method" className="flex border-b border-[var(--line)] pb-2 gap-1 overflow-x-auto">
         {(['amplitude', 'azimuth', 'intercept'] as const).map((m) => (
           <button
             key={m}
+            aria-pressed={method === m}
             onClick={() => setMethod(m)}
             className={`text-xs font-mono px-4 py-2 rounded-lg border capitalize cursor-pointer transition-all ${
               method === m
-                ? "bg-[var(--brass)] text-white border-[var(--brass)]"
+                ? "bg-[var(--accent-green)] text-white border-[var(--accent-green)]"
                 : "bg-[var(--card)] border-[var(--line)] text-[var(--ink-soft)] hover:border-[var(--brass)]"
             }`}
           >
@@ -355,7 +356,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
 
       {/* AMPLITUDE COMPONENT VIEW */}
       {method === 'amplitude' && (
-        <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-4 shadow-sm space-y-4">
+        <div className="instrument-panel p-4 sm:p-5 shadow-none space-y-4">
           <div className="flex items-start gap-2.5 bg-[var(--paper-dim)] p-3 rounded-lg border border-[var(--line)]">
             <Info className="w-5 h-5 text-[var(--brass)] shrink-0 mt-0.5" />
             <div className="text-[11px] text-[var(--ink-soft)] leading-relaxed font-sans">
@@ -541,7 +542,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
 
       {/* AZIMUTH COMPONENT VIEW */}
       {method === 'azimuth' && (
-        <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-4 shadow-sm space-y-4">
+        <div className="instrument-panel p-4 sm:p-5 shadow-none space-y-4">
           <div className="flex items-start gap-2.5 bg-[var(--paper-dim)] p-3 rounded-lg border border-[var(--line)]">
             <Info className="w-5 h-5 text-[var(--brass)] shrink-0 mt-0.5" />
             <div className="text-[11px] text-[var(--ink-soft)] leading-relaxed font-sans">
@@ -732,7 +733,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
 
       {/* INTERCEPT METHOD VIEW */}
       {method === 'intercept' && (
-        <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-4 shadow-sm space-y-4">
+        <div className="instrument-panel p-4 sm:p-5 shadow-none space-y-4">
           <div className="flex items-start gap-2.5 bg-[var(--paper-dim)] p-3 rounded-lg border border-[var(--line)]">
             <Info className="w-5 h-5 text-[var(--brass)] shrink-0 mt-0.5" />
             <div className="text-[11px] text-[var(--ink-soft)] leading-relaxed font-sans">
