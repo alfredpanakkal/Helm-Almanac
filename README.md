@@ -4,7 +4,7 @@ A public, local-first nautical almanac and celestial navigation toolkit for mari
 
 ## Requirements
 
-- [Bun](https://bun.sh/) 1.4.4 or compatible
+- [Bun](https://bun.sh/) 1.4.4
 - Node.js 22 or newer
 
 ## Local development
@@ -35,9 +35,9 @@ The production build is written to `dist/`.
 
 Saved positions, calculations, history, vessels, observer settings and preferences are stored in the browser. Use **My Helm → Preferences → Export backup** before changing devices or clearing site data. Import accepts versioned Helm Almanac JSON backups and validates them before restoring.
 
-The app caches its application shell and static assets after the first successful load. Geolocation requires browser permission; if unavailable, enter coordinates manually.
+The app caches its application shell and same-origin build assets after the first successful load. Geolocation requires browser permission; if unavailable, enter coordinates manually.
 
-## Hosting on Cloudflare Workers
+## Cloudflare Workers hosting
 
 Helm Almanac is a Vite single-page application. Cloudflare Workers serves the generated static assets. The application has no authentication, database, or application backend.
 
@@ -50,25 +50,25 @@ The repository includes `wrangler.jsonc` with:
 ### Connect GitHub to Workers Builds
 
 1. Open **Cloudflare Dashboard → Workers & Pages**.
-2. Select **Create application → GitHub**, or open the existing Worker and select **Settings → Builds → Connect**.
-3. Authorize Cloudflare's GitHub app for `alfredpanakkal/Helm-Almanac`.
+2. Create a Worker connected to GitHub, or open the existing Worker and connect its repository under **Settings → Builds**.
+3. Select `alfredpanakkal/Helm-Almanac`.
 4. Set the production branch to `main`.
-5. Set the repository root directory to `/`.
+5. Set the root directory to `/`.
 6. Set the build command to `bun run build`.
 7. Keep the deploy command as `npx wrangler deploy`.
-8. Save and deploy. Verify the generated `workers.dev` URL before connecting a custom domain.
+8. Save and deploy. Workers Builds reads the pinned Bun version from `package.json`.
 
-Workers Builds uses the Wrangler configuration in this repository for the Worker name and static asset routing. Git connection, branch triggers, build commands, and build environment variables are configured in the Cloudflare dashboard, not in `wrangler.jsonc`.
+No Cloudflare API token or application secret is required in the repository when using the dashboard-managed Workers Builds connection.
 
-### Custom domain cutover
+### Production domain
 
-Keep the existing Vercel deployment available while validating Cloudflare. After the `workers.dev` deployment has been tested:
+1. Verify the generated `workers.dev` URL after the first successful deployment.
+2. Add the intended custom domain under the Worker settings.
+3. Verify HTTPS, DNS, redirects and direct page refreshes.
+4. Test browser storage, backup/restore and offline behaviour on the deployed hostname.
+5. Set the final canonical URL, Open Graph URLs, sitemap and robots.txt to the chosen production domain before announcing the site.
 
-1. Add the intended custom domain in the Cloudflare Worker settings.
-2. Verify HTTPS and DNS.
-3. Test direct route refresh, local storage, and offline behaviour.
-4. Update canonical URLs, sitemap, and robots.txt to the final domain as a separate, domain-specific change.
-5. Retire the old hosting target only after the production domain is confirmed.
+Cloudflare Workers is the production hosting target. The application does not depend on Vercel or another hosting provider.
 
 ## Notes
 
