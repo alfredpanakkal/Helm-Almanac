@@ -77,3 +77,7 @@ Keep the existing Vercel deployment available while validating Cloudflare. After
 - The Vite build runs `tsc --noEmit` before `vite build`.
 - Client-side routing falls back to `index.html` for paths without a matching static asset.
 - The current Firebase project and data are not migrated by this hosting change.
+
+## Portfolio
+
+[Alfred Panakkal Jose](https://alfred.helmology.com)
