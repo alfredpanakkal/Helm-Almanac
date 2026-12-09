@@ -231,12 +231,12 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
   };
 
   return (
-    <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-4 mb-4 shadow-xs relative">
+    <section className="instrument-panel relative p-4 sm:p-5 mb-0 shadow-none">
       {/* HEADER BAR */}
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3 pb-3 border-b border-[var(--line)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-[var(--line)]">
         <div className="flex items-center gap-2">
           <Anchor className="w-5 h-5 text-[var(--brass)]" />
-          <h2 className="font-serif font-semibold text-lg text-[var(--ink)]">Observer Assumed Position</h2>
+          <div>\n            <p className="instrument-eyebrow mb-1">Position reference</p>\n            <h2 className="instrument-heading text-base sm:text-lg">Observer position</h2>\n          </div>
         </div>
         
         <div className="flex flex-wrap items-center gap-2">
@@ -388,7 +388,7 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
       )}
 
       {/* INPUT CONTROLS SECTION */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
         {/* LEFT COLUMN: LATITUDE & LONGITUDE DMS INPUTS */}
         <div className="grid grid-cols-2 gap-3">
           {/* Latitude DMS inputs */}
@@ -499,7 +499,7 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
             </button>
           </div>
 
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div>
               <label className="block text-[9px] font-mono uppercase tracking-wider text-[var(--ink-soft)] mb-1 flex items-center gap-1">
                 <Calendar className="w-3 h-3 text-[var(--brass)]" /> Date (Local)
