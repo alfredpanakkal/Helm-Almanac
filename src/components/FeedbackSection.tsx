@@ -7,7 +7,6 @@ import { formatNautical } from '../utils/astronomy';
 import { 
   MessageSquarePlus, 
   Send, 
-  LogIn, 
   CheckCircle2, 
   HelpCircle, 
   Lightbulb, 
@@ -20,7 +19,6 @@ import {
 interface FeedbackSectionProps {
   user: User | null;
   userEmail: string | null;
-  onLogin: () => void;
   observer: ObserverPosition;
 }
 
@@ -37,7 +35,6 @@ const CATEGORIES: { id: FeedbackCategory; label: string; icon: React.FC<{ classN
 export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
   user,
   userEmail,
-  onLogin,
   observer
 }) => {
   const [category, setCategory] = useState<FeedbackCategory>('feature');
@@ -123,21 +120,7 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
         </div>
       </div>
 
-      {/* AUTH CHECK */}
-      {!user ? (
-        <div className="bg-[var(--surface-muted)] border border-[var(--line)] rounded-lg p-5 text-center flex flex-col items-center justify-center gap-3">
-          <p className="text-xs sm:text-sm text-[var(--ink-soft)] max-w-md">
-            Please sign in with your Google account to submit feedback, questions, or pull request ideas directly.
-          </p>
-          <button
-            onClick={onLogin}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--brass)] text-[var(--bg-dark)] text-xs font-semibold rounded-lg hover:opacity-90 transition-opacity cursor-pointer shadow-sm"
-          >
-            <LogIn className="w-4 h-4" />
-            <span>Sign in with Google</span>
-          </button>
-        </div>
-      ) : (
+      {user ? (
         <form onSubmit={handleSubmit} aria-busy={isSubmitting} className="flex flex-col gap-4 text-xs">
           
           {/* LOGGED IN USER PILL */}
@@ -146,126 +129,10 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
               {user.photoURL ? (
                 <img src={user.photoURL} alt={user.displayName || 'User'} className="w-5 h-5 rounded-full border border-[var(--brass)]" />
               ) : (
-                <div className="w-5 h-5 rounded-full bg-[var(--brass)] text-[var(--bg-dark)] flex items-center justify-center font-bold text-[10px]">
-                  {(user.displayName || user.email || 'U')[0].toUpperCase()}
-                </div>
-              )}
-              <span className="text-[var(--ink)] font-medium">
-                {user.displayName || user.email}
-              </span>
-            </div>
-            <span className="text-[10px] text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-              Authenticated
-            </span>
-          </div>
-
-          {/* SUCCESS MESSAGE */}
-          {submitSuccess && (
-            <div role="status" aria-live="polite" className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-lg text-emerald-700 dark:text-emerald-300 flex items-center gap-2 animate-fadeIn">
-              <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-              <span>Thank you! Your message has been transmitted and logged for review.</span>
-            </div>
-          )}
-
-          {/* ERROR MESSAGE */}
-          {error && (
-            <div role="alert" className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-red-600 dark:text-red-400 flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          {/* CATEGORY SELECTOR */}
-          <div>
-            <label className="block font-mono uppercase tracking-wider text-[10px] text-[var(--ink-soft)] mb-2 font-semibold">
-              Select Category
-            </label>
-            <div role="group" aria-label="Feedback category" className="flex flex-wrap gap-2">
-              {CATEGORIES.map((cat) => {
-                const Icon = cat.icon;
-                const isSelected = category === cat.id;
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => setCategory(cat.id)} aria-pressed={isSelected}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border font-mono transition-all cursor-pointer ${
-                      isSelected
-                        ? 'bg-[var(--brass)] text-[var(--bg-dark)] border-[var(--brass)] font-semibold shadow-xs'
-                        : 'bg-[var(--paper-dim)] text-[var(--ink-soft)] border-[var(--line)] hover:border-[var(--brass)] hover:text-[var(--ink)]'
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5" />
-                    <span>{cat.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* SUBJECT INPUT */}
-          <div>
-            <label htmlFor="feedback-subject" className="block font-mono uppercase tracking-wider text-[10px] text-[var(--ink-soft)] mb-1 font-semibold">
-              Subject / Topic
-            </label>
-            <input
-              id="feedback-subject"
-              type="text"
-              required
-              maxLength={100}
-              placeholder="e.g., Question about Sight Reduction math or feature request"
-              value={subject}
-              onChange={(e) => { setSubject(e.target.value); if (error) setError(null); }}
-              className="w-full text-xs font-mono p-2.5 border border-[var(--line)] rounded-lg bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
-            />
-          </div>
-
-          {/* MESSAGE TEXTAREA */}
-          <div>
-            <label htmlFor="feedback-message" className="block font-mono uppercase tracking-wider text-[10px] text-[var(--ink-soft)] mb-1 font-semibold">
-              Message / Details
-            </label>
-            <textarea
-              id="feedback-message"
-              required
-              rows={4}
-              maxLength={2000}
-              placeholder="Write your feedback, question, or advice here..."
-              value={message}
-              onChange={(e) => { setMessage(e.target.value); if (error) setError(null); }}
-              className="w-full text-xs font-mono p-2.5 border border-[var(--line)] rounded-lg bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none resize-y min-h-[90px]"
-            />
-            <div className="flex justify-end text-[10px] text-[var(--ink-soft)] font-mono mt-0.5">
-              {message.length} / 2000
-            </div>
-          </div>
-
-          {/* ATTACH OBSERVER CONTEXT CHECKBOX */}
-          <label className="inline-flex items-center gap-2 text-xs text-[var(--ink-soft)] font-mono cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={includeContext}
-              onChange={(e) => setIncludeContext(e.target.checked)}
-              className="rounded border-[var(--line)] text-[var(--brass)] focus:ring-[var(--brass)]"
-            />
-            <span>
-              Attach current position context ({formatNautical(observer.lat, true)}, {formatNautical(observer.lon, false)})
-            </span>
-          </label>
-
-          {/* SUBMIT BUTTON */}
-          <div className="flex justify-end pt-1">
-            <button
-              type="submit"
-              disabled={isSubmitting || !subject.trim() || !message.trim()}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[var(--brass)] text-[var(--bg-dark)] font-semibold rounded-lg hover:opacity-90 disabled:opacity-50 transition-all cursor-pointer shadow-sm text-xs font-mono"
-            >
-              <Send className="w-3.5 h-3.5" />
-              <span>{isSubmitting ? 'Transmitting...' : 'Submit Feedback'}</span>
-            </button>
-          </div>
-
-        </form>
+        <div className="bg-[var(--surface-muted)] border border-[var(--line)] rounded-lg p-5 text-center text-xs text-[var(--ink-soft)]">
+          Direct feedback submission requires an existing authenticated session. You can report issues through the
+          <a className="ml-1 underline underline-offset-2 hover:text-[var(--brass)]" href="https://github.com/alfredpanakkal/Helm-Almanac/issues" target="_blank" rel="noreferrer">Helm Almanac issue tracker</a>.
+        </div>
       )}
 
     </div>
