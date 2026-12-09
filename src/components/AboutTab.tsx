@@ -11,7 +11,6 @@ interface AboutTabProps {
   isAdmin?: boolean;
   user?: User | null;
   userEmail?: string | null;
-  onLogin?: () => void;
   observer?: ObserverPosition;
 }
 
@@ -20,7 +19,6 @@ export const AboutTab: React.FC<AboutTabProps> = ({
   isAdmin,
   user = null,
   userEmail = null,
-  onLogin = () => {},
   observer = { lat: 10.07, lon: 76.36, date: '2026-07-19', time: '12:00:00', timezone: 5.5 }
 }) => {
   const [totalVisits, setTotalVisits] = useState<number | null>(null);
@@ -167,7 +165,6 @@ export const AboutTab: React.FC<AboutTabProps> = ({
       <FeedbackSection
         user={user}
         userEmail={userEmail}
-        onLogin={onLogin}
         observer={observer}
       />
 
