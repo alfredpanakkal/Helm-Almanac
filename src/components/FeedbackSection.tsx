@@ -106,7 +106,7 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
   };
 
   return (
-    <div className="bg-[var(--card)] border border-[var(--line)] rounded-xl p-5 sm:p-6 flex flex-col gap-5 shadow-sm">
+    <div className="instrument-panel p-5 sm:p-6 flex flex-col gap-5 shadow-none">
       
       {/* HEADER BANNER */}
       <div className="flex items-start gap-3 pb-4 border-b border-[var(--line)]">
@@ -125,7 +125,7 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
 
       {/* AUTH CHECK */}
       {!user ? (
-        <div className="bg-[var(--paper-dim)] border border-[var(--line)] rounded-lg p-5 text-center flex flex-col items-center justify-center gap-3">
+        <div className="bg-[var(--surface-muted)] border border-[var(--line)] rounded-lg p-5 text-center flex flex-col items-center justify-center gap-3">
           <p className="text-xs sm:text-sm text-[var(--ink-soft)] max-w-md">
             Please sign in with your Google account to submit feedback, questions, or pull request ideas directly.
           </p>
@@ -138,10 +138,10 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
           </button>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4 text-xs">
+        <form onSubmit={handleSubmit} aria-busy={isSubmitting} className="flex flex-col gap-4 text-xs">
           
           {/* LOGGED IN USER PILL */}
-          <div className="flex items-center justify-between p-2.5 bg-[var(--paper-dim)] border border-[var(--line)] rounded-lg text-[11px] font-mono">
+          <div className="flex items-center justify-between p-2.5 bg-[var(--surface-muted)] border border-[var(--line)] rounded-lg text-[11px] font-mono">
             <div className="flex items-center gap-2">
               {user.photoURL ? (
                 <img src={user.photoURL} alt={user.displayName || 'User'} className="w-5 h-5 rounded-full border border-[var(--brass)]" />
@@ -161,7 +161,7 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
 
           {/* SUCCESS MESSAGE */}
           {submitSuccess && (
-            <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-lg text-emerald-700 dark:text-emerald-300 flex items-center gap-2 animate-fade-in">
+            <div role="status" aria-live="polite" className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-lg text-emerald-700 dark:text-emerald-300 flex items-center gap-2 animate-fade-in">
               <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
               <span>Thank you! Your message has been transmitted and logged for review.</span>
             </div>
@@ -169,7 +169,7 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
 
           {/* ERROR MESSAGE */}
           {error && (
-            <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-red-600 dark:text-red-400 flex items-center gap-2">
+            <div role="alert" className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-red-600 dark:text-red-400 flex items-center gap-2">
               <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
               <span>{error}</span>
             </div>
@@ -188,7 +188,7 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
                   <button
                     key={cat.id}
                     type="button"
-                    onClick={() => setCategory(cat.id)}
+                    onClick={() => setCategory(cat.id)} aria-pressed={isSelected}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border font-mono transition-all cursor-pointer ${
                       isSelected
                         ? 'bg-[var(--brass)] text-[var(--bg-dark)] border-[var(--brass)] font-semibold shadow-xs'
@@ -205,10 +205,11 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
 
           {/* SUBJECT INPUT */}
           <div>
-            <label className="block font-mono uppercase tracking-wider text-[10px] text-[var(--ink-soft)] mb-1 font-semibold">
+            <label htmlFor="feedback-subject" className="block font-mono uppercase tracking-wider text-[10px] text-[var(--ink-soft)] mb-1 font-semibold">
               Subject / Topic
             </label>
             <input
+              id="feedback-subject"
               type="text"
               required
               maxLength={100}
@@ -221,10 +222,11 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
 
           {/* MESSAGE TEXTAREA */}
           <div>
-            <label className="block font-mono uppercase tracking-wider text-[10px] text-[var(--ink-soft)] mb-1 font-semibold">
+            <label htmlFor="feedback-message" className="block font-mono uppercase tracking-wider text-[10px] text-[var(--ink-soft)] mb-1 font-semibold">
               Message / Details
             </label>
             <textarea
+              id="feedback-message"
               required
               rows={4}
               maxLength={2000}
@@ -255,7 +257,7 @@ export const FeedbackSection: React.FC<FeedbackSectionProps> = ({
           <div className="flex justify-end pt-1">
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || !subject.trim() || !message.trim()}
               className="inline-flex items-center gap-2 px-5 py-2.5 bg-[var(--brass)] text-[var(--bg-dark)] font-semibold rounded-lg hover:opacity-90 disabled:opacity-50 transition-all cursor-pointer shadow-sm text-xs font-mono"
             >
               <Send className="w-3.5 h-3.5" />
