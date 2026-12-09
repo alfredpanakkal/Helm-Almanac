@@ -68,7 +68,7 @@ export function createLocalBackup(): string {
   }
   return JSON.stringify({ version: LOCAL_BACKUP_VERSION, exportedAt: new Date().toISOString(), data }, null, 2);
 }
-export function restoreLocalBackup(serialized: string): number {
+export function restoreLocalBackup(serialized: string, storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> = localStorage): number {
   let parsed: unknown;
   try { parsed = JSON.parse(serialized); } catch { throw new Error('The selected file is not valid JSON.'); }
   if (!validateLocalBackup(parsed)) throw new Error('This backup is invalid or uses an unsupported version.');
@@ -76,17 +76,17 @@ export function restoreLocalBackup(serialized: string): number {
   const updates = BACKUP_KEYS.map(key => [key, parsed.data[key]] as const);
   try {
     for (const [key, value] of updates) {
-      previous.set(key, localStorage.getItem(key));
-      if (value === undefined) localStorage.removeItem(key);
+      previous.set(key, storage.getItem(key));
+      if (value === undefined) storage.removeItem(key);
       else {
         const serialized = JSON.stringify(value);
         if (serialized === undefined) throw new Error('Unsupported backup value.');
-        localStorage.setItem(key, serialized);
+        storage.setItem(key, serialized);
       }
     }
   } catch {
     for (const [key, value] of previous) {
-      try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch { /* Preserve original storage error. */ }
+      try { if (value === null) storage.removeItem(key); else storage.setItem(key, value); } catch { /* Preserve original storage error. */ }
     }
     throw new Error('The backup could not be restored. Existing local data was left unchanged where possible.');
   }
