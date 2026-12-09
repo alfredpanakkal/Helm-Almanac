@@ -38,7 +38,8 @@ export function validateLocalBackup(value: unknown): value is { version: number;
   if (data[STORAGE_KEYS.HISTORY] !== undefined && (!Array.isArray(data[STORAGE_KEYS.HISTORY]) || !validHistory(data[STORAGE_KEYS.HISTORY] as unknown[]))) return false;
   if (data[STORAGE_KEYS.VESSELS] !== undefined && (!Array.isArray(data[STORAGE_KEYS.VESSELS]) || !validVessels(data[STORAGE_KEYS.VESSELS] as unknown[]))) return false;
   if (data[STORAGE_KEYS.LEGACY_WAYPOINTS] !== undefined && (!Array.isArray(data[STORAGE_KEYS.LEGACY_WAYPOINTS]) || !validLegacyWaypoints(data[STORAGE_KEYS.LEGACY_WAYPOINTS] as unknown[]))) return false;
-  if (data[STORAGE_KEYS.PREFERENCES] !== undefined && (!isRecord(data[STORAGE_KEYS.PREFERENCES]) || !validPreferences(data[STORAGE_KEYS.PREFERENCES]))) return false;
+  const preferences = data[STORAGE_KEYS.PREFERENCES];
+  if (preferences !== undefined && (!isRecord(preferences) || !validPreferences(preferences))) return false;
   if (data[STORAGE_KEYS.OBSERVER] !== undefined) {
     const observer = data[STORAGE_KEYS.OBSERVER];
     if (!isRecord(observer) || !isValidObserverCoordinates(observer.lat, observer.lon) || !isValidUtcOffset(observer.timezone) ||
