@@ -279,7 +279,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
 
             <button
               onClick={handleManualSync}
-              disabled={syncState.isSyncing}
+              disabled={!user || syncState.isSyncing}
               className="text-xs font-mono px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] hover:border-[var(--brass)] text-[var(--ink)] cursor-pointer transition-all flex items-center gap-1.5"
               title="Cloud sync is available only for an existing session"
             >
