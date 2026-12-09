@@ -1,12 +1,43 @@
-const CACHE_NAME = 'helm-almanac-shell-v1';
+const CACHE_NAME = 'helm-almanac-shell-v2';
 const APP_SHELL = '/';
 
 self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.add(APP_SHELL))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const shellResponse = await fetch(APP_SHELL, { cache: 'reload' });
+    if (!shellResponse.ok) throw new Error('Could not cache the application shell.');
+    const html = await shellResponse.clone().text();
+    await cache.put(APP_SHELL, shellResponse);
+
+    const assets = new Set();
+    const addAsset = value => {
+      if (typeof value !== 'string') return;
+      const url = new URL(value, self.location.origin);
+      if (url.origin === self.location.origin) assets.add(url.href);
+    };
+
+    // The Vite manifest includes lazy-loaded chunks as well as the entry bundle.
+    try {
+      const manifestResponse = await fetch('/.vite/manifest.json', { cache: 'reload' });
+      if (manifestResponse.ok) {
+        const manifest = await manifestResponse.json();
+        for (const entry of Object.values(manifest)) {
+          addAsset(entry.file);
+          (entry.css || []).forEach(addAsset);
+          (entry.assets || []).forEach(addAsset);
+        }
+      }
+    } catch {
+      // The HTML asset list below still provides a usable shell if no manifest is served.
+    }
+
+    // Also cache same-origin assets directly referenced by index.html.
+    for (const match of html.matchAll(/(?:src|href)=["']([^"']+)["']/g)) addAsset(match[1]);
+    await Promise.all([...assets].map(url => cache.add(url).catch(error => {
+      console.warn('[Offline] Could not cache asset:', url, error);
+    })));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', event => {
