@@ -318,6 +318,7 @@ export default function App() {
                 <button
                   key={tab.id}
                   id={`tab-${tab.id}`}
+                  aria-pressed={activeTab === tab.id}
                   onClick={() => setActiveTab(tab.id as any)}
                   className={`flex items-center gap-2 px-3 py-3 text-xs sm:text-sm font-medium border-b-2 cursor-pointer transition-colors shrink-0 ${
                     activeTab === tab.id
@@ -331,7 +332,7 @@ export default function App() {
                 </button>
               );
             })}
-          </div>
+          </nav>
 
           {/* RENDER ACTIVE SCREEN */}
           <div className="flex-1">
