@@ -1,4 +1,4 @@
-const CACHE_NAME = 'helm-almanac-shell-v2';
+const CACHE_NAME = 'helm-almanac-shell-v3';
 const APP_SHELL = '/';
 
 self.addEventListener('install', event => {
@@ -16,9 +16,9 @@ self.addEventListener('install', event => {
       if (url.origin === self.location.origin) assets.add(url.href);
     };
 
-    // The Vite manifest includes lazy-loaded chunks as well as the entry bundle.
+    // The public manifest lists entry, lazy-loaded, CSS and imported assets.
     try {
-      const manifestResponse = await fetch('/.vite/manifest.json', { cache: 'reload' });
+      const manifestResponse = await fetch('/manifest.json', { cache: 'reload' });
       if (manifestResponse.ok) {
         const manifest = await manifestResponse.json();
         for (const entry of Object.values(manifest)) {
@@ -27,8 +27,8 @@ self.addEventListener('install', event => {
           (entry.assets || []).forEach(addAsset);
         }
       }
-    } catch {
-      // The HTML asset list below still provides a usable shell if no manifest is served.
+    } catch (error) {
+      console.warn('[Offline] Could not read the build manifest:', error);
     }
 
     // Also cache same-origin assets directly referenced by index.html.
