@@ -1,10 +1,6 @@
-import { ObserverPosition, SavedPosition, PositionSource } from '../types';
-import { 
-  loadSavedPositions, 
-  savePosition, 
-  deletePosition,
-  STORAGE_KEYS as SYNC_STORAGE_KEYS 
-} from './syncEngine';
+import { ObserverPosition, PositionSource } from '../types';
+import { isValidObserverCoordinates, isValidUtcOffset, isValidDateString, isValidTimeString } from './inputValidation';
+import { loadSavedPositions, savePosition, deletePosition } from './localStore';
 
 export interface SavedWaypoint {
   id: string;
@@ -15,7 +11,6 @@ export interface SavedWaypoint {
   savedAt: string;
   source?: PositionSource;
   notes?: string;
-  syncStatus?: 'synced' | 'pending' | 'failed';
 }
 
 const STORAGE_KEYS = {
@@ -29,7 +24,8 @@ export const loadCachedObserver = (): ObserverPosition | null => {
     const data = localStorage.getItem(STORAGE_KEYS.OBSERVER);
     if (!data) return null;
     const parsed = JSON.parse(data);
-    if (typeof parsed.lat === 'number' && typeof parsed.lon === 'number') {
+    if (isValidObserverCoordinates(parsed.lat, parsed.lon) && isValidUtcOffset(parsed.timezone) &&
+      isValidDateString(parsed.date) && isValidTimeString(parsed.time)) {
       return parsed as ObserverPosition;
     }
   } catch (e) {
@@ -59,13 +55,16 @@ export const loadCachedWaypoints = (): SavedWaypoint[] => {
         savedAt: p.createdAt,
         source: p.source,
         notes: p.notes,
-        syncStatus: p.syncStatus
       }));
     }
 
     const data = localStorage.getItem(STORAGE_KEYS.WAYPOINTS);
     if (!data) return [];
-    return JSON.parse(data) as SavedWaypoint[];
+    const waypoints = JSON.parse(data) as SavedWaypoint[];
+    return Array.isArray(waypoints) ? waypoints.filter(wp =>
+      wp && typeof wp.id === 'string' && typeof wp.name === 'string' &&
+      isValidObserverCoordinates(wp.lat, wp.lon) && isValidUtcOffset(wp.timezone)
+    ) : [];
   } catch (e) {
     console.warn('Failed to load waypoints from localStorage:', e);
     return [];
@@ -81,7 +80,7 @@ export const saveWaypointToCache = (
   notes?: string
 ): SavedWaypoint[] => {
   try {
-    // Save through syncEngine for local-first persistence & cloud sync
+    // Save in browser storage
     savePosition(name, lat, lon, timezone, source, notes);
     return loadCachedWaypoints();
   } catch (e) {

@@ -13,7 +13,8 @@ import {
   formatNautical
 } from '../utils/astronomy';
 import { Compass, Calculator, Info, Navigation, ArrowRight, Save, Check } from 'lucide-react';
-import { saveCalculation } from '../utils/syncEngine';
+import { saveCalculation } from '../utils/localStore';
+import { parseBoundedNumber, isValidObserverCoordinates } from '../utils/inputValidation';
 
 interface CompassTabProps {
   observer: ObserverPosition;
@@ -94,61 +95,48 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
   }, [ampBody, observer.date, observer.time]);
 
   const calculateAmplitude = () => {
-    const lat = Math.abs(observer.lat);
-    const latRad = toRad(lat);
-    const decVal = (parseFloat(ampDecDeg) + (parseFloat(ampDecMin) || 0) / 60);
-    const dec = decVal * (ampDecDir === "N" ? 1 : -1);
-    const decRad = toRad(dec);
-
-    const sinAmp = Math.sin(decRad) / Math.cos(latRad);
-    if (Math.abs(sinAmp) > 1) {
-      alert("Celestial body is circumpolar or never rises at this Latitude.");
+    if (!isValidObserverCoordinates(observer.lat, observer.lon) || Math.abs(observer.lat) >= 90 - 1e-8) {
+      alert('Set valid observer coordinates away from the geographic poles.');
       return;
     }
-
+    const decDeg = parseBoundedNumber(ampDecDeg, 0, 90);
+    const decMin = parseBoundedNumber(ampDecMin, 0, 59.9999);
+    const obsBearing = parseBoundedNumber(ampObsBearing, 0, 360);
+    const variation = parseBoundedNumber(ampVariation, 0, 180);
+    if (decDeg === null || decMin === null || obsBearing === null || variation === null || (decDeg === 90 && decMin > 0)) {
+      alert('Enter valid declination, observed bearing and variation values.');
+      return;
+    }
+    const latRad = toRad(Math.abs(observer.lat));
+    const dec = (decDeg + decMin / 60) * (ampDecDir === 'N' ? 1 : -1);
+    const sinAmp = Math.sin(toRad(dec)) / Math.cos(latRad);
+    if (!Number.isFinite(sinAmp) || Math.abs(sinAmp) > 1) {
+      alert('Celestial body is circumpolar or never rises at this latitude.');
+      return;
+    }
     const ampVal = toDeg(Math.asin(sinAmp));
     const ampAbs = Math.abs(ampVal);
-
-    // Compute True Azimuth Zn
-    // Rising is measured from East, Setting from West.
-    // If Dec is North, amplitude is North of E/W. If Dec is South, amplitude is South of E/W.
-    let trueZn = 0;
-    const prefix = ampRiseSet === "rising" ? "E" : "W";
-    const suffix = dec >= 0 ? "N" : "S";
-
-    if (ampRiseSet === "rising") {
-      // E 10 N = 90 - 10 = 80
-      // E 10 S = 90 + 10 = 100
-      trueZn = dec >= 0 ? 90 - ampAbs : 90 + ampAbs;
-    } else {
-      // W 10 N = 270 + 10 = 280
-      // W 10 S = 270 - 10 = 260
-      trueZn = dec >= 0 ? 270 + ampAbs : 270 - ampAbs;
-    }
+    const prefix = ampRiseSet === 'rising' ? 'E' : 'W';
+    const suffix = dec >= 0 ? 'N' : 'S';
+    let trueZn = ampRiseSet === 'rising'
+      ? (dec >= 0 ? 90 - ampAbs : 90 + ampAbs)
+      : (dec >= 0 ? 270 + ampAbs : 270 - ampAbs);
     trueZn = norm360(trueZn);
-
-    // Compare with observed compass bearing to find Compass Error
-    const obsBearing = parseFloat(ampObsBearing) || 0;
     let error = trueZn - obsBearing;
     if (error > 180) error -= 360;
     if (error < -180) error += 360;
-
-    const errorDir = error >= 0 ? "E" : "W";
+    const errorDir = error >= 0 ? 'E' : 'W';
     const errorAbs = Math.abs(error);
-
-    // Deviation = Error - Variation (using signed values: E is +, W is -)
-    const varSigned = parseFloat(ampVariation) * (ampVarDir === "E" ? 1 : -1);
-    const errorSigned = errorAbs * (errorDir === "E" ? 1 : -1);
+    const varSigned = variation * (ampVarDir === 'E' ? 1 : -1);
+    const errorSigned = errorAbs * (errorDir === 'E' ? 1 : -1);
     const devSigned = errorSigned - varSigned;
-    const devDir = devSigned >= 0 ? "E" : "W";
-    const devAbs = Math.abs(devSigned);
-
+    const devDir = devSigned >= 0 ? 'E' : 'W';
     setAmpResult({
       trueAmp: `${prefix} ${ampAbs.toFixed(1)}° ${suffix}`,
       trueZn: trueZn.toFixed(1),
       obsBearing: obsBearing.toFixed(1),
       error: `${errorAbs.toFixed(1)}° ${errorDir}`,
-      deviation: `${devAbs.toFixed(1)}° ${devDir}`,
+      deviation: `${Math.abs(devSigned).toFixed(1)}° ${devDir}`,
       checkTrue: (obsBearing + varSigned + devSigned + 360) % 360
     });
   };
@@ -179,64 +167,52 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
   }, [azBody, observer.date, observer.time]);
 
   const calculateAzimuth = () => {
-    const lat = observer.lat;
-    const latRad = toRad(lat);
-    const decVal = (parseFloat(azDecDeg) + (parseFloat(azDecMin) || 0) / 60);
-    const dec = decVal * (azDecDir === "N" ? 1 : -1);
-    const decRad = toRad(dec);
-
-    const ghaVal = parseFloat(azGHA) || 0;
-    const lha = norm360(ghaVal + observer.lon);
-    const lhaRad = toRad(lha);
-
-    // Altitude H
-    const alt = parseFloat(azAlt) || 0;
-    const altRad = toRad(alt);
-
-    // cos Z = (sin Dec - sin Lat * sin Alt) / (cos Lat * cos Alt)
-    const num = Math.sin(decRad) - Math.sin(latRad) * Math.sin(altRad);
-    const den = Math.cos(latRad) * Math.cos(altRad);
-    const cosZ = num / den;
-
-    if (Math.abs(cosZ) > 1) {
-      alert("Invalid math limits. Check inputs.");
+    if (!isValidObserverCoordinates(observer.lat, observer.lon)) {
+      alert('Set valid observer latitude and longitude before calculating.');
       return;
     }
-
-    const zAngle = toDeg(Math.acos(cosZ));
-
-    // True Azimuth Zn depending on LHA
-    let trueZn = 0;
-    if (lha > 180) {
-      trueZn = zAngle;
-    } else {
-      trueZn = 360 - zAngle;
+    const decDeg = parseBoundedNumber(azDecDeg, 0, 90);
+    const decMin = parseBoundedNumber(azDecMin, 0, 59.9999);
+    const ghaVal = parseBoundedNumber(azGHA, 0, 360);
+    const alt = parseBoundedNumber(azAlt, -90, 90);
+    const obsBearing = parseBoundedNumber(azObsBearing, 0, 360);
+    const variation = parseBoundedNumber(azVariation, 0, 180);
+    if (decDeg === null || decMin === null || ghaVal === null || alt === null || obsBearing === null || variation === null || (decDeg === 90 && decMin > 0)) {
+      alert('Enter valid declination, GHA, altitude, observed bearing and variation values.');
+      return;
     }
-    if (lat < 0) {
-      trueZn = 360 - trueZn;
+    const dec = (decDeg + decMin / 60) * (azDecDir === 'N' ? 1 : -1);
+    const lha = norm360(ghaVal + observer.lon);
+    const latRad = toRad(observer.lat);
+    const decRad = toRad(dec);
+    const altRad = toRad(alt);
+    const denominator = Math.cos(latRad) * Math.cos(altRad);
+    if (Math.abs(denominator) < 1e-10) {
+      alert('Azimuth is undefined for this observer position and altitude.');
+      return;
     }
+    const cosZ = (Math.sin(decRad) - Math.sin(latRad) * Math.sin(altRad)) / denominator;
+    if (!Number.isFinite(cosZ) || Math.abs(cosZ) > 1) {
+      alert('Invalid azimuth geometry. Check the entered values.');
+      return;
+    }
+    let trueZn = lha > 180 ? toDeg(Math.acos(cosZ)) : 360 - toDeg(Math.acos(cosZ));
+    if (observer.lat < 0) trueZn = 360 - trueZn;
     trueZn = norm360(trueZn);
-
-    // Compass calculations
-    const obsBearing = parseFloat(azObsBearing) || 0;
     let error = trueZn - obsBearing;
     if (error > 180) error -= 360;
     if (error < -180) error += 360;
-
-    const errorDir = error >= 0 ? "E" : "W";
+    const errorDir = error >= 0 ? 'E' : 'W';
     const errorAbs = Math.abs(error);
-
-    const varSigned = parseFloat(azVariation) * (azVarDir === "E" ? 1 : -1);
-    const errorSigned = errorAbs * (errorDir === "E" ? 1 : -1);
+    const varSigned = variation * (azVarDir === 'E' ? 1 : -1);
+    const errorSigned = errorAbs * (errorDir === 'E' ? 1 : -1);
     const devSigned = errorSigned - varSigned;
-    const devDir = devSigned >= 0 ? "E" : "W";
-    const devAbs = Math.abs(devSigned);
-
+    const devDir = devSigned >= 0 ? 'E' : 'W';
     setAzResult({
       lha: lha.toFixed(1),
       trueZn: trueZn.toFixed(1),
       error: `${errorAbs.toFixed(1)}° ${errorDir}`,
-      deviation: `${devAbs.toFixed(1)}° ${devDir}`,
+      deviation: `${Math.abs(devSigned).toFixed(1)}° ${devDir}`
     });
   };
 
@@ -268,69 +244,67 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
   }, [intBody, observer.date, observer.time]);
 
   const calculateIntercept = () => {
-    const lat = observer.lat;
-    const latRad = toRad(lat);
-
-    const decVal = (parseFloat(intDecDeg) + (parseFloat(intDecMin) || 0) / 60);
-    const dec = decVal * (intDecDir === "N" ? 1 : -1);
+    if (!isValidObserverCoordinates(observer.lat, observer.lon)) {
+      alert('Set valid observer latitude and longitude before calculating.');
+      return;
+    }
+    const decDeg = parseBoundedNumber(intDecDeg, 0, 90);
+    const decMin = parseBoundedNumber(intDecMin, 0, 59.9999);
+    const ghaDeg = parseBoundedNumber(intGHADeg, 0, 360);
+    const ghaMin = parseBoundedNumber(intGHAMin, 0, 59.9999);
+    const Ho = parseBoundedNumber(intHo, 0, 90);
+    const obsBearing = parseBoundedNumber(intObsBearing, 0, 360);
+    const variation = parseBoundedNumber(intVariation, 0, 180);
+    if (decDeg === null || decMin === null || ghaDeg === null || ghaMin === null || Ho === null || obsBearing === null || variation === null ||
+      (decDeg === 90 && decMin > 0) || (ghaDeg === 360 && ghaMin > 0)) {
+      alert('Enter valid declination, GHA, observed altitude, bearing and variation values.');
+      return;
+    }
+    const latRad = toRad(observer.lat);
+    const dec = (decDeg + decMin / 60) * (intDecDir === 'N' ? 1 : -1);
     const decRad = toRad(dec);
-
-    const gha = (parseFloat(intGHADeg) + (parseFloat(intGHAMin) || 0) / 60);
+    const gha = ghaDeg + ghaMin / 60;
     const lha = norm360(gha + observer.lon);
     const lhaRad = toRad(lha);
-
-    const Ho = parseFloat(intHo) || 0;
-
-    // sin Hc = sin Lat * sin Dec + cos Lat * cos Dec * cos LHA
     const sinHc = Math.sin(latRad) * Math.sin(decRad) + Math.cos(latRad) * Math.cos(decRad) * Math.cos(lhaRad);
+    if (!Number.isFinite(sinHc) || Math.abs(sinHc) > 1) {
+      alert('Invalid sight-reduction geometry for these inputs.');
+      return;
+    }
     const HcRad = Math.asin(sinHc);
     const Hc = toDeg(HcRad);
-
-    // cos Z = (sin Dec - sin Lat * sin Hc) / (cos Lat * cos Hc)
-    const num = Math.sin(decRad) - Math.sin(latRad) * Math.sin(HcRad);
-    const den = Math.cos(latRad) * Math.cos(HcRad);
-    const cosZ = num / den;
-
-    const zAngle = toDeg(Math.acos(Math.max(-1, Math.min(1, cosZ))));
-
-    let Zn = 0;
-    if (lha > 180) {
-      Zn = zAngle;
-    } else {
-      Zn = 360 - zAngle;
+    const denominator = Math.cos(latRad) * Math.cos(HcRad);
+    if (Math.abs(denominator) < 1e-10) {
+      alert('Azimuth is undefined for this sight geometry.');
+      return;
     }
-    if (lat < 0) {
-      Zn = 360 - Zn;
+    const cosZ = (Math.sin(decRad) - Math.sin(latRad) * Math.sin(HcRad)) / denominator;
+    if (!Number.isFinite(cosZ) || Math.abs(cosZ) > 1) {
+      alert('Invalid azimuth geometry for this sight.');
+      return;
     }
+    const zAngle = toDeg(Math.acos(cosZ));
+    let Zn = lha > 180 ? zAngle : 360 - zAngle;
+    if (observer.lat < 0) Zn = 360 - Zn;
     Zn = norm360(Zn);
-
-    // Intercept in nautical miles / arcminutes
     const interceptVal = (Ho - Hc) * 60;
-    const interceptDir = interceptVal >= 0 ? "Toward" : "Away";
-    const interceptAbs = Math.abs(interceptVal);
-
-    // Compass Calculations
-    const obsBearing = parseFloat(intObsBearing) || 0;
+    const interceptDir = interceptVal >= 0 ? 'Toward' : 'Away';
     let error = Zn - obsBearing;
     if (error > 180) error -= 360;
     if (error < -180) error += 360;
-
-    const errorDir = error >= 0 ? "E" : "W";
+    const errorDir = error >= 0 ? 'E' : 'W';
     const errorAbs = Math.abs(error);
-
-    const varSigned = parseFloat(intVariation) * (intVarDir === "E" ? 1 : -1);
-    const errorSigned = errorAbs * (errorDir === "E" ? 1 : -1);
+    const varSigned = variation * (intVarDir === 'E' ? 1 : -1);
+    const errorSigned = errorAbs * (errorDir === 'E' ? 1 : -1);
     const devSigned = errorSigned - varSigned;
-    const devDir = devSigned >= 0 ? "E" : "W";
-    const devAbs = Math.abs(devSigned);
-
+    const devDir = devSigned >= 0 ? 'E' : 'W';
     setIntResult({
       lha: lha.toFixed(1),
       hc: Hc.toFixed(2),
-      intercept: `${interceptAbs.toFixed(1)}′ ${interceptDir}`,
+      intercept: `${Math.abs(interceptVal).toFixed(1)}′ ${interceptDir}`,
       zn: Zn.toFixed(1),
       error: `${errorAbs.toFixed(1)}° ${errorDir}`,
-      deviation: `${devAbs.toFixed(1)}° ${devDir}`,
+      deviation: `${Math.abs(devSigned).toFixed(1)}° ${devDir}`
     });
   };
 

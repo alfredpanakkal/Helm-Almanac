@@ -1,6 +1,7 @@
 {
   "name": "Helm - Nautical calculator",
-  "description": "Celestial navigation assistant calculating sunrise, sunset, twilights, merpass, amplitudes, and azimuths for the Sun, Moon, stars, and planets, featuring an interactive live star chart and sight reduction compass logs.",
-  "requestFramePermissions": ["geolocation"],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "description": "A public, browser-based nautical almanac and celestial navigation calculator. Calculations and saved data stay on the user's device; no account or cloud backend is required.",
+  "requestFramePermissions": [
+    "geolocation"
+  ]
 }

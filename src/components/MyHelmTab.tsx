@@ -21,13 +21,12 @@ import {
   deleteVessel,
   loadUserPreferences,
   saveUserPreferences,
-  syncAllWithCloud,
-  subscribeToSyncState,
   subscribeToDataChanges,
-  getSyncQueue,
   saveCalculation
-} from '../utils/syncEngine';
+} from '../utils/localStore';
 import { formatNautical, degToDMS, dmsToDeg } from '../utils/astronomy';
+import { createLocalBackup, restoreLocalBackup } from '../utils/backup';
+import { loadCachedObserver } from '../utils/storage';
 import { 
   Anchor, 
   Bookmark, 
@@ -35,7 +34,6 @@ import {
   Ship, 
   Clock, 
   Sliders, 
-  RotateCw, 
   Trash2, 
   Edit3, 
   Check, 
@@ -43,27 +41,21 @@ import {
   Plus, 
   ExternalLink, 
   Calendar,
-  Cloud,
-  CloudOff,
-  AlertCircle,
   Save,
   CheckCircle2,
+  Download,
+  Upload,
   X
 } from 'lucide-react';
-import { User } from 'firebase/auth';
 
 interface MyHelmTabProps {
   observer: ObserverPosition;
   onChangeObserver: (pos: ObserverPosition) => void;
-  user: User | null;
-  onNavigateTab: (tab: any) => void;
 }
 
 export const MyHelmTab: React.FC<MyHelmTabProps> = ({
   observer,
   onChangeObserver,
-  user,
-  onNavigateTab
 }) => {
   const [activeSection, setActiveSection] = useState<'positions' | 'calculations' | 'history' | 'vessels' | 'preferences'>('positions');
   
@@ -74,9 +66,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
   const [vessels, setVessels] = useState<VesselProfile[]>([]);
   const [preferences, setPreferences] = useState<UserPreferences>(loadUserPreferences());
 
-  // Sync state
-  const [syncState, setSyncState] = useState({ isSyncing: false, pendingCount: 0, lastSyncedAt: null as string | null, error: null as string | null });
-  const [syncFeedback, setSyncFeedback] = useState<string | null>(null);
+  const [localFeedback, setLocalFeedback] = useState<string | null>(null);
 
   // Position Modal/Form state
   const [isEditingPosition, setIsEditingPosition] = useState(false);
@@ -139,32 +129,53 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
   useEffect(() => {
     refreshAllData();
 
-    const unsubSync = subscribeToSyncState(setSyncState);
     const unsubData = subscribeToDataChanges(() => {
       refreshAllData();
     });
 
     return () => {
-      unsubSync();
       unsubData();
     };
   }, []);
 
-  const handleManualSync = async () => {
-    if (!user) return;
-    setSyncFeedback('Synchronizing...');
-    const result = await syncAllWithCloud(user);
-    if (result.success) {
-      setSyncFeedback('Synchronized with cloud');
-    } else {
-      setSyncFeedback(result.message || 'Sync failed');
-    }
-    setTimeout(() => setSyncFeedback(null), 3000);
-  };
-
   // -------------------------------------------------------------
   // Position Handlers
   // -------------------------------------------------------------
+  const handleExportBackup = () => {
+    try {
+      const blob = new Blob([createLocalBackup()], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `helm-almanac-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setLocalFeedback('Local backup exported');
+    } catch {
+      setLocalFeedback('Could not export local backup');
+    }
+  };
+
+  const handleImportBackup = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      if (file.size > 5 * 1024 * 1024) throw new Error('Backup files must be 5 MB or smaller.');
+      if (!window.confirm('Restore this backup? The saved local data in this browser will be replaced.')) return;
+      restoreLocalBackup(await file.text());
+      const restoredObserver = loadCachedObserver();
+      if (restoredObserver) onChangeObserver(restoredObserver);
+      refreshAllData();
+      setLocalFeedback('Local backup restored');
+    } catch (error) {
+      setLocalFeedback(error instanceof Error ? error.message : 'Could not restore local backup');
+    } finally {
+      event.target.value = '';
+    }
+  };
+
   const handleOpenAddCurrentPosition = () => {
     const latDms = degToDMS(observer.lat);
     const lonDms = degToDMS(observer.lon);
@@ -185,6 +196,12 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
 
   const handleSavePositionSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!Number.isFinite(positionForm.latDeg) || positionForm.latDeg < 0 || positionForm.latDeg > 90 || !Number.isFinite(positionForm.latMin) || positionForm.latMin < 0 || positionForm.latMin >= 60 || (positionForm.latDeg === 90 && positionForm.latMin > 0) ||
+      !Number.isFinite(positionForm.lonDeg) || positionForm.lonDeg < 0 || positionForm.lonDeg > 180 || !Number.isFinite(positionForm.lonMin) || positionForm.lonMin < 0 || positionForm.lonMin >= 60 || (positionForm.lonDeg === 180 && positionForm.lonMin > 0) ||
+      !Number.isFinite(positionForm.timezone) || positionForm.timezone < -14 || positionForm.timezone > 14) {
+      alert('Enter valid latitude, longitude and UTC offset values.');
+      return;
+    }
     const lat = dmsToDeg(positionForm.latDeg, positionForm.latMin, 0, positionForm.latDir === 'N' ? 1 : -1);
     const lon = dmsToDeg(positionForm.lonDeg, positionForm.lonMin, 0, positionForm.lonDir === 'E' ? 1 : -1);
 
@@ -209,8 +226,8 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
       lon: pos.longitude,
       timezone: pos.timezone
     });
-    setSyncFeedback(`Applied ${pos.name} as active observer position`);
-    setTimeout(() => setSyncFeedback(null), 2500);
+    setLocalFeedback(`Applied ${pos.name} as active observer position`);
+    setTimeout(() => setLocalFeedback(null), 2500);
   };
 
   // -------------------------------------------------------------
@@ -250,8 +267,8 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
       'Saved from recent activity history'
     );
     refreshAllData();
-    setSyncFeedback('Saved to permanent calculations');
-    setTimeout(() => setSyncFeedback(null), 2500);
+    setLocalFeedback('Saved to permanent calculations');
+    setTimeout(() => setLocalFeedback(null), 2500);
   };
 
   return (
@@ -269,31 +286,27 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
             </div>
           </div>
 
-          {/* CLOUD & SYNC ACTIONS */}
-          <div className="flex items-center gap-2">
-            {syncState.pendingCount > 0 && (
-              <span className="text-[10px] font-mono text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/30">
-                {syncState.pendingCount} pending offline {syncState.pendingCount === 1 ? 'change' : 'changes'}
-              </span>
-            )}
-
+          {/* Local backup actions */}
+          <div className="flex flex-wrap items-center gap-2">
             <button
-              onClick={handleManualSync}
-              disabled={!user || syncState.isSyncing}
-              className="text-xs font-mono px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] hover:border-[var(--brass)] text-[var(--ink)] cursor-pointer transition-all flex items-center gap-1.5"
-              title="Cloud sync is available only for an existing session"
+              type="button"
+              onClick={handleExportBackup}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] text-xs font-mono text-[var(--ink)] hover:border-[var(--brass)] cursor-pointer"
             >
-              <RotateCw className={`w-3.5 h-3.5 text-[var(--brass)] ${syncState.isSyncing ? 'animate-spin' : ''}`} />
-              <span>{syncState.isSyncing ? 'Syncing...' : user ? 'Cloud Sync' : 'Local Only'}</span>
+              <Download className="w-3.5 h-3.5" /> Export backup
             </button>
+            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] text-xs font-mono text-[var(--ink)] hover:border-[var(--brass)] cursor-pointer">
+              <Upload className="w-3.5 h-3.5" /> Import backup
+              <input type="file" accept="application/json,.json" className="sr-only" onChange={handleImportBackup} />
+            </label>
           </div>
         </div>
 
         {/* FEEDBACK BANNER */}
-        {syncFeedback && (
+        {localFeedback && (
           <div className="mt-3 p-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300 rounded text-xs font-mono flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>{syncFeedback}</span>
+            <span>{localFeedback}</span>
           </div>
         )}
 
@@ -379,11 +392,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                   <div className="flex items-center justify-between pt-2 border-t border-[var(--line)] text-[10px] font-mono text-[var(--ink-soft)]">
                     <span className="flex items-center gap-1">
                       UTC{pos.timezone >= 0 ? `+${pos.timezone}` : pos.timezone}
-                      {pos.syncStatus === 'synced' ? (
-                        <span className="text-emerald-600 dark:text-emerald-400">· Synced</span>
-                      ) : (
-                        <span className="text-amber-600 dark:text-amber-400">· Local</span>
-                      )}
+                      <span>· On this device</span>
                     </span>
 
                     <div className="flex items-center gap-1.5">
@@ -457,8 +466,8 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                             lon: calc.observerPosition.lon,
                             timezone: calc.observerPosition.timezone ?? observer.timezone
                           });
-                          setSyncFeedback(`Restored coordinates for ${calc.title}`);
-                          setTimeout(() => setSyncFeedback(null), 2500);
+                          setLocalFeedback(`Restored coordinates for ${calc.title}`);
+                          setTimeout(() => setLocalFeedback(null), 2500);
                         }}
                         className="px-2 py-1 bg-[var(--paper)] border border-[var(--line)] hover:border-[var(--brass)] rounded text-[10px] font-mono text-[var(--ink)] cursor-pointer"
                         title="Apply saved calculation coordinates"
@@ -649,7 +658,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
       )}
 
       {/* ------------------------------------------------------------- */}
-      {/* SECTION 5: PREFERENCES & CLOUD SYNC */}
+      {/* SECTION 5: LOCAL PREFERENCES & BACKUP */}
       {/* ------------------------------------------------------------- */}
       {activeSection === 'preferences' && (
         <div className="instrument-panel p-4 sm:p-5 shadow-none space-y-4">
@@ -716,43 +725,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
             </div>
           </div>
 
-          {/* CLOUD ACCOUNT & SYNC STATUS CARD */}
-          <div className="p-4 bg-[var(--paper-dim)] border border-[var(--line)] rounded-lg space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Cloud className="w-5 h-5 text-[var(--brass)]" />
-                <div>
-                  <h4 className="font-serif font-semibold text-sm text-[var(--ink)]">Storage & Connection</h4>
-                  <p className="text-[11px] text-[var(--ink-soft)] font-sans">
-                    {user ? 'Existing cloud session connected' : 'Running locally on this device'}
-                  </p>
-                </div>
-              </div>
-
-              <span className="text-[10px] font-mono text-[var(--ink-soft)]">{user ? 'Existing cloud session' : 'Local-only mode'}</span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-[var(--line)] text-xs font-mono text-[var(--ink-soft)]">
-              <div>
-                <span className="text-[9px] uppercase block">Connection State</span>
-                <span className="font-medium text-[var(--ink)]">
-                  {navigator.onLine ? 'Online' : 'Offline (Local-First Active)'}
-                </span>
-              </div>
-              <div>
-                <span className="text-[9px] uppercase block">Pending Offline Queue</span>
-                <span className="font-medium text-[var(--ink)]">
-                  {syncState.pendingCount} items queued
-                </span>
-              </div>
-              <div>
-                <span className="text-[9px] uppercase block">Last Cloud Sync</span>
-                <span className="font-medium text-[var(--ink)]">
-                  {syncState.lastSyncedAt ? new Date(syncState.lastSyncedAt).toLocaleTimeString() : 'Not synced yet'}
-                </span>
-              </div>
-            </div>
-          </div>
+          
         </div>
       )}
 

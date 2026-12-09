@@ -25,7 +25,7 @@ import {
   formatUTCOffset 
 } from '../utils/astronomy';
 import { loadCachedWaypoints, saveWaypointToCache, deleteWaypointFromCache, SavedWaypoint } from '../utils/storage';
-import { subscribeToSyncState, subscribeToDataChanges } from '../utils/syncEngine';
+import { subscribeToDataChanges } from '../utils/localStore';
 
 interface HeaderControlsProps {
   observer: ObserverPosition;
@@ -47,8 +47,7 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
   const [savedWaypoints, setSavedWaypoints] = useState<SavedWaypoint[]>([]);
   const [isOnline, setIsOnline] = useState<boolean>(navigator.onLine);
   const [showSavedFeedback, setShowSavedFeedback] = useState(false);
-  const [locationSource, setLocationSource] = useState<'GPS' | 'MANUAL' | 'ESTIMATED'>('MANUAL');
-  const [syncState, setSyncState] = useState({ isSyncing: false, pendingCount: 0 });
+  const [locationSource, setLocationSource] = useState<'GPS' | 'MANUAL'>('MANUAL');
 
   // Time Sync & GPS Mismatch state
   const [isAutoSynced, setIsAutoSynced] = useState<boolean>(true);
@@ -73,13 +72,11 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
 
-    const unsubSync = subscribeToSyncState(s => setSyncState({ isSyncing: s.isSyncing, pendingCount: s.pendingCount }));
     const unsubData = subscribeToDataChanges(() => setSavedWaypoints(loadCachedWaypoints()));
 
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
-      unsubSync();
       unsubData();
     };
   }, []);
@@ -104,6 +101,7 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
     setLocationSource('MANUAL');
     const d = Math.abs(parseFloat(degStr) || 0);
     const m = Math.abs(parseFloat(minStr) || 0);
+    if (d > 90 || m >= 60 || (d === 90 && m > 0)) return;
     const val = (d + m / 60) * (dir === "N" ? 1 : -1);
     onChange({ ...observer, lat: val });
   };
@@ -112,6 +110,7 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
     setLocationSource('MANUAL');
     const d = Math.abs(parseFloat(degStr) || 0);
     const m = Math.abs(parseFloat(minStr) || 0);
+    if (d > 180 || m >= 60 || (d === 180 && m > 0)) return;
     const val = (d + m / 60) * (dir === "E" ? 1 : -1);
     onChange({ ...observer, lon: val });
   };
@@ -127,6 +126,7 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
   };
 
   const handleTimezoneChange = (newTz: number) => {
+    if (!Number.isFinite(newTz) || newTz < -14 || newTz > 14) return;
     onChange({ ...observer, timezone: newTz });
     setIsAutoSynced(false);
   };
@@ -155,8 +155,8 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
   const getGeoLocation = () => {
     setIsLocating(true);
 
-    const processPosition = (lat: number, lon: number, src: 'GPS' | 'ESTIMATED') => {
-      setLocationSource(src);
+    const processPosition = (lat: number, lon: number) => {
+      setLocationSource('GPS');
       const { dateStr, timeStr, offsetHours, timeZoneName } = getDeviceTimeAndOffset();
       const expectedOffset = getExpectedTimezoneOffsetFromCoords(lat, lon);
       const diff = Math.abs(offsetHours - expectedOffset);
@@ -202,25 +202,11 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           setIsLocating(false);
-          processPosition(pos.coords.latitude, pos.coords.longitude, 'GPS');
+          processPosition(pos.coords.latitude, pos.coords.longitude);
         },
-        async () => {
-          // IP Geolocation fallback if GPS fails or permission denied - NEVER misrepresent as GPS
-          try {
-            const res = await fetch('https://ipapi.co/json/');
-            if (res.ok) {
-              const data = await res.json();
-              if (typeof data.latitude === 'number' && typeof data.longitude === 'number') {
-                setIsLocating(false);
-                processPosition(data.latitude, data.longitude, 'ESTIMATED');
-                return;
-              }
-            }
-          } catch (e) {
-            console.warn('IP Geolocation fallback failed:', e);
-          }
+        () => {
           setIsLocating(false);
-          alert("Geolocation acquisition failed. Please check browser permissions or enter coordinates manually.");
+          alert("GPS location is unavailable or permission was denied. Enter coordinates manually.");
         },
         { timeout: 10000, enableHighAccuracy: true }
       );
@@ -243,37 +229,15 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
         </div>
         
         <div className="flex flex-wrap items-center gap-2">
-          {/* Online/Offline Status & Local-First Sync Indicator */}
+          {/* Browser connectivity; all calculations and saved data remain local. */}
           <div
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono border ${
-              isOnline
-                ? syncState.isSyncing
-                  ? 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400'
-                  : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
-                : 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400'
-            }`}
-            title={isOnline ? (syncState.isSyncing ? "Syncing changes with cloud..." : "Connected - Local-first cache active & synchronized") : "Offline - Running fully from Local Storage Cache"}
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono border ${isOnline
+              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
+              : 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400'}`}
+            title={isOnline ? 'Online — local storage active' : 'Offline — local storage active'}
           >
-            {isOnline ? (
-              syncState.isSyncing ? (
-                <RotateCw className="w-3 h-3 text-[var(--brass)] animate-spin" />
-              ) : (
-                <Wifi className="w-3 h-3" />
-              )
-            ) : (
-              <WifiOff className="w-3 h-3 animate-pulse" />
-            )}
-            <span>
-              {isOnline 
-                ? syncState.isSyncing 
-                  ? "Syncing..." 
-                  : syncState.pendingCount > 0 
-                    ? `Online (${syncState.pendingCount} pending sync)` 
-                    : "Online (Synced)" 
-                : syncState.pendingCount > 0 
-                  ? `Offline (${syncState.pendingCount} queued)` 
-                  : "Offline (Local Cache Active)"}
-            </span>
+            {isOnline ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
+            <span>{isOnline ? 'Online' : 'Offline'} · Local</span>
           </div>
 
           <button

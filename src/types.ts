@@ -38,7 +38,6 @@ export interface AlmanacResults {
 }
 
 export type PositionSource = 'GPS' | 'MANUAL' | 'ESTIMATED' | 'IMPORTED';
-export type SyncStatus = 'synced' | 'pending' | 'failed';
 
 export interface SavedPosition {
   id: string;
@@ -50,7 +49,6 @@ export interface SavedPosition {
   notes?: string;
   createdAt: string;
   updatedAt: string;
-  syncStatus?: SyncStatus;
 }
 
 export type CalculationType = 'almanac' | 'compass' | 'sight' | 'star';
@@ -70,7 +68,7 @@ export interface SavedCalculation {
   notes?: string;
   createdAt: string;
   updatedAt: string;
-  syncStatus?: SyncStatus;
+
 }
 
 export interface RecentHistoryItem {
@@ -97,7 +95,7 @@ export interface VesselProfile {
   notes?: string;
   createdAt: string;
   updatedAt: string;
-  syncStatus?: SyncStatus;
+
 }
 
 export interface UserPreferences {
@@ -112,14 +110,6 @@ export interface UserPreferences {
     timezone: number;
   };
   updatedAt: string;
-}
-
-export interface SyncQueueItem {
-  id: string;
-  collection: 'positions' | 'calculations' | 'vessels' | 'preferences';
-  action: 'upsert' | 'delete';
-  data: any;
-  timestamp: string;
 }
 
 export const NAV_STARS: Star[] = [

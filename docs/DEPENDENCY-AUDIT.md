@@ -1,29 +1,29 @@
 # Dependency Audit — Helm Almanac
 
-## 1. Dependencies (`package.json`)
-- `@google/genai` (^2.4.0): Google Gemini AI SDK.
-- `@tailwindcss/vite` (^4.1.14): Tailwind CSS Vite plugin.
-- `@vitejs/plugin-react` (^5.0.4): React Vite plugin.
-- `astronomy-engine` (^2.1.19): High-precision astronomical and ephemeris calculations.
-- `dotenv` (^17.2.3): Environment variable loader.
-- `express` (^4.21.2): Node.js web server.
-- `firebase` (^12.16.0): Firebase Web SDK (Auth, Firestore, Analytics).
-- `lucide-react` (^0.546.0): UI icons.
-- `motion` (^12.23.24): Animation library.
-- `react` (^19.0.1) & `react-dom` (^19.0.1): React framework.
-- `vite` (^6.2.3): Bundler and development server.
+## Runtime dependencies
 
-## 2. Dev Dependencies
-- `@firebase/eslint-plugin-security-rules` (^0.0.2)
-- `@types/express` (^4.17.21)
-- `@types/node` (^22.14.0)
-- `autoprefixer` (^10.4.21)
-- `esbuild` (^0.25.0)
-- `tailwindcss` (^4.1.14)
-- `tsx` (^4.21.0)
-- `typescript` (~5.8.2)
+- `@tailwindcss/vite` (^4.1.14).
+- `@vitejs/plugin-react` (^5.0.4).
+- `astronomy-engine` (^2.1.19).
+- `lucide-react` (^0.546.0).
+- `motion` (^12.23.24).
+- `react` (^19.0.1).
+- `react-dom` (^19.0.1).
 
-## 3. Audit Findings
-- All dependencies are stable and up-to-date.
-- No unused critical dependencies identified.
-- `astronomy-engine` is core to maritime calculations and performs exceptionally.
+## Development dependencies
+
+- `@types/node` (^22.14.0).
+- `autoprefixer` (^10.4.21).
+- `esbuild` (^0.25.0).
+- `tailwindcss` (^4.1.14).
+- `tsx` (^4.21.0).
+- `typescript` (~5.8.2).
+- `vite` (^6.2.3).
+
+## Architecture notes
+
+- No Firebase SDK, Firestore rules plugin, Gemini SDK, Express server or dotenv runtime is required by the application.
+- Astronomy calculations run in the browser using `astronomy-engine`.
+- React and Vite produce the static application bundle.
+- `tsx` runs the Node.js regression tests.
+- Bun's lockfile is the source of truth for dependency installation.

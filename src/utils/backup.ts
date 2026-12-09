@@ -1,0 +1,95 @@
+import { STORAGE_KEYS, notifyLocalDataChange, loadSavedPositions, loadSavedCalculations, loadRecentHistory, loadVessels, loadUserPreferences } from './localStore';
+import { loadCachedObserver } from './storage';
+import { isValidObserverCoordinates, isValidUtcOffset, isValidDateString, isValidTimeString } from './inputValidation';
+
+export const LOCAL_BACKUP_VERSION = 1;
+const BACKUP_KEYS = [STORAGE_KEYS.OBSERVER, STORAGE_KEYS.LEGACY_WAYPOINTS, STORAGE_KEYS.POSITIONS, STORAGE_KEYS.CALCULATIONS, STORAGE_KEYS.HISTORY, STORAGE_KEYS.VESSELS, STORAGE_KEYS.PREFERENCES] as const;
+type BackupData = Partial<Record<(typeof BACKUP_KEYS)[number], unknown>>;
+function isRecord(value: unknown): value is Record<string, unknown> { return Boolean(value) && typeof value === 'object' && !Array.isArray(value); }
+
+export function validateLocalBackup(value: unknown): value is { version: number; exportedAt: string; data: BackupData } {
+  if (!isRecord(value) || value.version !== LOCAL_BACKUP_VERSION || typeof value.exportedAt !== 'string' || !isRecord(value.data)) return false;
+  const data = value.data as BackupData;
+  if (Object.keys(data).some(key => !BACKUP_KEYS.includes(key as (typeof BACKUP_KEYS)[number]))) return false;
+  const validType = (item: Record<string, unknown>) => ['almanac', 'compass', 'sight', 'star'].includes(String(item.type));
+  const validPositions = (items: unknown[]) => items.every(item => isRecord(item) &&
+    typeof item.id === 'string' && typeof item.name === 'string' &&
+    isValidObserverCoordinates(item.latitude, item.longitude) && isValidUtcOffset(item.timezone));
+  const validCalculations = (items: unknown[]) => items.every(item => isRecord(item) &&
+    typeof item.id === 'string' && typeof item.title === 'string' && validType(item) &&
+    isRecord(item.observerPosition) &&
+    isValidObserverCoordinates(item.observerPosition.lat, item.observerPosition.lon));
+  const validHistory = (items: unknown[]) => items.every(item => isRecord(item) &&
+    typeof item.id === 'string' && typeof item.title === 'string' && validType(item) &&
+    typeof item.summary === 'string' && typeof item.timestamp === 'string');
+  const validVessels = (items: unknown[]) => items.every(item => isRecord(item) &&
+    typeof item.id === 'string' && typeof item.name === 'string');
+  const validLegacyWaypoints = (items: unknown[]) => items.every(item => isRecord(item));
+  const validPreferences = (item: Record<string, unknown>) =>
+    (item.theme === undefined || ['system', 'light', 'dark'].includes(String(item.theme))) &&
+    (item.units === undefined || ['nautical', 'metric', 'imperial'].includes(String(item.units))) &&
+    (item.timeFormat === undefined || ['24h', '12h'].includes(String(item.timeFormat))) &&
+    (item.coordinateFormat === undefined || ['dms', 'decimal'].includes(String(item.coordinateFormat))) &&
+    (item.defaultTab === undefined || ['almanac', 'stars', 'compass', 'myhelm', 'accuracy', 'about'].includes(String(item.defaultTab))) &&
+    (item.defaultPosition === undefined || (isRecord(item.defaultPosition) &&
+      isValidObserverCoordinates(item.defaultPosition.lat, item.defaultPosition.lon) && isValidUtcOffset(item.defaultPosition.timezone)));
+  if (data[STORAGE_KEYS.POSITIONS] !== undefined && (!Array.isArray(data[STORAGE_KEYS.POSITIONS]) || !validPositions(data[STORAGE_KEYS.POSITIONS] as unknown[]))) return false;
+  if (data[STORAGE_KEYS.CALCULATIONS] !== undefined && (!Array.isArray(data[STORAGE_KEYS.CALCULATIONS]) || !validCalculations(data[STORAGE_KEYS.CALCULATIONS] as unknown[]))) return false;
+  if (data[STORAGE_KEYS.HISTORY] !== undefined && (!Array.isArray(data[STORAGE_KEYS.HISTORY]) || !validHistory(data[STORAGE_KEYS.HISTORY] as unknown[]))) return false;
+  if (data[STORAGE_KEYS.VESSELS] !== undefined && (!Array.isArray(data[STORAGE_KEYS.VESSELS]) || !validVessels(data[STORAGE_KEYS.VESSELS] as unknown[]))) return false;
+  if (data[STORAGE_KEYS.LEGACY_WAYPOINTS] !== undefined && (!Array.isArray(data[STORAGE_KEYS.LEGACY_WAYPOINTS]) || !validLegacyWaypoints(data[STORAGE_KEYS.LEGACY_WAYPOINTS] as unknown[]))) return false;
+  if (data[STORAGE_KEYS.PREFERENCES] !== undefined && (!isRecord(data[STORAGE_KEYS.PREFERENCES]) || !validPreferences(data[STORAGE_KEYS.PREFERENCES]))) return false;
+  if (data[STORAGE_KEYS.OBSERVER] !== undefined) {
+    const observer = data[STORAGE_KEYS.OBSERVER];
+    if (!isRecord(observer) || !isValidObserverCoordinates(observer.lat, observer.lon) || !isValidUtcOffset(observer.timezone) ||
+      !isValidDateString(observer.date) || !isValidTimeString(observer.time)) return false;
+  }
+  return true;
+}
+
+export function createLocalBackup(): string {
+  const data: BackupData = {
+    [STORAGE_KEYS.POSITIONS]: loadSavedPositions(),
+    [STORAGE_KEYS.CALCULATIONS]: loadSavedCalculations(),
+    [STORAGE_KEYS.HISTORY]: loadRecentHistory(),
+    [STORAGE_KEYS.VESSELS]: loadVessels(),
+    [STORAGE_KEYS.PREFERENCES]: loadUserPreferences()
+  };
+  const observer = loadCachedObserver();
+  if (observer) data[STORAGE_KEYS.OBSERVER] = observer;
+  try {
+    const legacyRaw = localStorage.getItem(STORAGE_KEYS.LEGACY_WAYPOINTS);
+    if (legacyRaw) {
+      const legacy: unknown = JSON.parse(legacyRaw);
+      if (Array.isArray(legacy)) data[STORAGE_KEYS.LEGACY_WAYPOINTS] = legacy.filter(isRecord);
+    }
+  } catch {
+    // Invalid legacy data is excluded from the portable backup; the original key remains untouched.
+  }
+  return JSON.stringify({ version: LOCAL_BACKUP_VERSION, exportedAt: new Date().toISOString(), data }, null, 2);
+}
+export function restoreLocalBackup(serialized: string): number {
+  let parsed: unknown;
+  try { parsed = JSON.parse(serialized); } catch { throw new Error('The selected file is not valid JSON.'); }
+  if (!validateLocalBackup(parsed)) throw new Error('This backup is invalid or uses an unsupported version.');
+  const previous = new Map<string, string | null>();
+  const updates = BACKUP_KEYS.map(key => [key, parsed.data[key]] as const);
+  try {
+    for (const [key, value] of updates) {
+      previous.set(key, localStorage.getItem(key));
+      if (value === undefined) localStorage.removeItem(key);
+      else {
+        const serialized = JSON.stringify(value);
+        if (serialized === undefined) throw new Error('Unsupported backup value.');
+        localStorage.setItem(key, serialized);
+      }
+    }
+  } catch {
+    for (const [key, value] of previous) {
+      try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch { /* Preserve original storage error. */ }
+    }
+    throw new Error('The backup could not be restored. Existing local data was left unchanged where possible.');
+  }
+  notifyLocalDataChange('all');
+  return updates.length;
+}
