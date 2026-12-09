@@ -55,7 +55,6 @@ export default function App() {
   const [selectedStar, setSelectedStar] = useState<string>('Vega');
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
-  const [authReady, setAuthReady] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
 
   // Initialize observer state from localStorage cache if available, else default to Cochin Port, India
@@ -155,7 +154,6 @@ export default function App() {
 
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
-      setAuthReady(true);
       if (currentUser) {
         setUserEmail(currentUser.email || null);
 
@@ -193,10 +191,6 @@ export default function App() {
     });
     return () => unsubscribe();
   }, []);
-
-  if (!authReady) {
-    return <div className="min-h-screen bg-[var(--paper)] flex items-center justify-center text-[var(--ink)]">Loading...</div>;
-  }
 
   return (
     <main className="min-h-screen flex flex-col bg-[var(--paper)] text-[var(--ink)]">
