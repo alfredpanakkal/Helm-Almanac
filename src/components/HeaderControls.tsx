@@ -278,7 +278,7 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
 
           <button
             onClick={() => setShowWaypoints(!showWaypoints)}
-            className="min-h-10 text-xs font-mono px-2.5 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] hover:border-[var(--brass)] text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer transition-all flex items-center gap-1"
+            className="min-h-11 text-xs font-mono px-2.5 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] hover:border-[var(--brass)] text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer transition-all flex items-center gap-1"
             title="Saved Locations & Waypoints"
           >
             <Bookmark className="w-3 h-3 text-[var(--brass)]" />
@@ -288,7 +288,7 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
           <button
             onClick={getGeoLocation}
             disabled={isLocating}
-            className="min-h-10 text-xs font-mono px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] hover:border-[var(--brass)] text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer transition-all flex items-center gap-1.5 disabled:opacity-60"
+            className="min-h-11 text-xs font-mono px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] hover:border-[var(--brass)] text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer transition-all flex items-center gap-1.5 disabled:opacity-60"
             title="Auto-fill coordinates, date, time & UTC offset from GPS"
           >
             {isLocating ? (
