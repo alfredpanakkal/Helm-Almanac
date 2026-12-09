@@ -23,20 +23,20 @@ export function notifyLocalDataChange(collectionName: string) {
   });
 }
 
-function readArray<T>(key: string): T[] {
+function readArray<T>(key: string, storage: Pick<Storage, 'getItem'> = localStorage): T[] {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = storage.getItem(key);
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed as T[] : [];
   } catch { return []; }
 }
 
-function writeValue(key: string, value: unknown, collectionName: string, notify = true) {
+function writeValue(key: string, value: unknown, collectionName: string, notify = true, storage: Pick<Storage, 'setItem'> = localStorage) {
   try {
     const serialized = JSON.stringify(value);
     if (serialized === undefined) throw new Error('Unsupported local storage value.');
-    localStorage.setItem(key, serialized);
+    storage.setItem(key, serialized);
     if (notify) notifyLocalDataChange(collectionName);
   } catch (error) { console.warn(`[LocalStore] Could not save ${key}:`, error); }
 }
@@ -51,15 +51,15 @@ export function subscribeToDataChanges(listener: DataChangeListener): () => void
   return () => dataChangeListeners.delete(listener);
 }
 
-export function loadSavedPositions(): SavedPosition[] {
-  let positions = readArray<SavedPosition>(STORAGE_KEYS.POSITIONS).filter(position =>
+export function loadSavedPositions(storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage): SavedPosition[] {
+  let positions = readArray<SavedPosition>(STORAGE_KEYS.POSITIONS, storage).filter(position =>
     position && typeof position.id === 'string' &&
     Number.isFinite(position.latitude) && position.latitude >= -90 && position.latitude <= 90 &&
     Number.isFinite(position.longitude) && position.longitude >= -180 && position.longitude <= 180 &&
     Number.isFinite(position.timezone) && position.timezone >= -14 && position.timezone <= 14
   );
   if (positions.length === 0) {
-    const legacy = readArray<{ id?: string; name?: string; lat: number; lon: number; timezone?: number; savedAt?: string; source?: PositionSource; notes?: string }>(STORAGE_KEYS.LEGACY_WAYPOINTS);
+    const legacy = readArray<{ id?: string; name?: string; lat: number; lon: number; timezone?: number; savedAt?: string; source?: PositionSource; notes?: string }>(STORAGE_KEYS.LEGACY_WAYPOINTS, storage);
     const migrated = legacy.filter(item => Number.isFinite(item?.lat) && item.lat >= -90 && item.lat <= 90 && Number.isFinite(item?.lon) && item.lon >= -180 && item.lon <= 180).map(item => {
       const timestamp = item.savedAt || new Date().toISOString();
       return {
@@ -71,7 +71,7 @@ export function loadSavedPositions(): SavedPosition[] {
     });
     if (migrated.length) {
       positions = migrated;
-      writeValue(STORAGE_KEYS.POSITIONS, positions, 'positions', false);
+      writeValue(STORAGE_KEYS.POSITIONS, positions, 'positions', false, storage);
     }
   }
   return positions;
