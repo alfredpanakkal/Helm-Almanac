@@ -236,7 +236,7 @@ export default function App() {
   return (
     <main className="min-h-screen flex flex-col bg-[var(--paper)] text-[var(--ink)]">
       {/* Full-screen Celestial App Wrapper */}
-      <div className="w-full flex-1 bg-[var(--paper)] flex flex-col min-h-dvh transition-colors duration-300">
+      <div className="w-full min-w-0 flex-1 bg-[var(--paper)] flex flex-col min-h-dvh transition-colors duration-300">
         
         {/* UPPER SHIP HEADER */}
         <header className="bg-[var(--paper-dim)] border-b border-[var(--line)] px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
@@ -249,7 +249,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-4">
             <div className="hidden sm:flex flex-col items-end font-mono text-[10px] text-[var(--ink-soft)] border-r border-[var(--line)] pr-4">
               <span className="flex items-center gap-1">
                 <MapPin className="w-3 h-3 text-[var(--brass)]" /> {formatNautical(observer.lat, true)} · {formatNautical(observer.lon, false)}
@@ -286,7 +286,7 @@ export default function App() {
         </header>
 
         {/* MAIN BODY LAYOUT */}
-        <article className="flex-1 w-full max-w-[90rem] mx-auto px-3 py-4 sm:px-6 sm:py-6 lg:px-8 flex flex-col gap-4 sm:gap-5">
+        <article className="flex-1 w-full min-w-0 max-w-[90rem] mx-auto px-3 py-4 sm:px-6 sm:py-6 lg:px-8 flex flex-col gap-4 sm:gap-5">
           
           {/* ASSUMED Observer Controls */}
           <div>
@@ -304,7 +304,7 @@ export default function App() {
           </div>
 
           {/* TAB NAVIGATION ROW */}
-          <nav aria-label="Almanac views" className="flex border-b border-[var(--line)] gap-1 sm:gap-2 overflow-x-auto overscroll-x-contain">
+          <nav aria-label="Almanac views" className="tab-strip flex border-b border-[var(--line)] gap-1 sm:gap-2 overflow-x-auto overscroll-x-contain">
             {[
               { id: 'almanac', label: 'Celestial Almanac', icon: Calendar },
               { id: 'stars', label: 'Interactive Star Chart', icon: Compass },
