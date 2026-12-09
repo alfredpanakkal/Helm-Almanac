@@ -1,0 +1,195 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  toRad,
+  toDeg,
+  norm360,
+  formatTime,
+  dmsToDeg,
+  degToDMS,
+  getJulianDate,
+  getGHAAries,
+  getSunCoordinates,
+  getMoonCoordinates,
+  getPlanetCoordinates,
+  getAltAz,
+  calculateRiseSetTwilight
+} from '../src/utils/astronomy';
+import { Horizon, MakeTime, Observer } from 'astronomy-engine';
+
+const ARCMIN_PER_DEG = 60;
+
+function arcminDelta(computed: number, reference: number): number {
+  return Math.abs(computed - reference) * ARCMIN_PER_DEG;
+}
+
+describe('angle helpers', () => {
+  it('normalises angles into [0, 360)', () => {
+    assert.equal(norm360(0), 0);
+    assert.equal(norm360(360), 0);
+    assert.equal(norm360(-360), 0);
+    assert.equal(norm360(-90), 270);
+    assert.equal(norm360(450), 90);
+    assert.equal(norm360(-0.0001), 359.9999);
+  });
+
+  it('converts between radians and degrees', () => {
+    assert.ok(Math.abs(toDeg(toRad(123.456)) - 123.456) < 1e-9);
+    assert.equal(toDeg(Math.PI), 180);
+  });
+});
+
+describe('formatTime', () => {
+  it('formats decimal hours', () => {
+    assert.equal(formatTime(12.5), '12:30');
+    assert.equal(formatTime(0), '00:00');
+    assert.equal(formatTime(23.999), '23:59');
+  });
+
+  it('returns an em dash for invalid input', () => {
+    assert.equal(formatTime(NaN), '—');
+    assert.equal(formatTime(-0.5), '—');
+    assert.equal(formatTime(24), '—');
+    assert.equal(formatTime(25), '—');
+  });
+});
+
+describe('degree/minute/second conversion', () => {
+  it('round-trips coordinates', () => {
+    for (const v of [0, 12.345, 51.48, 89.999, -0.001, -33.86, -90, 90, 179.999, -179.5]) {
+      const { d, m, s, sign } = degToDMS(v);
+      const restored = dmsToDeg(d, m, s, sign);
+      assert.ok(Math.abs(restored - v) < 1e-9, `round-trip failed for ${v}: got ${restored}`);
+    }
+  });
+
+  it('keeps minutes and seconds below 60', () => {
+    for (const v of [59.9999999, 89.9999999, 179.999999, 0.9999999, -59.9999999]) {
+      const { m, s } = degToDMS(v);
+      assert.ok(m >= 0 && m < 60, `minutes out of range for ${v}: ${m}`);
+      assert.ok(s >= 0 && s < 60 + 1e-9, `seconds out of range for ${v}: ${s}`);
+    }
+  });
+
+  it('applies the sign to the whole angle', () => {
+    assert.equal(dmsToDeg(59, 30, 0, -1), -59.5);
+    assert.equal(dmsToDeg(59, 30, 0, 1), 59.5);
+    assert.equal(dmsToDeg(0, 30, 0, -1), -0.5);
+  });
+});
+
+describe('getJulianDate', () => {
+  it('matches the J2000.0 epoch', () => {
+    assert.equal(getJulianDate('2000-01-01', '12:00:00'), 2451545.0);
+    assert.equal(getJulianDate('2000-01-01', '00:00:00'), 2451544.5);
+  });
+
+  it('handles leap days and year transitions', () => {
+    assert.equal(getJulianDate('2024-02-29', '00:00:00'), 2460369.5);
+    assert.equal(getJulianDate('2024-03-01', '00:00:00'), 2460370.5);
+    assert.equal(getJulianDate('2025-01-01', '00:00:00'), 2460676.5);
+  });
+
+  it('treats seconds as optional', () => {
+    assert.equal(getJulianDate('2000-01-01', '12:00'), 2451545.0);
+  });
+});
+
+describe('nautical almanac benchmarks', () => {
+  it('matches USNO references for the J2000.0 epoch', () => {
+    const jd = getJulianDate('2000-01-01', '12:00:00');
+    const sun = getSunCoordinates(jd);
+    assert.ok(arcminDelta(sun.gha, 359.179) < 1.5, `Sun GHA off by ${arcminDelta(sun.gha, 359.179)}'`);
+    assert.ok(arcminDelta(sun.dec, -23.033) < 1.5, `Sun Dec off by ${arcminDelta(sun.dec, -23.033)}'`);
+    assert.ok(arcminDelta(getGHAAries(jd), 280.457) < 1.5);
+  });
+
+  it('matches USNO references for the 2026 summer solstice', () => {
+    const jd = getJulianDate('2026-06-21', '12:00:00');
+    const sun = getSunCoordinates(jd);
+    assert.ok(arcminDelta(sun.gha, 359.546) < 1.5, `Sun GHA off by ${arcminDelta(sun.gha, 359.546)}'`);
+    assert.ok(arcminDelta(sun.dec, 23.438) < 1.5, `Sun Dec off by ${arcminDelta(sun.dec, 23.438)}'`);
+    assert.ok(arcminDelta(getGHAAries(jd), 89.701) < 1.5);
+  });
+
+  it('matches USNO references for the Moon', () => {
+    const moon = getMoonCoordinates(getJulianDate('2026-07-19', '07:30:00'));
+    assert.ok(arcminDelta(moon.gha, 229.406) < 1.5, `Moon GHA off by ${arcminDelta(moon.gha, 229.406)}'`);
+    assert.ok(arcminDelta(moon.dec, -3.033) < 1.5, `Moon Dec off by ${arcminDelta(moon.dec, -3.033)}'`);
+  });
+
+  it('matches USNO references for Venus', () => {
+    const venus = getPlanetCoordinates('venus', getJulianDate('2026-10-15', '06:00:00'));
+    assert.ok(arcminDelta(venus.gha, 263.043) < 1.5, `Venus GHA off by ${arcminDelta(venus.gha, 263.043)}'`);
+    assert.ok(arcminDelta(venus.dec, -20.469) < 1.5, `Venus Dec off by ${arcminDelta(venus.dec, -20.469)}'`);
+  });
+});
+
+describe('getAltAz', () => {
+  const jd = getJulianDate('2026-07-22', '14:00:00');
+  const sun = getSunCoordinates(jd);
+  const ra = norm360(getGHAAries(jd) - sun.gha);
+  const time = MakeTime(jd - 2451545.0);
+
+  const sites: Array<[string, number, number]> = [
+    ['Greenwich', 51.48, 0],
+    ['Sydney', -33.86, 151.21],
+    ['Cape Town', -33.92, 18.42],
+    ['Papeete', -17.53, -149.57],
+    ['Reykjavik', 64.14, -21.9],
+    ['Ushuaia', -54.8, -68.3]
+  ];
+
+  for (const [name, lat, lon] of sites) {
+    it(`matches astronomy-engine Horizon at ${name}`, () => {
+      const computed = getAltAz(sun.gha, sun.dec, lat, lon);
+      const truth = Horizon(time, new Observer(lat, lon, 0), ra / 15, sun.dec, null);
+      assert.ok(Math.abs(computed.alt - truth.altitude) < 1e-6);
+      const azDelta = Math.abs(((computed.az - truth.azimuth + 540) % 360) - 180);
+      assert.ok(azDelta < 1e-6);
+    });
+  }
+
+  it('keeps azimuth defined at the geographic poles', () => {
+    const northPole = getAltAz(sun.gha, sun.dec, 90, 0);
+    const southPole = getAltAz(sun.gha, sun.dec, -90, 0);
+    assert.ok(Number.isFinite(northPole.az));
+    assert.ok(Number.isFinite(southPole.az));
+    assert.equal(northPole.az, 180);
+    assert.equal(southPole.az, 0);
+  });
+});
+
+describe('calculateRiseSetTwilight', () => {
+  it('orders events consistently at a mid-latitude site in summer', () => {
+    const r = calculateRiseSetTwilight(51.48, 0, '2026-06-21', 0);
+    const events = [
+      r.nauticalTwilightAM,
+      r.civilTwilightAM,
+      r.sunrise,
+      r.merpass,
+      r.sunset,
+      r.civilTwilightPM,
+      r.nauticalTwilightPM
+    ];
+    for (const value of events) {
+      assert.match(value, /^\d{2}:\d{2}$/, `expected a time, got "${value}"`);
+    }
+    for (let i = 1; i < events.length; i++) {
+      assert.ok(events[i - 1] <= events[i], `${events[i - 1]} should not follow ${events[i]}`);
+    }
+  });
+
+  it('reports no sunrise during polar night', () => {
+    const r = calculateRiseSetTwilight(78.22, 15.65, '2026-12-21', 0);
+    assert.equal(r.sunrise, '—');
+    assert.equal(r.sunset, '—');
+  });
+
+  it('normalises out-of-range longitudes', () => {
+    const a = calculateRiseSetTwilight(51.48, 0, '2026-06-21', 0);
+    const b = calculateRiseSetTwilight(51.48, 360, '2026-06-21', 0);
+    assert.equal(a.sunrise, b.sunrise);
+    assert.equal(a.sunset, b.sunset);
+  });
+});
