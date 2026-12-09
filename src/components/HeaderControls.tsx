@@ -435,7 +435,7 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
             <label className="block text-[9px] font-mono uppercase tracking-wider text-[var(--ink-soft)] mb-1 flex items-center gap-1">
               <MapPin className="w-3 h-3 text-[var(--brass)]" /> Longitude
             </label>
-            <div className="flex gap-1 items-center">
+            <div className="flex min-w-0 gap-1 items-center">
               <input
                 type="number"
                 min="0"
