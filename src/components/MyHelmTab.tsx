@@ -404,7 +404,9 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                         Apply Position
                       </button>
                       <button
-                        onClick={() => deletePosition(pos.id)}
+                        onClick={() => {
+                          if (window.confirm(`Delete saved position "${pos.name}"?`)) deletePosition(pos.id);
+                        }}
                         className="p-1 text-red-400 hover:text-red-600 transition-colors cursor-pointer"
                         title="Delete position"
                       >
@@ -473,7 +475,9 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                         Restore Coordinates
                       </button>
                       <button
-                        onClick={() => deleteCalculation(calc.id)}
+                        onClick={() => {
+                        if (window.confirm(`Delete saved calculation "${calc.title}"?`)) deleteCalculation(calc.id);
+                      }}
                         className="p-1 text-red-400 hover:text-red-600 transition-colors cursor-pointer"
                         title="Delete calculation"
                       >
@@ -524,7 +528,9 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
             </div>
             {history.length > 0 && (
               <button
-                onClick={clearRecentHistory}
+                onClick={() => {
+                  if (window.confirm("Clear all recent activity history from this device?")) clearRecentHistory();
+                }}
                 className="text-xs font-mono px-2.5 py-1 text-red-500 hover:text-red-700 cursor-pointer"
               >
                 Clear History
@@ -612,7 +618,9 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                       <h4 className="font-serif font-semibold text-sm text-[var(--ink)]">{vessel.name}</h4>
                     </div>
                     <button
-                      onClick={() => deleteVessel(vessel.id)}
+                      onClick={() => {
+                          if (window.confirm(`Delete vessel profile "${vessel.name}"?`)) deleteVessel(vessel.id);
+                        }}
                       className="p-1 text-red-400 hover:text-red-600 transition-colors cursor-pointer"
                       title="Delete vessel"
                     >
