@@ -409,6 +409,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                         }}
                         className="p-1 text-red-400 hover:text-red-600 transition-colors cursor-pointer"
                         title="Delete position"
+                        aria-label={`Delete saved position ${pos.name}`}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -480,6 +481,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                       }}
                         className="p-1 text-red-400 hover:text-red-600 transition-colors cursor-pointer"
                         title="Delete calculation"
+                        aria-label={`Delete saved calculation ${calc.title}`}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -623,6 +625,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                         }}
                       className="p-1 text-red-400 hover:text-red-600 transition-colors cursor-pointer"
                       title="Delete vessel"
+                      aria-label={`Delete vessel profile ${vessel.name}`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -742,6 +745,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
               <button
                 onClick={() => setIsEditingPosition(false)}
                 className="text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer"
+                aria-label="Close position editor"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -900,6 +904,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
               <button
                 onClick={() => setIsEditingVessel(false)}
                 className="text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer"
+                aria-label="Close vessel profile editor"
               >
                 <X className="w-4 h-4" />
               </button>

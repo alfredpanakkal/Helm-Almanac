@@ -277,6 +277,7 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
           <form onSubmit={handleSaveWaypoint} className="flex flex-wrap gap-2 items-center">
             <input
               type="text"
+              aria-label="Waypoint name"
               placeholder="Custom Location Name (e.g., Anchorage 4)"
               value={waypointName}
               onChange={(e) => setWaypointName(e.target.value)}
@@ -321,6 +322,7 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
                       onClick={(e) => handleDeleteWaypoint(wp.id, e)}
                       className="text-red-400 hover:text-red-600 opacity-60 hover:opacity-100 transition-opacity"
                       title="Remove from Cache"
+                      aria-label={`Remove waypoint ${wp.name} from cache`}
                     >
                       <Trash2 className="w-3 h-3" />
                     </button>
@@ -366,6 +368,7 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
             <div className="flex min-w-0 gap-1 items-center">
               <input
                 type="number"
+                aria-label="Latitude degrees"
                 min="0"
                 max="90"
                 value={latDMS.d}
@@ -375,6 +378,7 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
               <span className="text-xs font-mono text-[var(--ink-soft)]">°</span>
               <input
                 type="number"
+                aria-label="Latitude minutes"
                 min="0"
                 max="59.9"
                 step="0.1"
@@ -402,6 +406,7 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
             <div className="flex min-w-0 gap-1 items-center">
               <input
                 type="number"
+                aria-label="Longitude degrees"
                 min="0"
                 max="180"
                 value={lonDMS.d}
@@ -411,6 +416,7 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
               <span className="text-xs font-mono text-[var(--ink-soft)]">°</span>
               <input
                 type="number"
+                aria-label="Longitude minutes"
                 min="0"
                 max="59.9"
                 step="0.1"
@@ -473,6 +479,7 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
               </label>
               <input
                 type="date"
+                aria-label="Observation date (local)"
                 value={observer.date}
                 onChange={(e) => handleDateChange(e.target.value)}
                 className="w-full text-xs font-mono p-1.5 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
@@ -485,6 +492,7 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
               </label>
               <input
                 type="time"
+                aria-label="Observation time (local)"
                 step="1"
                 value={observer.time}
                 onChange={(e) => handleTimeChange(e.target.value)}
@@ -527,6 +535,7 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
                 type="button"
                 onClick={() => setMismatchModal(null)}
                 className="text-[var(--ink-soft)] hover:text-[var(--ink)] p-1 rounded hover:bg-[var(--paper-dim)] transition-colors cursor-pointer"
+                aria-label="Close timezone mismatch warning"
               >
                 <X className="w-4 h-4" />
               </button>
