@@ -114,6 +114,10 @@ export function getAltAz(gha: number, dec: number, lat: number, lon: number): { 
     return { alt: 90, az: 0, lha };
   }
 
+  if (Math.abs(lat) >= 90 - 1e-9) {
+    return { alt: toDeg(alt), az: lat >= 0 ? 180 : 0, lha };
+  }
+
   const cosAz = (Math.sin(decRad) - Math.sin(latRad) * Math.sin(alt)) / (Math.cos(latRad) * Math.cos(alt));
   let az = Math.acos(Math.max(-1, Math.min(1, cosAz)));
 
@@ -190,19 +194,6 @@ export function calculateRiseSetTwilight(lat: number, lon: number, dateStr: stri
     moonset,
     moonPhase
   };
-}
-
-export function getAmplitude(dec: number, lat: number): { amp: number; prefix: string; suffix: string } {
-  const sinAmp = Math.sin(toRad(dec)) / Math.cos(toRad(lat));
-  let amp = 0;
-  let prefix = "";
-  let suffix = "";
-  if (Math.abs(sinAmp) <= 1) {
-    amp = toDeg(Math.asin(sinAmp));
-    prefix = lat >= 0 ? "E" : "W";
-    suffix = dec >= 0 ? "N" : "S";
-  }
-  return { amp: Math.abs(amp), prefix, suffix };
 }
 
 export function getDeviceTimeAndOffset() {
