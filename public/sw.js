@@ -59,7 +59,8 @@ self.addEventListener('fetch', event => {
         .then(response => {
           if (response.ok) {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(APP_SHELL, copy));
+            const cacheKey = url.pathname === '/' || url.pathname === '/index.html' ? APP_SHELL : request;
+            caches.open(CACHE_NAME).then(cache => cache.put(cacheKey, copy));
           }
           return response;
         })
