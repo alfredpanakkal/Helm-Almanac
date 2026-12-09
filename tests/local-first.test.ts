@@ -36,25 +36,19 @@ describe('local backup validation', () => {
   });
 });
 
-function withMemoryStorage<T>(run: (values: Map<string, string>) => T): T {
-  const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+function createMemoryStorage() {
   const values = new Map<string, string>();
   const storage = {
     getItem: (key: string) => values.get(key) ?? null,
     setItem: (key: string, value: string) => { values.set(key, String(value)); },
     removeItem: (key: string) => { values.delete(key); }
-  } as unknown as Storage;
-  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: storage });
-  try { return run(values); }
-  finally {
-    if (previous) Object.defineProperty(globalThis, 'localStorage', previous);
-    else delete (globalThis as { localStorage?: Storage }).localStorage;
-  }
+  } as unknown as Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+  return { values, storage };
 }
 
 describe('local backup restore', () => {
   it('restores a valid snapshot and removes data absent from that snapshot', () => {
-    withMemoryStorage(values => {
+    const { values, storage } = createMemoryStorage();
       values.set('helm_calculations_cache', '[{"id":"old"}]');
       const backup = JSON.stringify({
         version: LOCAL_BACKUP_VERSION,
@@ -64,20 +58,18 @@ describe('local backup restore', () => {
           helm_preferences_cache: { theme: 'system' }
         }
       });
-      restoreLocalBackup(backup);
+      restoreLocalBackup(backup, storage);
       assert.equal(values.has('helm_calculations_cache'), false);
       assert.deepEqual(JSON.parse(values.get('helm_positions_cache') || '[]'), [
         { id: 'p1', name: 'Cochin', latitude: 10, longitude: 76, timezone: 5.5 }
       ]);
-    });
   });
 
   it('does not modify local data when the backup is invalid', () => {
-    withMemoryStorage(values => {
+    const { values, storage } = createMemoryStorage();
       values.set('helm_positions_cache', '[{"id":"existing"}]');
-      assert.throws(() => restoreLocalBackup(JSON.stringify({ version: 99, exportedAt: 'now', data: {} })));
+      assert.throws(() => restoreLocalBackup(JSON.stringify({ version: 99, exportedAt: 'now', data: {} }), storage));
       assert.equal(values.get('helm_positions_cache'), '[{"id":"existing"}]');
-    });
   });
 });
 
@@ -88,20 +80,19 @@ describe('local position storage', () => {
         { id: 'legacy-1', name: 'Old Anchorage', lat: 10, lon: 76, timezone: 5.5, savedAt: '2026-01-01T00:00:00.000Z' },
         { id: 'invalid-1', name: 'Invalid', lat: 95, lon: 190, timezone: 5.5 }
       ]));
-      const positions = loadSavedPositions();
+      const positions = loadSavedPositions(storage);
       assert.equal(positions.length, 1);
       assert.equal(positions[0].id, 'legacy-1');
       assert.equal(positions[0].latitude, 10);
       assert.equal(values.has('helm_saved_waypoints_cache'), true);
       assert.equal(JSON.parse(values.get('helm_positions_cache') || '[]').length, 1);
-    });
   });
 
   it('rejects coordinates outside navigational bounds when saving', () => {
-    withMemoryStorage(() => {
+    {
       assert.throws(() => savePosition('Invalid', 91, 0, 0), RangeError);
       assert.throws(() => savePosition('Invalid', 0, 181, 0), RangeError);
       assert.throws(() => savePosition('Invalid', 0, 0, 15), RangeError);
-    });
+    }
   });
 });
