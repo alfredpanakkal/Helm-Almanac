@@ -12,6 +12,7 @@ import {
   toDeg,
 } from '../utils/astronomy';
 import { Compass, Calculator, Info, Save, Check } from 'lucide-react';
+import { AmplitudeCalculationDetails, AzimuthCalculationDetails } from './CompassCalculationDetails';
 import { saveCalculation } from '../utils/localStore';
 import { parseBoundedNumber, isValidObserverCoordinates } from '../utils/inputValidation';
 import { calculateCompassError, calculateRequiredCompassHeading, interpolateDeviationCard } from '../utils/compassError';
@@ -224,6 +225,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
     const devDir = devSigned >= 0 ? 'E' : 'W';
     setAmpResult({
       trueAmp: `${prefix} ${ampAbs.toFixed(1)}° ${suffix}`,
+      amplitudeDegrees: ampAbs,
       trueZn: trueZn.toFixed(1),
       obsBearing: obsBearing.toFixed(1),
       error: `${errorAbs.toFixed(1)}° ${errorDir}`,
@@ -240,7 +242,6 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
   const [azDecMin, setAzDecMin] = useState("51.2");
   const [azDecDir, setAzDecDir] = useState<"N" | "S">("N");
   const [azGHA, setAzGHA] = useState("171.3");
-  const [azAlt, setAzAlt] = useState("35.4");
   const [azObsBearing, setAzObsBearing] = useState("085");
   const [azVariation, setAzVariation] = useState("2.5");
   const [azVarDir, setAzVarDir] = useState<"E" | "W">("W");
@@ -265,30 +266,37 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
     const decDeg = parseBoundedNumber(azDecDeg, 0, 90);
     const decMin = parseBoundedNumber(azDecMin, 0, 59.9999);
     const ghaVal = parseBoundedNumber(azGHA, 0, 360);
-    const alt = parseBoundedNumber(azAlt, -90, 90);
     const obsBearing = parseBoundedNumber(azObsBearing, 0, 360);
     const variation = parseBoundedNumber(azVariation, 0, 180);
-    if (decDeg === null || decMin === null || ghaVal === null || alt === null || obsBearing === null || variation === null || (decDeg === 90 && decMin > 0)) {
-      alert('Enter valid declination, GHA, altitude, observed bearing and variation values.');
+    if (decDeg === null || decMin === null || ghaVal === null || obsBearing === null || variation === null || (decDeg === 90 && decMin > 0)) {
+      alert('Enter valid declination, GHA, observed bearing and variation values.');
       return;
     }
     const dec = (decDeg + decMin / 60) * (azDecDir === 'N' ? 1 : -1);
     const lha = norm360(ghaVal + observer.lon);
-    const latRad = toRad(observer.lat);
-    const decRad = toRad(dec);
-    const altRad = toRad(alt);
-    const denominator = Math.cos(latRad) * Math.cos(altRad);
-    if (Math.abs(denominator) < 1e-10) {
-      alert('Azimuth is undefined for this observer position and altitude.');
+    const p = lha > 180 ? 360 - lha : lha;
+    if (Math.abs(Math.sin(toRad(p))) < 1e-10 || Math.abs(Math.tan(toRad(p))) < 1e-10) {
+      alert('The calculator azimuth formula is undefined at this hour angle. Use an observation away from the meridian.');
       return;
     }
-    const cosZ = (Math.sin(decRad) - Math.sin(latRad) * Math.sin(altRad)) / denominator;
-    if (!Number.isFinite(cosZ) || Math.abs(cosZ) > 1) {
-      alert('Invalid azimuth geometry. Check the entered values.');
+    const aValue = Math.abs(Math.tan(toRad(observer.lat)) / Math.tan(toRad(p)));
+    const bValue = Math.abs(Math.tan(toRad(dec)) / Math.sin(toRad(p)));
+    const aName = (lha < 90 || lha > 270)
+      ? (observer.lat >= 0 ? 'S' : 'N')
+      : (observer.lat >= 0 ? 'N' : 'S');
+    const bName = dec >= 0 ? 'N' : 'S';
+    const cName = aName === bName ? aName : (aValue >= bValue ? aName : bName);
+    const cValue = aName === bName ? aValue + bValue : Math.abs(aValue - bValue);
+    if (!Number.isFinite(cValue) || cValue < 1e-12) {
+      alert('Azimuth is undefined for these latitude, declination and hour-angle values.');
       return;
     }
-    let trueZn = lha > 180 ? toDeg(Math.acos(cosZ)) : 360 - toDeg(Math.acos(cosZ));
-    if (observer.lat < 0) trueZn = 360 - trueZn;
+    const tanAz = 1 / (cValue * Math.cos(toRad(observer.lat)));
+    const azAngle = toDeg(Math.atan(Math.abs(tanAz)));
+    const azSuffix = lha > 180 ? 'E' : 'W';
+    let trueZn = cName === 'N'
+      ? (azSuffix === 'E' ? azAngle : 360 - azAngle)
+      : (azSuffix === 'E' ? 180 - azAngle : 180 + azAngle);
     trueZn = norm360(trueZn);
     let error = trueZn - obsBearing;
     if (error > 180) error -= 360;
@@ -609,6 +617,20 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
                     <strong>Plotting Check:</strong><br />
                     True Zn = Compass Bearing ({ampResult.obsBearing}°) + Error ({ampResult.error}) = {ampResult.checkTrue}° ✓
                   </div>
+                  {ampBody === 'sun' && (
+                    <AmplitudeCalculationDetails
+                      latitude={observer.lat}
+                      declination={(Number(ampDecDeg) + Number(ampDecMin) / 60) * (ampDecDir === 'N' ? 1 : -1)}
+                      observedBearing={Number(ampObsBearing)}
+                      variation={Number(ampVariation)}
+                      variationDirection={ampVarDir}
+                      event={ampRiseSet}
+                      trueAmplitude={ampResult.amplitudeDegrees}
+                      trueAzimuth={Number(ampResult.trueZn)}
+                      compassError={ampResult.error}
+                      deviation={ampResult.deviation}
+                    />
+                  )}
                   <div className="pt-2">
                     <button
                       onClick={() => handleSaveSight(`Amplitude Sight (${ampBody.toUpperCase()})`, {
@@ -651,7 +673,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
           <div className="flex items-start gap-2.5 bg-[var(--paper-dim)] p-3 rounded-lg border border-[var(--line)]">
             <Info className="w-5 h-5 text-[var(--brass)] shrink-0 mt-0.5" />
             <div className="text-[11px] text-[var(--ink-soft)] leading-relaxed font-sans">
-              <strong>Academic learning · Captain Subramaniam's Practical Navigation — Azimuth Method:</strong> Compute True Azimuth Zn using spherical trigonometry on GHA, Declination, Assumed Position, and Observed Altitude. Excellent for compass validation at sea.
+              <strong>Academic learning · Captain Subramaniam's Practical Navigation — Azimuth Method:</strong> Calculate true azimuth from GHA, declination, DR latitude and longitude using the book's A, B and C scientific-calculator method. Enter the Almanac values for the observation time.
             </div>
           </div>
 
@@ -713,19 +735,8 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Observed Altitude (Ho)</label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={azAlt}
-                    onChange={(e) => setAzAlt(e.target.value)}
-                    className="w-full text-xs font-mono p-2 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Obs Bearing (°C)</label>
+              <div>
+                <label className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Obs Bearing (°C)</label>
                   <input
                     type="number"
                     step="0.1"
@@ -733,7 +744,6 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
                     onChange={(e) => setAzObsBearing(e.target.value)}
                     className="w-full text-xs font-mono p-2 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
                   />
-                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
@@ -800,6 +810,19 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
                   <div className="text-[10px] text-[var(--ink-soft)] leading-relaxed border-t border-[var(--line)] pt-2 mt-2">
                     <strong>Check:</strong> True Azimuth Zn ({azResult.trueZn}°) is compared against observed bearing on the compass card to locate exact deviation values.
                   </div>
+                  <AzimuthCalculationDetails
+                    latitude={observer.lat}
+                    declination={(Number(azDecDeg) + Number(azDecMin) / 60) * (azDecDir === 'N' ? 1 : -1)}
+                    observedBearing={Number(azObsBearing)}
+                    variation={Number(azVariation)}
+                    variationDirection={azVarDir}
+                    gha={Number(azGHA)}
+                    longitude={observer.lon}
+                    lha={Number(azResult.lha)}
+                    trueAzimuth={Number(azResult.trueZn)}
+                    compassError={azResult.error}
+                    deviation={azResult.deviation}
+                  />
                   <div className="pt-2">
                     <button
                       onClick={() => handleSaveSight(`Azimuth Sight (${azBody.toUpperCase()})`, {

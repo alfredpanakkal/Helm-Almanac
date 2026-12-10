@@ -82,21 +82,42 @@ The Nautical Almanac can transfer a computed true azimuth, body name and current
 
 ### Academic methods
 
-Amplitude and Azimuth remain available as step-by-step academic calculators. Their existing calculation logic is retained. They are intended to help students understand the calculation sequence and should be checked against the relevant teaching reference and approved publications.
+Amplitude and Azimuth are learning methods based on Captain H. Subramaniam's *Practical Navigation*, third edition, Chapter 14. Each result has an optional **Show detailed calculations** section. The detailed section is hidden by default and does not affect the calculated result.
 
-### Amplitude
+#### Amplitude
 
-At the horizon, the code uses:
+The calculator uses the book's scientific-calculator formula:
 
 ```
-sin(amplitude) = sin(declination) / cos(latitude)
+Sin Amp = Sin dec × Sec lat
+        = Sin dec / Cos lat
+Amp = Sin⁻¹(Sin Amp)
 ```
 
-The rising or setting event and the signs of latitude and declination determine the true bearing. The app compares that bearing with the observed bearing to obtain compass error, then subtracts signed variation to obtain deviation.
+The rising or setting event supplies the amplitude prefix (E when rising, W when setting); the declination supplies its suffix (N or S). At latitude 00°00′, amplitude equals declination in magnitude. The named amplitude is converted to true azimuth, then compared with the observed compass bearing to obtain compass error. Deviation is compass error minus signed variation.
 
-### Azimuth
+The current form starts with declination and the observed bearing. It does not ask for chronometer time or sunrise/sunset Almanac data, so the detailed section does not claim to show LMT/GMT conversion, sunrise interpolation or hourly declination correction. The book's worked amplitude example uses Nautical Tables; the displayed calculator sequence expands the formula given in the book.
 
-The tool accepts declination, GHA and observed altitude. It calculates LHA, then derives the azimuth angle from the spherical triangle. The selected hemisphere and LHA quadrant determine the true bearing. The observed bearing and variation are then used to calculate error and deviation.
+#### Azimuth
+
+The Azimuth form follows the book's A-B-C scientific-calculator method. It accepts GHA, declination, DR latitude/longitude and observed compass bearing. Observed altitude is not required for this method.
+
+```
+LHA = GHA + longitude (East positive; West negative)
+P = LHA, if LHA is 000°–180°
+P = 360° − LHA, if LHA is 180°–360°
+
+A = Tan lat / Tan P
+B = Tan dec / Sin P
+C = A + B (combine by the book's naming rules)
+Tan Az = 1 / (C × Cos lat)
+```
+
+A is normally named opposite to latitude when LHA is between 270° and 090°, and the same as latitude in the remaining quadrant. B is named the same as declination. If A and B have the same name, add; if contrary, subtract and retain the name of the larger value. The azimuth prefix follows C; its suffix follows LHA (body West for LHA 000°–180°, East for 180°–360°). When P exceeds 90°, ignore the negative sign in A and change its name as described in the book.
+
+The detailed view shows A, B and C to seven decimal places and the final azimuth to one decimal place, matching the book's scientific-calculator worked example. It uses the GHA and declination entered in the form; it does not show chronometer correction or Almanac interpolation.
+
+Both methods calculate compass error from true azimuth and observed compass bearing, then calculate deviation using signed variation. East is positive and West is negative.
 
 ## Validation and limits
 
