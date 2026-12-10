@@ -23,17 +23,17 @@ Refraction                            &minus;1.0&prime;
 Parallax in altitude (Sun)            +0.1&prime;
 Semidiameter (lower limb, near equinox) +15.8&prime;
                                       &mdash;&mdash;&mdash;&mdash;
-Ho = 45&deg; 12.6&prime; + 12.6&prime; = 45&deg; 25.2&prime;</code></pre>
+Ho = 45&deg; 12.6&prime; + 11.6&prime; = 45&deg; 24.2&prime;</code></pre>
 <p>Corrections never change in sign with the body or the limb; only semidiameter flips between lower and upper limb. See the <a href="/guides/sun-sights/">Sun sights guide</a> for where each correction comes from.</p>
 <h3>Step 3 &mdash; Almanac values and assumed position</h3>
 <p>The almanac gives the Sun <strong>GHA 64&deg; 01.0&prime;</strong>, <strong>declination 22&deg; 51.5&prime; N</strong> at the sight time. The navigator assumes a position near the DR: <strong>40&deg; 00.0&prime; N, 016&deg; 00.0&prime; E</strong>, giving <code>LHA = 64&deg; 01.0&prime; + 16&deg; 00.0&prime; = 80&deg; 01.0&prime;</code>.</p>
 <h3>Step 4 &mdash; Compute Hc and Zn</h3>
-<p>Reducing the spherical triangle (the Almanac tab or any sight-reduction table does this) gives <strong>Hc = 21&deg; 51.0&prime;</strong> and <strong>Zn = 101&deg;</strong>. The computed altitude is what the Sun's centre would show from the assumed position.</p>
+<p>Reducing the spherical triangle (the Almanac tab or any sight-reduction table does this) gives <strong>Hc = 21&deg; 50.6&prime;</strong> and <strong>Zn = 102.1&deg;</strong>. The computed altitude is what the Sun's centre would show from the assumed position.</p>
 <h3>Step 5 &mdash; Form the intercept</h3>
-<pre><code>Intercept = Ho &minus; Hc = 45&deg; 25.2&prime; &minus; 21&deg; 51.0&prime;</code></pre>
+<pre><code>Intercept = Ho &minus; Hc = 45&deg; 24.2&prime; &minus; 21&deg; 50.6&prime; = +23&deg; 33.6&prime; (towards the body)</code></pre>
 <p>Here the difference is far larger than a real intercept would ever be &mdash; it simply illustrates the arithmetic. In practice Ho and Hc differ by only a few minutes of arc, and each minute of intercept equals one nautical mile: <strong>Ho greater than Hc means the line is drawn towards the body; Ho less than Hc, away from it</strong> &mdash; the "HoMoTo" rule.</p>
 <h3>Step 6 &mdash; Plot the position line</h3>
-<p>From the assumed position, draw a line along the azimuth (101&deg; here), mark the intercept along it, and draw the position line at right angles. Combined with a second sight of another body, or the same body later run forward, it yields a <strong>running fix</strong>.</p>
+<p>This deliberately large intercept is included to show the arithmetic; it is too large for a practical straight-line position-line plot. For an ordinary sight, plot a small intercept along Zn when Ho is greater than Hc, or opposite Zn when Ho is less than Hc, then draw the position line at right angles to Zn. A second suitably placed sight, or a later sight advanced by the vessel's run, provides another line for a fix.</p>
 
 <h2>Where the application helps</h2>
 <p>The Almanac tab computes GHA, declination, Hc and Zn for the Sun, Moon, planets and selected stars, so you can cross-check table work or skip the sight-reduction tables entirely. Keep the discipline, though: verify inputs, and never treat a browser calculation as a certified fix.</p>
