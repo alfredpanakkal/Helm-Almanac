@@ -50,59 +50,77 @@ const slerp = (a: Vec3, b: Vec3, t: number): Vec3 => {
   return normalize([a[0]*x+b[0]*y, a[1]*x+b[1]*y, a[2]*x+b[2]*y]);
 };
 
+
 const PZXDiagram: React.FC<{ latitude: number; declination: number; zenithDistance: number; pAngle: number; azimuth: number; mode: 'azimuth' | 'amplitude' }> = ({ latitude, declination, zenithDistance, pAngle, azimuth, mode }) => {
+  const [rotation, setRotation] = useState({ yaw: -0.55, pitch: 0.35 });
+  const [drag, setDrag] = useState<{ x: number; y: number; yaw: number; pitch: number } | null>(null);
   const hemisphere = latitude >= 0 ? 1 : -1;
   const colatitude = (90 - Math.abs(latitude)) * Math.PI / 180;
   const polarDistance = (90 - declination * hemisphere) * Math.PI / 180;
   const angle = pAngle * Math.PI / 180;
-  // Construct the spherical triangle with P at the north pole of this local
-  // construction. The three sides are then drawn as great-circle arcs.
   const P: Vec3 = [0, 0, 1];
   const Z: Vec3 = [Math.sin(colatitude), 0, Math.cos(colatitude)];
   const X: Vec3 = [Math.sin(polarDistance)*Math.cos(angle), Math.sin(polarDistance)*Math.sin(angle), Math.cos(polarDistance)];
-  const project = (v: Vec3) => ({ x: 160 + v[0]*112, y: 112 - v[2]*112 });
-  const arcPath = (a: Vec3, b: Vec3) => Array.from({length: 33}, (_,i) => {
-    const q=project(slerp(a,b,i/32));
-    return `${i===0?'M':'L'} ${q.x.toFixed(2)} ${q.y.toFixed(2)}`;
-  }).join(' ');
-  const pp=project(P), zp=project(Z), xp=project(X);
-  const pz=(90-Math.abs(latitude)).toFixed(1);
-  const px=(90-declination*hemisphere).toFixed(1);
-  const zx=zenithDistance.toFixed(1);
+  const rotate = (v: Vec3): Vec3 => {
+    const cy=Math.cos(rotation.yaw), sy=Math.sin(rotation.yaw), cp=Math.cos(rotation.pitch), sp=Math.sin(rotation.pitch);
+    const x=v[0]*cy-v[1]*sy, y=v[0]*sy+v[1]*cy;
+    return [x, y*cp-v[2]*sp, y*sp+v[2]*cp];
+  };
+  const project = (v: Vec3) => { const q=rotate(v); return {x:160+q[0]*105,y:112-q[1]*105,z:q[2]}; };
+  const splitArc = (a: Vec3,b: Vec3) => {
+    const parts: {d:string; front:boolean}[]=[];
+    let points: {x:number;y:number;z:number}[]=[];
+    let front: boolean | null=null;
+    for(let i=0;i<=64;i++){
+      const q=project(slerp(a,b,i/64)), visible=q.z>=0;
+      if(front!==null && visible!==front && points.length){
+        parts.push({d:points.map((p,j)=>`${j?'L':'M'} ${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(' '),front});
+        points=[];
+      }
+      front=visible; points.push(q);
+    }
+    if(points.length) parts.push({d:points.map((p,j)=>`${j?'L':'M'} ${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(' '),front:front ?? true});
+    return parts;
+  };
+  const p=project(P), z=project(Z), x=project(X);
+  const arcs=[{key:'PZ',parts:splitArc(P,Z),color:'var(--brass)'},{key:'PX',parts:splitArc(P,X),color:'#0ea5e9'},{key:'ZX',parts:splitArc(Z,X),color:'#22c55e'}];
+  const onPointerDown=(e: React.PointerEvent<SVGSVGElement>)=>{e.currentTarget.setPointerCapture(e.pointerId);setDrag({x:e.clientX,y:e.clientY,yaw:rotation.yaw,pitch:rotation.pitch});};
+  const onPointerMove=(e: React.PointerEvent<SVGSVGElement>)=>{if(!drag)return;setRotation({yaw:drag.yaw+(e.clientX-drag.x)*0.009,pitch:Math.max(-1.45,Math.min(1.45,drag.pitch+(e.clientY-drag.y)*0.009))});};
+  const stopDrag=()=>setDrag(null);
+  const pz=(90-Math.abs(latitude)).toFixed(1), px=(90-declination*hemisphere).toFixed(1), zx=zenithDistance.toFixed(1);
+  const label=(pt:{x:number;y:number;z:number},name:string,desc:string,anchor:'start'|'end'='start')=>(
+    <g transform={`translate(${pt.x} ${pt.y})`} fontSize="10" fontWeight="700" fill="currentColor" pointerEvents="none">
+      <circle r="4" fill="var(--brass)" stroke="var(--card)" strokeWidth="1"/>
+      <text x={anchor==='start'?7:-7} y="-7" textAnchor={anchor}>{name}</text>
+      <text x={anchor==='start'?7:-7} y="5" fontSize="8" fontWeight="400" textAnchor={anchor} fill="var(--ink-soft)">{desc}</text>
+    </g>
+  );
   return (
     <div className="my-3 rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3 font-sans">
-      <div className="text-[10px] font-semibold tracking-wide text-[var(--ink-soft)] mb-2">PZX SPHERICAL TRIANGLE · {mode === 'amplitude' ? 'SUN ON THE HORIZON' : 'AZIMUTH OBSERVATION'}</div>
-      <svg viewBox="0 0 320 238" role="img" aria-label={`Spherical PZX triangle. PZ ${pz} degrees, PX ${px} degrees, ZX ${zx} degrees, angle at P ${pAngle.toFixed(1)} degrees.`} className="w-full h-auto">
-        <circle cx="160" cy="112" r="112" fill="none" stroke="currentColor" opacity=".18" strokeWidth="1"/>
-        <path d={arcPath(P,Z)} fill="none" stroke="var(--brass)" strokeWidth="2.5"/>
-        <path d={arcPath(P,X)} fill="none" stroke="#0ea5e9" strokeWidth="2.5"/>
-        <path d={arcPath(Z,X)} fill="none" stroke="#22c55e" strokeWidth="2.5"/>
-        <path d={`M ${pp.x} ${pp.y} L ${pp.x+18} ${pp.y+4} M ${pp.x} ${pp.y} L ${pp.x+18} ${pp.y+14}`} fill="none" stroke="currentColor" opacity=".55"/>
-        <circle cx={pp.x} cy={pp.y} r="4" fill="var(--brass)"/>
-        <circle cx={zp.x} cy={zp.y} r="4" fill="#0ea5e9"/>
-        <circle cx={xp.x} cy={xp.y} r="4" fill="#22c55e"/>
-        <g fill="currentColor" fontSize="11" fontWeight="700">
-          <text x={pp.x+8} y={Math.max(12,pp.y-8)}>P · Pole</text>
-          <text x={zp.x-8} y={Math.min(222,zp.y+17)} textAnchor="end">Z · Zenith</text>
-          <text x={xp.x+8} y={Math.max(14,xp.y-8)}>X · Sun</text>
-        </g>
-        <g fill="var(--ink-soft)" fontSize="9">
-          <text x="160" y="232" textAnchor="middle">Great-circle arcs · schematic orthographic projection</text>
-          <text x="25" y="112">PZ {pz}°</text>
-          <text x="247" y="112">PX {px}°</text>
-          <text x="160" y="22" textAnchor="middle">P angle {pAngle.toFixed(1)}°</text>
-          <text x="160" y="218" textAnchor="middle">ZX {zx}°</text>
-        </g>
+      <div className="flex items-center justify-between gap-2 mb-1">
+        <div className="text-[10px] font-semibold tracking-wide text-[var(--ink-soft)]">ROTATABLE 3D PZX MODEL · {mode==='amplitude'?'SUN ON HORIZON':'AZIMUTH OBSERVATION'}</div>
+        <button type="button" onClick={()=>setRotation({yaw:-0.55,pitch:0.35})} className="text-[10px] text-[var(--brass)] underline">Reset view</button>
+      </div>
+      <svg viewBox="0 0 320 224" role="img" aria-label="Interactive three-dimensional PZX spherical triangle. Drag to rotate." className="w-full h-auto cursor-grab active:cursor-grabbing select-none" style={{touchAction:'none'}} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={stopDrag} onPointerCancel={stopDrag}>
+        <circle cx="160" cy="112" r="105" fill="none" stroke="currentColor" opacity=".28" strokeWidth="1"/>
+        <ellipse cx="160" cy="112" rx="105" ry="38" fill="none" stroke="currentColor" opacity=".16" strokeDasharray="3 4"/>
+        <ellipse cx="160" cy="112" rx="38" ry="105" fill="none" stroke="currentColor" opacity=".16" strokeDasharray="3 4"/>
+        {arcs.map(arc=>arc.parts.map((part,i)=><path key={arc.key+i} d={part.d} fill="none" stroke={arc.color} strokeWidth={part.front?3:1.5} strokeDasharray={part.front?'none':'4 4'} opacity={part.front?1:.25}/>))}
+        {label(p,'P','Pole',p.x>260?'end':'start')}
+        {label(z,'Z','Zenith',z.x>260?'end':'start')}
+        {label(x,'X','Sun',x.x>260?'end':'start')}
+        <text x="160" y="218" textAnchor="middle" fontSize="9" fill="var(--ink-soft)" pointerEvents="none">Drag to rotate · dashed arcs are on the far side</text>
       </svg>
       <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[10px] text-[var(--ink-soft)]">
-        <span>Latitude: <strong className="text-[var(--ink)]">{Math.abs(latitude).toFixed(1)}° {latitude >= 0 ? 'N' : 'S'}</strong></span>
-        <span>Declination: <strong className="text-[var(--ink)]">{Math.abs(declination).toFixed(1)}° {declination >= 0 ? 'N' : 'S'}</strong></span>
+        <span>Latitude: <strong className="text-[var(--ink)]">{Math.abs(latitude).toFixed(1)}° {latitude>=0?'N':'S'}</strong></span>
+        <span>Declination: <strong className="text-[var(--ink)]">{Math.abs(declination).toFixed(1)}° {declination>=0?'N':'S'}</strong></span>
         <span>PZ · Co-latitude: <strong className="text-[var(--ink)]">{pz}°</strong></span>
         <span>PX · Polar distance: <strong className="text-[var(--ink)]">{px}°</strong></span>
         <span>ZX · Zenith distance: <strong className="text-[var(--ink)]">{zx}°</strong></span>
-        <span>Azimuth: <strong className="text-[var(--ink)]">{azimuth.toFixed(1)}° T</strong></span>
+        <span>P angle: <strong className="text-[var(--ink)]">{pAngle.toFixed(1)}°</strong></span>
+        <span>True azimuth: <strong className="text-[var(--ink)]">{azimuth.toFixed(1)}° T</strong></span>
       </div>
-      <p className="mt-2 text-[9px] text-[var(--ink-soft)]">The vertices and great-circle arcs are calculated from the entered spherical data. This is an orthographic projection; the apparent screen angles are not the spherical angles.</p>
+      <p className="mt-2 text-[9px] text-[var(--ink-soft)]">The model uses spherical coordinates and great-circle arcs. Rotate it to inspect the near and far sides; the drawing is not a navigational plotting instrument.</p>
     </div>
   );
 };
