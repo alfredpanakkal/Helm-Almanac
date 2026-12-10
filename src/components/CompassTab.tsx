@@ -128,8 +128,8 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
     signedTargetDeviation !== null && quickVariationValid
       ? calculateRequiredCompassHeading(quickTrueHeading, signedVariation, signedTargetDeviation)
       : null;
-  const deviationCardPoints = deviationCardText.split(/[\\r?\\n;]/).map(line => {
-    const match = line.trim().match(/^(\\d+(?:\\.\\d+)?)\\s*[,;\\s]\\s*(\\d+(?:\\.\\d+)?)\\s*([EW])$/i);
+  const deviationCardPoints = deviationCardText.split(/[\r\n;]/).map(line => {
+    const match = line.trim().match(/^(\d+(?:\.\d+)?)\s*[,;\s]\s*(\d+(?:\.\d+)?)\s*([EW])$/i);
     return match ? { heading: Number(match[1]), deviation: Number(match[2]) * (match[3].toUpperCase() === 'E' ? 1 : -1) } : null;
   }).filter((point): point is { heading: number; deviation: number } => point !== null);
   let cardDeviationAtRequiredHeading: number | null = null;
