@@ -42,6 +42,9 @@ Zn = Z if LHA &gt; 180&deg; (body east of meridian), else 360&deg; &minus; Z</co
 <li><strong>AP too far from the DR</strong> &mdash; keep it within a few tens of miles so the straight-line plot stays valid (<a href="/guides/latitude-longitude-celestial-navigation/">why</a>).</li>
 </ul>
 
+<h2>Reference data</h2>
+<p>The <a href="https://aa.usno.navy.mil/data/celnav" target="_blank" rel="noopener noreferrer">U.S. Naval Observatory celestial-navigation service</a> publishes GHA, declination, computed altitude (Hc), azimuth (Zn) and altitude corrections for a selected time and assumed position. Its <a href="https://aa.usno.navy.mil/data/api.html" target="_blank" rel="noopener noreferrer">API documentation</a> describes the returned fields. Use the same time standard and coordinates when comparing results; the USNO service reports its requested time in UT1.</p>
+
 <h2>Cross-check in the app</h2>
 <p>Enter the observer position, date and time in the <a href="/">Almanac tab</a>: it returns GHA, declination, Hc and Zn for the body you select. Agreement within a fraction of a minute of arc with your table work confirms both. Then plan when the next good window opens with <a href="/guides/twilight-calculations/">twilight calculations</a>.</p>
 
