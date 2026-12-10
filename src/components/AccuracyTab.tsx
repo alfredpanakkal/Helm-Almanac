@@ -348,7 +348,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
               Example Calculation Comparisons
             </h3>
             <p className="text-xs text-[var(--ink-soft)] leading-relaxed">
-              These cases compare live outputs with values stored in this application. Source citations and calculation conventions are not shown here, so treat the differences as diagnostic only. They do not establish agreement with USNO or Admiralty publications.
+              The Sun, Moon, Venus and Aries examples use rounded values checked against the <a href="https://aa.usno.navy.mil/data/celnav" target="_blank" rel="noopener noreferrer" className="underline">USNO Celestial Navigation Data service</a>; the Sirius case uses the app's stored star table. Match the date, UT1 time and observer coordinates when reproducing a comparison. These checks are diagnostic, not a certification or a navigational accuracy rating.
             </p>
           </div>
           <div className="flex gap-3 shrink-0">
