@@ -1,12 +1,8 @@
-@import "tailwindcss";
-
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
-
 @theme {
-  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Geist", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Geist", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: "Inter", "Roboto", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Inter", "Roboto", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Inter", "Roboto", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 }
 
 :root {
@@ -16,67 +12,100 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  /* Shared Helm Sheet and biro theme: white, graphite and one blue accent. */
-  --paper: #FFFFFF;
-  --paper-dim: #F4F4F4;
-  --ink: #111111;
-  --ink-soft: #6B6B6B;
-  --brass: #1A4BE0;
-  --brass-line: #D1D5DB;
-  --line: #E5E7EB;
+  /* Helmology Moss theme tokens, mapped to Almanac's existing component aliases. */
+  --background: #FAFAF7;
+  --foreground: #1D211E;
+  --primary: #2F6B4F;
+  --primary-soft: #DDEFE0;
+  --muted: #F0F2EE;
+  --muted-foreground: #5D665F;
+  --border: rgb(0 0 0 / 10%);
+  --ring: #2F6B4F;
+  --destructive: #B42318;
+
+  --paper: var(--background);
+  --paper-dim: var(--muted);
+  --ink: var(--foreground);
+  --ink-soft: var(--muted-foreground);
+  --brass: var(--primary);
+  --brass-line: #B7D9C2;
+  --line: var(--border);
   --card: #FFFFFF;
-  --accent-green: #E8EDFF;
-  --accent-red: #9A5148;
-  --bg-dark: #111827;
+  --accent-green: var(--primary-soft);
+  --accent-red: var(--destructive);
+  --bg-dark: #0E1210;
 
   --surface-raised: #FFFFFF;
-  --surface-muted: #F4F4F4;
-  --focus-ring: #1A4BE0;
+  --surface-muted: var(--muted);
+  --focus-ring: var(--ring);
   --shadow-panel: none;
-  --radius-panel: 0.75rem;
-  --radius-control: 0.5rem;
-  --content-max: 90rem;
+  --radius: 0.75rem;
+  --radius-panel: var(--radius);
+  --radius-control: calc(var(--radius) - 2px);
+  --content-max: 80rem;
+  --control-height: 2.75rem;
   --motion-fast: 150ms;
   --motion-base: 150ms;
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --paper: #FFFFFF;
-  --paper-dim: #F4F4F4;
-  --ink: #111111;
-  --ink-soft: #6B6B6B;
-  --brass: #1A4BE0;
-  --brass-line: #D1D5DB;
-  --line: #E5E7EB;
+  --background: #FAFAF7;
+  --foreground: #1D211E;
+  --primary: #2F6B4F;
+  --primary-soft: #DDEFE0;
+  --muted: #F0F2EE;
+  --muted-foreground: #5D665F;
+  --border: rgb(0 0 0 / 10%);
+  --ring: #2F6B4F;
+  --destructive: #B42318;
+
+  --paper: var(--background);
+  --paper-dim: var(--muted);
+  --ink: var(--foreground);
+  --ink-soft: var(--muted-foreground);
+  --brass: var(--primary);
+  --brass-line: #B7D9C2;
+  --line: var(--border);
   --card: #FFFFFF;
-  --accent-green: #E8EDFF;
-  --accent-red: #9A5148;
-  --bg-dark: #111827;
+  --accent-green: var(--primary-soft);
+  --accent-red: var(--destructive);
+  --bg-dark: #0E1210;
   --surface-raised: #FFFFFF;
-  --surface-muted: #F4F4F4;
-  --focus-ring: #1A4BE0;
+  --surface-muted: var(--muted);
+  --focus-ring: var(--ring);
   --shadow-panel: none;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --paper: #111827;
-  --paper-dim: #111827;
-  --ink: #F9FAFB;
-  --ink-soft: #9CA3AF;
-  --brass: #315CC5;
-  --brass-line: #4B5563;
-  --line: #374151;
-  --card: #1F2937;
-  --accent-green: #1E2B48;
-  --accent-red: #D58A7E;
-  --bg-dark: #111827;
-  --surface-raised: #1F2937;
-  --surface-muted: #273548;
-  --focus-ring: #315CC5;
+  --background: #0E1210;
+  --foreground: #E9EDE9;
+  --primary: #8FCBA8;
+  --primary-soft: #1C2A22;
+  --muted: #1B211E;
+  --muted-foreground: #9FA69F;
+  --border: rgb(255 255 255 / 8%);
+  --ring: #8FCBA8;
+  --destructive: #F08484;
+
+  --paper: var(--background);
+  --paper-dim: var(--muted);
+  --ink: var(--foreground);
+  --ink-soft: var(--muted-foreground);
+  --brass: var(--primary);
+  --brass-line: #34483A;
+  --line: var(--border);
+  --card: #151A17;
+  --accent-green: var(--primary-soft);
+  --accent-red: var(--destructive);
+  --bg-dark: #0E1210;
+  --surface-raised: #151A17;
+  --surface-muted: var(--muted);
+  --focus-ring: var(--ring);
   --shadow-panel: none;
 }
+
 * {
   box-sizing: border-box;
 }
