@@ -1,0 +1,44 @@
+# Helm Almanac
+
+> Free browser-based nautical almanac and celestial navigation reference tools for mariners, cadets and students.
+
+Canonical website: https://almanac.helmology.com/
+
+## Application
+
+Helm Almanac provides local browser calculations and reference material for:
+- Daily celestial data: GHA, declination, SHA, altitude and azimuth.
+- Sun, Moon and planet positions, meridian passage, sunrise, sunset and twilight.
+- Navigational star selection and planning.
+- Compass error learning and calculation examples.
+- Saved observer positions and local-first preferences.
+
+The application is an educational and reference aid. It is not a certified replacement for official nautical publications, approved charts, instruments or vessel procedures. Verify navigational decisions against current authoritative sources.
+
+## Main pages
+
+- [Online Nautical Almanac](https://almanac.helmology.com/nautical-almanac/): daily celestial values and a worked reading example.
+- [Celestial Navigation](https://almanac.helmology.com/celestial-navigation/): sight-reduction workflow from Ho through Hc, Zn and intercept.
+- [Navigational Star Chart](https://almanac.helmology.com/star-chart/): SHA, declination, magnitude, altitude and azimuth.
+- [Compass Error](https://almanac.helmology.com/compass-error/): variation, deviation and CDMVT worked examples.
+- [Maritime Knowledge Library](https://almanac.helmology.com/guides/): practical navigation guides.
+- [About and Methodology](https://almanac.helmology.com/about/): calculation approach, references, author and limitations.
+
+## Guides
+
+- [GHA, SHA and Declination](https://almanac.helmology.com/guides/gha-sha-declination/)
+- [Latitude and Longitude in Celestial Navigation](https://almanac.helmology.com/guides/latitude-longitude-celestial-navigation/)
+- [Sun Sights](https://almanac.helmology.com/guides/sun-sights/)
+- [Star Sight Planning](https://almanac.helmology.com/guides/star-sight-planning/)
+- [Sight Reduction and the Intercept Method](https://almanac.helmology.com/guides/sight-reduction-intercept-method/)
+- [Compass Error Calculations](https://almanac.helmology.com/guides/compass-error-calculations/)
+- [Twilight Calculations](https://almanac.helmology.com/guides/twilight-calculations/)
+
+## Site discovery
+
+- Sitemap: https://almanac.helmology.com/sitemap.xml
+- Robots: https://almanac.helmology.com/robots.txt
+
+## Editorial notes
+
+Content is written for practical maritime learning. Explanations and examples should be checked against the relevant official nautical publications and current vessel procedures. Dynamic astronomical values are calculated in the browser for the observer inputs and time selected by the user.
