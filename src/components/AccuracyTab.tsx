@@ -89,7 +89,7 @@ const BENCHMARK_CASES: BenchmarkCase[] = [
   },
   {
     id: 'case-4',
-    title: 'Lunar Gravity Perturbations',
+    title: 'Moon Position Comparison',
     category: 'Moon',
     description: 'Example lunar-coordinate comparison. Confirm the stored values and reference epoch before interpreting the difference.',
     date: '2026-07-19',
