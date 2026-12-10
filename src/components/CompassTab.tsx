@@ -84,7 +84,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
   const [showReverseDeviation, setShowReverseDeviation] = useState(false);
   const [targetDeviation, setTargetDeviation] = useState('0');
   const [targetDeviationDirection, setTargetDeviationDirection] = useState<'E' | 'W'>('E');
-  const [deviationCardText, setDeviationCardText] = useState('000, 0.0E\\n090, 1.0E\\n180, 0.5W\\n270, 1.0W');
+  const [deviationCardText, setDeviationCardText] = useState('000, 0.0E\n090, 1.0E\n180, 0.5W\n270, 1.0W');
 
 
   useEffect(() => {
@@ -128,7 +128,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
     signedTargetDeviation !== null && quickVariationValid
       ? calculateRequiredCompassHeading(quickTrueHeading, signedVariation, signedTargetDeviation)
       : null;
-  const deviationCardPoints = deviationCardText.split(/\\n|;/).map(line => {
+  const deviationCardPoints = deviationCardText.split(/[\\r?\\n;]/).map(line => {
     const match = line.trim().match(/^(\\d+(?:\\.\\d+)?)\\s*[,;\\s]\\s*(\\d+(?:\\.\\d+)?)\\s*([EW])$/i);
     return match ? { heading: Number(match[1]), deviation: Number(match[2]) * (match[3].toUpperCase() === 'E' ? 1 : -1) } : null;
   }).filter((point): point is { heading: number; deviation: number } => point !== null);
