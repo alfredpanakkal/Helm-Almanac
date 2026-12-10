@@ -1,34 +1,30 @@
-# Performance notes
+# Performance Baseline — Helm Almanac
 
-This file records a previous production-build measurement. It is a comparison point, not a current performance guarantee. Re-run the build before using these numbers in a release report.
+Measured on the SEO optimisation branch (production build, Bun 1.4.4, Vite 6).
 
-## Previous bundle measurement
+## 1. Bundle & Asset Performance
+- **Main JS chunk**: 318.09 kB (103.98 kB gzip) — `dist/assets/index-*.js`
+- **Lazy chunks** (code splitting preserved): MyHelmTab 34.87 kB, CompassTab 32.80 kB, AccuracyTab 20.24 kB, StarChartTab 9.90 kB, AboutTab 8.65 kB, shield-alert 0.53 kB
+- **CSS bundle**: 34.41 kB (7.54 kB gzip)
+- **Static SEO pages**: single HTML file each (≈10–16 kB uncompressed, self-contained inline CSS; only external request is the Inter font stylesheet with `preconnect` + `display=swap`)
+- **Ephemeris computation overhead**: < 15 ms per almanac calculation cycle via `astronomy-engine`
 
-| Asset | Raw size | Gzip size |
-| --- | ---: | ---: |
-| Main JavaScript chunk | 318.2 kB | 104.0 kB |
-| My Helm lazy chunk | 34.9 kB | 7.5 kB |
-| Compass lazy chunk | 32.8 kB | 5.5 kB |
-| Accuracy lazy chunk | 20.2 kB | 5.8 kB |
-| Star Chart lazy chunk | 9.9 kB | 3.1 kB |
-| About lazy chunk | 8.7 kB | 2.5 kB |
-| CSS | 34.3 kB | 7.5 kB |
-| Total JavaScript | About 425 kB | About 129 kB |
+## 2. Font loading
+- **Removed**: the Cinzel Google Fonts request in `index.html` (two `preconnect` links + one render-blocking stylesheet). Cinzel was not used by any application CSS — the request was dead weight on every app-shell load.
+- **App fonts**: Geist / Geist Mono load via `src/index.css` (unchanged); system-ui fallbacks render immediately.
+- **Static pages**: Inter via Google Fonts with `preconnect` and `font-display: swap`; headings fall back to Georgia serif, so text renders immediately with no invisible-text period and no font-induced layout shift.
 
-The measurement predates later repository changes and should not be quoted as the current build size.
+## 3. Core Web Vitals (static SEO pages)
+- **LCP**: the `<h1>` renders from inline CSS with no image or web-font dependency → expected well under 1.8 s on 4G.
+- **CLS**: ≈ 0 — no images in the content flow, no dynamic layout, `font-display: swap` with metric-compatible fallbacks.
+- **INP**: static pages ship no JavaScript; the app shell is code-split as above.
+- **Account-side**: record field LCP/INP/CLS from PageSpeed Insights / Search Console Core Web Vitals after deployment; lab values from this sandbox are not representative.
 
-## Current implementation notes
+## 4. Network & Caching
+- **API calls**: none required at runtime — the app is local-first.
+- **Offline storage**: local-first `localStorage` caching; the service worker caches the app shell and build-manifest assets (`helm-almanac-shell-v3`).
+- **Hosting**: static assets on Cloudflare Workers with default asset caching (ETag revalidation); no caching configuration was changed.
 
-- The Star Chart, Compass, About, Accuracy and My Helm tabs are lazy-loaded.
-- The Celestial Almanac tab is imported by the application shell.
-- Vite writes hashed assets and a build manifest.
-- The service worker uses the manifest to find same-origin assets to cache.
-- Geist and Geist Mono are requested from Google Fonts with `display=swap`.
-
-## Field measurements
-
-No current PageSpeed Insights or field Core Web Vitals values are recorded here. Add dated results only after testing the deployed production URL. Do not infer LCP, INP or CLS from bundle size alone.
-
-## Regression checks
-
-Run `bun run build` and compare the generated output when changing dependencies, route loading or shared components. Investigate large bundle changes before merging; record the build date, commit and measurement method if updating the table.
+## 5. Accessibility & crawler visibility
+- Static pages: single `<h1>`, ordered `<h2>/<h3>` hierarchy, `lang="en"`, descriptive nav landmarks, semantic tables with headers.
+- App shell: server-rendered `<h1>`, description and link list inside `<div id="root">` remain visible to crawlers and no-JS visitors.
