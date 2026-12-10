@@ -42,3 +42,11 @@ The application is an educational and reference aid. It is not a certified repla
 ## Editorial notes
 
 Content is written for practical maritime learning. Explanations and examples should be checked against the relevant official nautical publications and current vessel procedures. Dynamic astronomical values are calculated in the browser for the observer inputs and time selected by the user.
+
+## Reference sources
+
+- [US Naval Observatory Celestial Navigation Data](https://aa.usno.navy.mil/data/celnav): independent celestial data for an assumed position and time, including GHA, declination, computed altitude, azimuth and altitude corrections.
+- [US Naval Observatory API documentation](https://aa.usno.navy.mil/data/api.html): request parameters and response field definitions.
+- [US Naval Observatory Air Almanac](https://aa.usno.navy.mil/publications/aira): official almanac publication and downloadable annual editions.
+
+These are external reference sources. Helm Almanac remains an independent educational tool and does not reproduce or replace official publications.
