@@ -1,49 +1,61 @@
-# Regression Checklist — Helm Almanac
+# Regression checklist
 
-## 1. Location & Observer Controls
-- [ ] Manual latitude input (degrees, minutes, N/S selector)
-- [ ] Manual longitude input (degrees, minutes, E/W selector)
-- [ ] DMS input formatting and conversion to decimal degrees
-- [ ] GPS acquisition via browser geolocation API with IP fallback (`ipapi.co`)
-- [ ] Timezone detection and UTC offset selection (including half-hour zones)
-- [ ] Observer position persistence in `localStorage`
-- [ ] Offline location caching and waypoint saving/deletion
-- [ ] Timezone mismatch warning modal when GPS coordinates differ from device clock timezone
+Use this checklist when changing observer controls, calculations, storage or the main interface. Mark only checks that were actually run.
 
-## 2. Almanac & Calculations
-- [ ] Sunrise and sunset calculation
-- [ ] Civil twilight (AM/PM) calculation (-6° altitude)
-- [ ] Nautical twilight (AM/PM) calculation (-12° altitude)
-- [ ] Astronomical twilight calculation (-18° altitude)
-- [ ] Meridian passage (Merpass) calculation
-- [ ] Moon rise, set, and phase calculation (illumination percentage, age, magnitude)
-- [ ] Planet ephemerides (Venus, Mars, Jupiter, Saturn GHA, Dec, Magnitude)
+## Observer controls
 
-## 3. Navigation & Sight Reduction
-- [ ] Greenwih Hour Angle (GHA) of Aries and celestial bodies
-- [ ] Local Hour Angle (LHA) calculation
-- [ ] True Altitude (Alt) and Azimuth (Az) calculation
-- [ ] Amplitude calculation and sunrise/sunset bearing
-- [ ] Compass error sight reduction workflows
+- [ ] Enter latitude and longitude in degrees and minutes for both hemispheres.
+- [ ] Reject latitude outside -90° to +90° and longitude outside -180° to +180°.
+- [ ] Enter a valid date, time and UTC offset, including half-hour offsets.
+- [ ] Restore the device clock and check the displayed offset.
+- [ ] Allow browser geolocation when permission is granted.
+- [ ] Check the manual-entry path when geolocation is denied or unavailable.
+- [ ] Save, select and delete a named position.
+- [ ] Reload and confirm observer state persists.
 
-## 4. Star Chart
-- [ ] Star chart rendering with navigational stars
-- [ ] Altitude/Azimuth coordinate grid projection
-- [ ] Star selection and synchronization with almanac
+## Almanac and astronomy
 
-## 5. Authentication & Session
-- [ ] Google Sign-In via Firebase Auth popup
-- [ ] User logout
-- [ ] Session state persistence across page reloads
-- [ ] Protected tab gating (Star chart and Compass require authentication)
-- [ ] Admin Dashboard access control (`yoursalfred@gmail.com` or admin password)
+- [ ] Check Julian Date at J2000.0 and at a leap-day boundary.
+- [ ] Check GHA Aries, Sun coordinates and selected Moon/planet values against reference cases.
+- [ ] Check LHA wrap-around around 0° and 360°.
+- [ ] Check altitude and azimuth in northern and southern latitudes.
+- [ ] Check azimuth handling at the geographic poles and zenith.
+- [ ] Check sunrise, sunset, twilight and meridian passage at a mid-latitude site.
+- [ ] Check a polar-day or polar-night case where an event may not occur.
+- [ ] Check Moon rise/set and the no-event display.
 
-## 6. Persistence & Offline
-- [ ] `localStorage` caching of observer state, active tab, and waypoints
-- [ ] Firestore synchronization for cloud settings when authenticated
-- [ ] Online/offline status indicator in header
+## Compass calculations
 
-## 7. API Routes
-- [ ] `GET /api/user-email` header inspection and fallback
-- [ ] `GET /api/client-info` IP and device extraction
-- [ ] `GET /api/health` health check response
+- [ ] Check amplitude for rising and setting bodies, in both hemispheres.
+- [ ] Reject circumpolar or invalid amplitude geometry.
+- [ ] Check azimuth quadrant selection and invalid geometry.
+- [ ] Check intercept Toward/Away sign using Ho minus Hc.
+- [ ] Check east/west variation and deviation sign handling.
+- [ ] Save a result and confirm the record appears in My Helm.
+
+## Star chart and shared state
+
+- [ ] Search the star list and toggle the above-horizon filter.
+- [ ] Select a star from the chart and check the shared selection.
+- [ ] Check chart labels and point focus with keyboard input.
+- [ ] Check the chart at narrow and wide viewport sizes.
+
+## Local data and backup
+
+- [ ] Save, edit and delete positions, calculations and vessel profiles.
+- [ ] Confirm recent history is limited to 15 records.
+- [ ] Confirm saved calculations are limited to 50 records.
+- [ ] Export a backup and inspect its version and data keys.
+- [ ] Reject malformed JSON, unsupported versions and invalid records.
+- [ ] Restore a valid backup and confirm it replaces supported local records.
+- [ ] Simulate a failed storage write and check rollback behaviour.
+- [ ] Confirm legacy waypoints migrate without deleting the old key.
+
+## Theme, accessibility and offline
+
+- [ ] Check system, light and dark theme preferences.
+- [ ] Check visible keyboard focus and accessible control names.
+- [ ] Check reduced-motion preferences.
+- [ ] Check horizontal tab navigation on a 320px-wide viewport.
+- [ ] After a successful online visit, reload offline and check the app shell and local calculations.
+- [ ] Confirm a first visit without a network connection is not treated as supported offline setup.

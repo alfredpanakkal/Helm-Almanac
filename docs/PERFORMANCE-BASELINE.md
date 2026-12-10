@@ -1,40 +1,34 @@
-# Performance Baseline — Helm Almanac
+# Performance notes
 
-Measured from `bun run build` with Vite 6 / Bun 1.4 on the current main branch.
+This file records a previous production-build measurement. It is a comparison point, not a current performance guarantee. Re-run the build before using these numbers in a release report.
 
-## 1. Bundle & Asset Performance
+## Previous bundle measurement
 
-| Asset | Raw | Gzipped |
-| --- | --- | --- |
-| `index-*.js` (main chunk: React, astronomy-engine, header + almanac) | 318.2 kB | 104.0 kB |
-| `MyHelmTab-*.js` (lazy) | 34.9 kB | 7.5 kB |
-| `CompassTab-*.js` (lazy) | 32.8 kB | 5.5 kB |
-| `AccuracyTab-*.js` (lazy) | 20.2 kB | 5.8 kB |
-| `StarChartTab-*.js` (lazy) | 9.9 kB | 3.1 kB |
-| `AboutTab-*.js` (lazy) | 8.7 kB | 2.5 kB |
-| `index-*.css` | 34.3 kB | 7.5 kB |
-| **Total JavaScript** | ~425 kB | **~129 kB** |
+| Asset | Raw size | Gzip size |
+| --- | ---: | ---: |
+| Main JavaScript chunk | 318.2 kB | 104.0 kB |
+| My Helm lazy chunk | 34.9 kB | 7.5 kB |
+| Compass lazy chunk | 32.8 kB | 5.5 kB |
+| Accuracy lazy chunk | 20.2 kB | 5.8 kB |
+| Star Chart lazy chunk | 9.9 kB | 3.1 kB |
+| About lazy chunk | 8.7 kB | 2.5 kB |
+| CSS | 34.3 kB | 7.5 kB |
+| Total JavaScript | About 425 kB | About 129 kB |
 
-- All five feature tabs are code-split and lazy-loaded.
-- Ephemeris computation overhead: < 15 ms per almanac calculation cycle via `astronomy-engine`.
+The measurement predates later repository changes and should not be quoted as the current build size.
 
-## 2. Fonts
+## Current implementation notes
 
-- The app uses Geist (400/500/600/700) and Geist Mono (400/500/600/700), loaded from Google Fonts with `display=swap` and preconnects.
-- An unused Cinzel 600 request was removed; the Geist 800/900 weights were dropped as unused.
-- The font stylesheet is referenced from `index.html` instead of a CSS `@import`, removing one sequential render-blocking round trip.
+- The Star Chart, Compass, About, Accuracy and My Helm tabs are lazy-loaded.
+- The Celestial Almanac tab is imported by the application shell.
+- Vite writes hashed assets and a build manifest.
+- The service worker uses the manifest to find same-origin assets to cache.
+- Geist and Geist Mono are requested from Google Fonts with `display=swap`.
 
-## 3. Network & Caching
+## Field measurements
 
-- No API calls: all calculations are local. `localStorage` persistence gives instant startup and zero network latency for calculations.
-- The service worker precaches the app shell and hashed build assets (`docs/STORAGE-MAP.md`, `public/sw.js`).
-- Static assets are content-hashed by Vite, so they can be cached aggressively; Cloudflare Workers assets serve them with default caching headers (deployment configuration intentionally unchanged).
+No current PageSpeed Insights or field Core Web Vitals values are recorded here. Add dated results only after testing the deployed production URL. Do not infer LCP, INP or CLS from bundle size alone.
 
-## 4. Mobile Core Web Vitals
+## Regression checks
 
-Measured value: pending a field run (PageSpeed Insights on `https://almanac.helmology.com/` after deployment). Lab expectations from the measured budgets above: main-chunk gzip ~104 kB keeps LCP well inside budget on mid-range mobile; no layout-shifting webfont behaviour (`display=swap`, two families only).
-
-## 5. Regression Guards
-
-- `bun run build` must stay green in CI.
-- Bundle sizes above are the reference point; large deviations should be investigated before merging dependency changes.
+Run `bun run build` and compare the generated output when changing dependencies, route loading or shared components. Investigate large bundle changes before merging; record the build date, commit and measurement method if updating the table.

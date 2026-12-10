@@ -1,40 +1,53 @@
-# Feature Inventory — Helm Almanac
+# Feature inventory
 
-All application features are public. No login, account, server API or cloud database is required.
+All six application views are available without login. Calculations and saved records run in the browser.
 
-## 1. Observer Controls
-- **Component:** `src/components/HeaderControls.tsx`
-- **Features:** Latitude/longitude entry, date/time and UTC offset, device-clock reset, browser GPS permission, saved waypoints and nautical presets.
-- **Data:** Local browser storage.
-- **Network:** GPS uses the browser Geolocation API only. No IP-based location fallback.
+## Observer controls
 
-## 2. Celestial Almanac
-- **Component:** `src/components/AlmanacTab.tsx`
-- **Features:** Daily celestial coordinates and rise/set/twilight calculations.
-- **Data source:** Local astronomy calculations.
+**File:** `src/components/HeaderControls.tsx`
 
-## 3. Interactive Star Chart
-- **Component:** `src/components/StarChartTab.tsx`
-- **Features:** Search and inspect navigational stars and their positions.
-- **Data source:** Local astronomy calculations and bundled star data.
+The shared observer controls accept latitude, longitude, date, clock time and UTC offset. Users can request browser geolocation, restore the device clock, choose a preset location and save named positions. If geolocation is unavailable or denied, coordinates can be entered manually.
 
-## 4. Compass Calculations
-- **Component:** `src/components/CompassTab.tsx`
-- **Features:** Amplitude, azimuth and intercept methods.
-- **Safety:** Input ranges and singular calculation geometry are checked before results are displayed.
+The device timezone is not a reliable substitute for the timezone at every coordinate. The current helper estimates an offset from longitude, with a few regional half-hour cases; users can edit the offset.
 
-## 5. My Helm
-- **Component:** `src/components/MyHelmTab.tsx`
-- **Features:** Saved positions, calculation snapshots, recent history, vessel profiles and preferences.
-- **Storage:** Browser local storage.
-- **Backup:** Versioned JSON export and validated import.
+## Celestial Almanac
 
-## 6. Accuracy
-- **Component:** `src/components/AccuracyTab.tsx`
-- **Features:** Public calculation benchmark cases and comparison against reference values.
-- **Access:** Available to every visitor.
+**File:** `src/components/AlmanacTab.tsx`
 
-## 7. About and Feedback
-- **Component:** `src/components/AboutTab.tsx`
-- **Features:** Project information, navigational disclaimer and public GitHub issue tracker link.
-- **Data:** Static content; no remote visitor counter or feedback submission.
+Shows GHA and declination for the Sun, Moon, planets and selected navigational stars, along with sunrise, sunset, civil and nautical twilight, moonrise, moonset, meridian passage and moon phase. A snapshot can be saved to My Helm.
+
+## Interactive Star Chart
+
+**File:** `src/components/StarChartTab.tsx`
+
+Plots the bundled navigational-star list and selected solar-system bodies on a polar sky view. The list can be searched and filtered to bodies above the horizon. Selecting a star shares the selection with the almanac and compass views.
+
+## Compass Error Calc
+
+**File:** `src/components/CompassTab.tsx`
+
+Provides amplitude, azimuth and intercept methods. It uses the shared observer position and current ephemeris values to prefill selected body data. Users can save calculation results to My Helm.
+
+## My Helm
+
+**File:** `src/components/MyHelmTab.tsx`
+
+Stores named positions, calculation snapshots, recent history, vessel profiles and preferences in browser storage. It includes versioned JSON backup export and restore.
+
+Saved calculations are capped at 50 records; recent history is capped at 15.
+
+## Accuracy
+
+**File:** `src/components/AccuracyTab.tsx`
+
+Provides a fixed set of reference cases and a form for comparing selected values. The automated astronomy tests provide additional reference and geometry checks. The page does not certify all possible inputs or guarantee a universal accuracy limit.
+
+## About and feedback
+
+**Files:** `src/components/AboutTab.tsx`, `src/components/FeedbackSection.tsx`
+
+Shows project information and the navigational disclaimer. The issue-tracker link opens GitHub; no feedback data is posted by the app.
+
+## Offline use
+
+The service worker caches the app shell and same-origin assets after a successful online load. Calculations and saved data remain local. First-time loading, Google Fonts and external links still need a network connection.

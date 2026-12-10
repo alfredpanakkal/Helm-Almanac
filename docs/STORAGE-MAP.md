@@ -1,31 +1,32 @@
-# Storage Map — Helm Almanac
+# Storage map
 
-All personal application data is stored in the current browser profile. There are no user accounts, remote backups, cloud sync queues or telemetry sessions.
+The application stores data in browser `localStorage`. The keys below are defined in `src/utils/localStore.ts` and `src/utils/storage.ts`.
 
-## Browser local storage
-
-| Key | Contents |
-|---|---|
-| `helm_observer_cache` | Observer latitude, longitude, date, time and UTC offset |
-| `helm_saved_waypoints_cache` | Legacy saved waypoints; retained as a migration source |
-| `helm_positions_cache` | Saved navigation positions |
-| `helm_calculations_cache` | Saved calculation snapshots |
-| `helm_history_cache` | Recent calculation history (up to 15 entries) |
-| `helm_vessels_cache` | Local vessel profiles |
-| `helm_preferences_cache` | Theme, units, time and coordinate preferences |
-| `helm_active_tab_cache` | Last selected application tab |
+| Key | Contents | Backup |
+| --- | --- | --- |
+| `helm_observer_cache` | Observer latitude, longitude, date, time and UTC offset | Included |
+| `helm_active_tab_cache` | Last selected application tab | Not included |
+| `helm_saved_waypoints_cache` | Legacy waypoint records using `lat` and `lon` | Included when present |
+| `helm_positions_cache` | Saved positions using `latitude` and `longitude` | Included |
+| `helm_calculations_cache` | Saved calculation snapshots | Included |
+| `helm_history_cache` | Recent calculation history | Included |
+| `helm_vessels_cache` | Vessel profiles | Included |
+| `helm_preferences_cache` | Theme, units, time and coordinate preferences, default tab and optional default position | Included |
 
 ## Legacy waypoint migration
 
-When the current positions list is empty, valid entries from `helm_saved_waypoints_cache` are copied into `helm_positions_cache`. The legacy key is not deleted. Invalid coordinates are ignored.
+When `helm_positions_cache` has no valid positions, `loadSavedPositions` reads the legacy waypoint key. It validates coordinates, maps `lat`/`lon` into `latitude`/`longitude`, supplies a UTC offset of zero when the legacy offset is invalid, and writes the migrated list to the current key.
 
-## Backup and restore
+The legacy key is retained. Migration does not delete the source records.
 
-- My Helm exports a versioned JSON backup (version 1) containing the supported local keys.
-- Import validates the backup version, data shape and observer coordinates before writing.
-- Restore requires explicit confirmation and attempts to roll back partial writes if browser storage rejects an update.
-- Backups should be exported before clearing browser data or moving to another device.
+## Retention
 
-## Offline behaviour
+- Saved calculations: up to 50.
+- Recent history: up to 15.
+- Saved positions and vessels: no application-level count cap is set in the current storage module.
 
-The service worker caches the application shell and same-origin static assets after the first successful visit. Local calculations and stored records do not require a network connection.
+## Backup details
+
+Backup version 1 includes the observer, legacy waypoints when present, positions, calculations, history, vessels and preferences. It does not include the active tab. Import replaces the supported keys; an omitted key is removed during restore.
+
+See [Data and storage](DATA-AND-STORAGE.md) before changing this format.
