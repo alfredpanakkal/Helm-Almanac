@@ -57,8 +57,13 @@ for (const url of urls) {
 
   const html = fs.readFileSync(file, 'utf8');
   const title = html.match(/<title>([\s\S]*?)<\/title>/i)?.[1]?.trim();
-  const description = html.match(/<meta\s+name=["']description["']\s+content=["']([^"']+)["']/i)?.[1];
-  const canonical = html.match(/<link\s+rel=["']canonical["']\s+href=["']([^"']+)["']/i)?.[1];
+  const metaTags = [...html.matchAll(/<meta\b[^>]*>/gi)].map((match) => match[0]);
+  const descriptionTag = metaTags.find((tag) => /\bname=["']description["']/i.test(tag));
+  const description = descriptionTag?.match(/\bcontent=(["'])(.*?)\1/i)?.[2];
+  const canonicalTag = [...html.matchAll(/<link\b[^>]*>/gi)]
+    .map((match) => match[0])
+    .find((tag) => /\brel=["']canonical["']/i.test(tag));
+  const canonical = canonicalTag?.match(/\bhref=(["'])(.*?)\1/i)?.[2];
   const h1Count = (html.match(/<h1\b/gi) ?? []).length;
 
   if (!title) fail(`Missing title: ${url}`);
@@ -71,7 +76,9 @@ for (const url of urls) {
   else if (description.length < 110 || description.length > 170) warnings.push(`Meta description length ${description.length}: ${url}`);
   if (canonical !== url) fail(`Canonical does not match sitemap URL: ${url} (found ${canonical ?? 'none'})`);
   if (h1Count !== 1) fail(`Expected exactly one H1, found ${h1Count}: ${url}`);
-  if (/name=["']robots["'][^>]*content=["'][^"']*noindex/i.test(html)) fail(`Indexable sitemap page contains noindex: ${url}`);
+  const robotsTag = metaTags.find((tag) => /\bname=["']robots["']/i.test(tag));
+  const robotsContent = robotsTag?.match(/\bcontent=(["'])(.*?)\1/i)?.[2] ?? '';
+  if (/\bnoindex\b/i.test(robotsContent)) fail(\`Indexable sitemap page contains noindex: \${url}\`);
 
   const jsonLd = [...html.matchAll(/<script\s+type=["']application\/ld\+json["']\s*>([\s\S]*?)<\/script>/gi)];
   if (jsonLd.length === 0) fail(`Missing JSON-LD structured data: ${url}`);
