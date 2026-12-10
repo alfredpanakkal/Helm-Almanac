@@ -1,8 +1,12 @@
 import React from 'react';
+import { ObserverPosition } from '../types';
+import { AccuracyTab } from './AccuracyTab';
 import { Anchor, Code, Heart, ShieldAlert, ExternalLink } from 'lucide-react';
 import { FeedbackSection } from './FeedbackSection';
 
-export const AboutTab: React.FC = () => {
+interface AboutTabProps { observer: ObserverPosition; onChangeObserver: (newObs: ObserverPosition) => void; }
+
+export const AboutTab: React.FC<AboutTabProps> = ({ observer, onChangeObserver }) => {
 
   return (
     <div className="h-full flex flex-col gap-5 p-3 sm:p-5 overflow-y-auto animate-fadeIn">
@@ -117,6 +121,15 @@ export const AboutTab: React.FC = () => {
         </div>
 
       </div>
+
+      {/* ACCURACY BENCHMARKS, MOVED FROM PRIMARY NAVIGATION */}
+      <section className="space-y-3 pt-2" aria-labelledby="accuracy-section-heading">
+        <div className="border-b border-[var(--line)] pb-2">
+          <h3 id="accuracy-section-heading" className="font-serif font-semibold text-lg text-[var(--ink)]">Accuracy &amp; Verification</h3>
+          <p className="text-xs text-[var(--ink-soft)] mt-1">Benchmark calculations against published reference values and check your own Almanac readings.</p>
+        </div>
+        <AccuracyTab observer={observer} onChangeObserver={onChangeObserver} />
+      </section>
 
       {/* FEEDBACK, QUESTIONS & CONTRIBUTIONS FORM */}
       <FeedbackSection />
