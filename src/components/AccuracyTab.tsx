@@ -76,7 +76,7 @@ const BENCHMARK_CASES: BenchmarkCase[] = [
     id: 'case-3',
     title: 'Navigational Star (Sirius)',
     category: 'Star',
-    description: 'Compares the stored Sirius coordinates with the values held in the app's star table; the table values are not epoch-propagated here.',
+    description: "Compares the stored Sirius coordinates with the values held in the app's star table; the table values are not epoch-propagated here.",
     date: '2026-07-20',
     time: '21:00:00',
     timezone: -7, // Pacific Daylight Time
