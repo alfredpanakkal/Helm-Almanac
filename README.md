@@ -10,7 +10,7 @@ The application has six views:
 
 - **Celestial Almanac:** GHA and declination for the Sun, Moon, planets and selected navigational stars, with rise, set, twilight and meridian-passage times.
 - **Interactive Star Chart:** A polar sky view with calculated altitude and azimuth for the bundled star list and visible solar-system bodies.
-- **Compass Error Calc:** Amplitude, azimuth and intercept workflows for working through compass observations.
+- **Compass Error:** A quick bridge calculator for gyro error, true heading, compass error and deviation, alongside academic Amplitude and Azimuth methods.
 - **My Helm:** Saved positions, calculation records, recent history, vessel details, preferences and JSON backup/restore.
 - **Accuracy:** Reference cases and live comparisons for selected astronomical values.
 - **About:** Project information, limits and a link to the issue tracker.

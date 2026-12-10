@@ -63,7 +63,26 @@ The current interface does not show astronomical twilight at -18°. Events that 
 
 ## Compass workflows
 
-The Compass Error view provides three methods.
+The Compass Error view has a practical Quick Compass Error calculator and two academic learning methods: Amplitude and Azimuth. The Intercept method is not part of the Compass Error workflow.
+
+### Quick Compass Error
+
+The quick calculator accepts a known true bearing (normally a celestial azimuth), gyro bearing, gyro heading, compass heading and magnetic variation. It calculates:
+
+```
+Gyro error = shortest signed difference (true bearing - gyro bearing)
+True heading = normalise(gyro heading + gyro error)
+Compass error = shortest signed difference (true heading - compass heading)
+Deviation = shortest signed difference (compass error - signed magnetic variation)
+```
+
+East is positive and West is negative. Angular differences use the shortest signed difference in the range [-180°, 180°); headings are normalised to [0°, 360°). Variation is entered as a magnitude plus East/West direction. A manual variation is used; this view does not currently calculate WMM variation.
+
+The Nautical Almanac can transfer a computed true azimuth, body name and current observer context directly into Quick Compass Error. The navigator still enters the instrument readings. Magnetic variation is optional for gyro error, true heading and compass error; it is required only to calculate deviation.
+
+### Academic methods
+
+Amplitude and Azimuth remain available as step-by-step academic calculators. Their existing calculation logic is retained. They are intended to help students understand the calculation sequence and should be checked against the relevant teaching reference and approved publications.
 
 ### Amplitude
 
@@ -78,23 +97,6 @@ The rising or setting event and the signs of latitude and declination determine 
 ### Azimuth
 
 The tool accepts declination, GHA and observed altitude. It calculates LHA, then derives the azimuth angle from the spherical triangle. The selected hemisphere and LHA quadrant determine the true bearing. The observed bearing and variation are then used to calculate error and deviation.
-
-### Intercept
-
-The tool calculates computed altitude (Hc) from latitude, declination and LHA:
-
-```
-sin(Hc) = sin(latitude) sin(declination)
-        + cos(latitude) cos(declination) cos(LHA)
-```
-
-It calculates the azimuth using the same spherical relationship, then finds the intercept:
-
-```
-Intercept (nautical miles) = (Ho - Hc) × 60
-```
-
-A positive value is shown as Toward; a negative value is shown as Away. The entered observed altitude (Ho) is expected to be corrected before it is used.
 
 ## Validation and limits
 

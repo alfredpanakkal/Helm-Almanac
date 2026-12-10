@@ -10,19 +10,19 @@ import {
   norm360,
   toRad,
   toDeg,
-  formatNautical
 } from '../utils/astronomy';
-import { Compass, Calculator, Info, Navigation, ArrowRight, Save, Check } from 'lucide-react';
+import { Compass, Calculator, Info, Save, Check } from 'lucide-react';
 import { saveCalculation } from '../utils/localStore';
 import { parseBoundedNumber, isValidObserverCoordinates } from '../utils/inputValidation';
+import { calculateCompassError } from '../utils/compassError';
 
 interface CompassTabProps {
   observer: ObserverPosition;
-  selectedStarName: string;
+  azimuthTransfer?: { body: string; azimuth: number; date: string; time: string; lat: number; lon: number } | null;
 }
 
-export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarName }) => {
-  const [method, setMethod] = useState<'amplitude' | 'azimuth' | 'intercept'>('amplitude');
+export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfer }) => {
+  const [method, setMethod] = useState<'quick' | 'amplitude' | 'azimuth'>('quick');
   const [savedFeedback, setSavedFeedback] = useState<string | null>(null);
 
   const handleSaveSight = (title: string, summary: Record<string, any>) => {
@@ -68,6 +68,69 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
         }
         return { dec: 0, gha: 0 };
     }
+  };
+
+  // ==========================================
+  // QUICK COMPASS ERROR
+  // ==========================================
+  const [quickTrueBearing, setQuickTrueBearing] = useState('');
+  const [quickBody, setQuickBody] = useState('');
+  const [quickGyroBearing, setQuickGyroBearing] = useState('');
+  const [quickGyroHeading, setQuickGyroHeading] = useState('');
+  const [quickCompassHeading, setQuickCompassHeading] = useState('');
+  const [quickVariation, setQuickVariation] = useState('');
+  const [quickVariationDirection, setQuickVariationDirection] = useState<'E' | 'W'>('W');
+  const [showQuickDetails, setShowQuickDetails] = useState(false);
+
+  useEffect(() => {
+    if (!azimuthTransfer) return;
+    setQuickTrueBearing(azimuthTransfer.azimuth.toFixed(1));
+    setQuickBody(azimuthTransfer.body);
+  }, [azimuthTransfer]);
+
+  const parseQuickAngle = (value: string, max = 360) => {
+    if (!value.trim()) return null;
+    return parseBoundedNumber(value, 0, max);
+  };
+  const trueBearingValue = parseQuickAngle(quickTrueBearing);
+  const gyroBearingValue = parseQuickAngle(quickGyroBearing);
+  const gyroHeadingValue = parseQuickAngle(quickGyroHeading);
+  const compassHeadingValue = parseQuickAngle(quickCompassHeading);
+  const variationValue = parseQuickAngle(quickVariation, 180);
+  const quickCoreInputsValid = trueBearingValue !== null && gyroBearingValue !== null &&
+    gyroHeadingValue !== null && compassHeadingValue !== null;
+  const quickVariationValid = !quickVariation.trim() || variationValue !== null;
+  const quickInputsValid = quickCoreInputsValid && quickVariationValid;
+  const quickResult = quickCoreInputsValid ? calculateCompassError({
+    trueBearing: trueBearingValue!,
+    gyroBearing: gyroBearingValue!,
+    gyroHeading: gyroHeadingValue!,
+    compassHeading: compassHeadingValue!,
+    variation: variationValue ?? 0,
+    variationDirection: quickVariationDirection
+  }) : null;
+  const quickGyroError = quickResult?.gyroError ?? null;
+  const quickTrueHeading = quickResult?.trueHeading ?? null;
+  const quickCompassError = quickResult?.compassError ?? null;
+  const quickDeviation = variationValue === null ? null : quickResult?.deviation ?? null;
+  const formatError = (value: number | null) => value === null ? '—' : `${Math.abs(value).toFixed(1)}° ${value >= 0 ? 'E' : 'W'}`;
+
+  const handleSaveQuick = () => {
+    if (!quickInputsValid || quickGyroError === null || quickTrueHeading === null || quickCompassError === null) return;
+    handleSaveSight('Quick Compass Error', {
+      Body: quickBody || 'Manual true bearing',
+      TrueBearing: `${trueBearingValue!.toFixed(1)}°`,
+      GyroBearing: `${gyroBearingValue!.toFixed(1)}°`,
+      GyroHeading: `${gyroHeadingValue!.toFixed(1)}°`,
+      CompassHeading: `${compassHeadingValue!.toFixed(1)}°`,
+      Variation: `${variationValue!.toFixed(1)}° ${quickVariationDirection}`,
+      GyroError: formatError(quickGyroError),
+      TrueHeading: `${quickTrueHeading.toFixed(1)}°`,
+      CompassError: formatError(quickCompassError),
+      Deviation: quickDeviation === null ? 'Not calculated (variation not entered)' : formatError(quickDeviation),
+      ObservationSource: azimuthTransfer ? 'Nautical Almanac' : 'Manual true bearing',
+      ObservationDateTime: azimuthTransfer ? `${azimuthTransfer.date} ${azimuthTransfer.time}` : `${observer.date} ${observer.time}`
+    });
   };
 
   // ==========================================
@@ -216,103 +279,11 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
     });
   };
 
-  // ==========================================
-  // 3. INTERCEPT METHOD STATE & LOGIC
-  // ==========================================
-  const [intBody, setIntBody] = useState('sun');
-  const [intGHADeg, setIntGHADeg] = useState("171");
-  const [intGHAMin, setIntGHAMin] = useState("22.4");
-  const [intDecDeg, setIntDecDeg] = useState("20");
-  const [intDecMin, setIntDecMin] = useState("51.2");
-  const [intDecDir, setIntDecDir] = useState<"N" | "S">("N");
-  const [intHo, setIntHo] = useState("35.5"); // observed corrected altitude
-  const [intObsBearing, setIntObsBearing] = useState("085");
-  const [intVariation, setIntVariation] = useState("2.5");
-  const [intVarDir, setIntVarDir] = useState<"E" | "W">("W");
-  const [intResult, setIntResult] = useState<any>(null);
-
-  useEffect(() => {
-    const data = getBodyAlmanacData(intBody);
-    const absDec = Math.abs(data.dec);
-    setIntDecDeg(String(Math.floor(absDec)));
-    setIntDecMin(((absDec - Math.floor(absDec)) * 60).toFixed(1));
-    setIntDecDir(data.dec >= 0 ? "N" : "S");
-
-    const absGHA = data.gha;
-    setIntGHADeg(String(Math.floor(absGHA)));
-    setIntGHAMin(((absGHA - Math.floor(absGHA)) * 60).toFixed(1));
-  }, [intBody, observer.date, observer.time]);
-
-  const calculateIntercept = () => {
-    if (!isValidObserverCoordinates(observer.lat, observer.lon)) {
-      alert('Set valid observer latitude and longitude before calculating.');
-      return;
-    }
-    const decDeg = parseBoundedNumber(intDecDeg, 0, 90);
-    const decMin = parseBoundedNumber(intDecMin, 0, 59.9999);
-    const ghaDeg = parseBoundedNumber(intGHADeg, 0, 360);
-    const ghaMin = parseBoundedNumber(intGHAMin, 0, 59.9999);
-    const Ho = parseBoundedNumber(intHo, 0, 90);
-    const obsBearing = parseBoundedNumber(intObsBearing, 0, 360);
-    const variation = parseBoundedNumber(intVariation, 0, 180);
-    if (decDeg === null || decMin === null || ghaDeg === null || ghaMin === null || Ho === null || obsBearing === null || variation === null ||
-      (decDeg === 90 && decMin > 0) || (ghaDeg === 360 && ghaMin > 0)) {
-      alert('Enter valid declination, GHA, observed altitude, bearing and variation values.');
-      return;
-    }
-    const latRad = toRad(observer.lat);
-    const dec = (decDeg + decMin / 60) * (intDecDir === 'N' ? 1 : -1);
-    const decRad = toRad(dec);
-    const gha = ghaDeg + ghaMin / 60;
-    const lha = norm360(gha + observer.lon);
-    const lhaRad = toRad(lha);
-    const sinHc = Math.sin(latRad) * Math.sin(decRad) + Math.cos(latRad) * Math.cos(decRad) * Math.cos(lhaRad);
-    if (!Number.isFinite(sinHc) || Math.abs(sinHc) > 1) {
-      alert('Invalid sight-reduction geometry for these inputs.');
-      return;
-    }
-    const HcRad = Math.asin(sinHc);
-    const Hc = toDeg(HcRad);
-    const denominator = Math.cos(latRad) * Math.cos(HcRad);
-    if (Math.abs(denominator) < 1e-10) {
-      alert('Azimuth is undefined for this sight geometry.');
-      return;
-    }
-    const cosZ = (Math.sin(decRad) - Math.sin(latRad) * Math.sin(HcRad)) / denominator;
-    if (!Number.isFinite(cosZ) || Math.abs(cosZ) > 1) {
-      alert('Invalid azimuth geometry for this sight.');
-      return;
-    }
-    const zAngle = toDeg(Math.acos(cosZ));
-    let Zn = lha > 180 ? zAngle : 360 - zAngle;
-    if (observer.lat < 0) Zn = 360 - Zn;
-    Zn = norm360(Zn);
-    const interceptVal = (Ho - Hc) * 60;
-    const interceptDir = interceptVal >= 0 ? 'Toward' : 'Away';
-    let error = Zn - obsBearing;
-    if (error > 180) error -= 360;
-    if (error < -180) error += 360;
-    const errorDir = error >= 0 ? 'E' : 'W';
-    const errorAbs = Math.abs(error);
-    const varSigned = variation * (intVarDir === 'E' ? 1 : -1);
-    const errorSigned = errorAbs * (errorDir === 'E' ? 1 : -1);
-    const devSigned = errorSigned - varSigned;
-    const devDir = devSigned >= 0 ? 'E' : 'W';
-    setIntResult({
-      lha: lha.toFixed(1),
-      hc: Hc.toFixed(2),
-      intercept: `${Math.abs(interceptVal).toFixed(1)}′ ${interceptDir}`,
-      zn: Zn.toFixed(1),
-      error: `${errorAbs.toFixed(1)}° ${errorDir}`,
-      deviation: `${Math.abs(devSigned).toFixed(1)}° ${devDir}`
-    });
-  };
-
   return (
     <div className="space-y-5 animate-fadeIn">
       {/* Tab select methods */}
       <nav aria-label="Compass error calculation method" className="flex border-b border-[var(--line)] pb-2 gap-1 overflow-x-auto">
-        {(['amplitude', 'azimuth', 'intercept'] as const).map((m) => (
+        {(['quick', 'amplitude', 'azimuth'] as const).map((m) => (
           <button
             key={m}
             aria-pressed={method === m}
@@ -323,10 +294,95 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
                 : "bg-[var(--card)] border-[var(--line)] text-[var(--ink-soft)] hover:border-[var(--brass)]"
             }`}
           >
-            {m} Method
+            {m === 'quick' ? 'Quick' : m[0].toUpperCase() + m.slice(1)}
           </button>
         ))}
       </nav>
+
+      {method === 'quick' && (
+        <section className="instrument-panel p-4 sm:p-5 shadow-none space-y-4" aria-labelledby="quick-compass-heading">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 id="quick-compass-heading" className="text-sm font-semibold text-[var(--ink)]">Quick Compass Error</h2>
+              <p className="text-[11px] text-[var(--ink-soft)] mt-1">Enter the true bearing and instrument readings. Results update automatically; variation is only needed for deviation.</p>
+            </div>
+            {quickBody && <span className="text-[10px] font-mono px-2 py-1 rounded bg-[var(--paper-dim)] text-[var(--brass)]">{quickBody}</span>}
+          </div>
+
+          {azimuthTransfer && quickBody && (
+            <div className="rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] px-3 py-2 text-[10px] font-mono text-[var(--ink-soft)]">
+              Almanac observation: {azimuthTransfer.date} {azimuthTransfer.time} · {azimuthTransfer.lat.toFixed(3)}°, {azimuthTransfer.lon.toFixed(3)}°
+            </div>
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">True bearing / azimuth (°T)</label>
+              <input type="number" min="0" max="360" step="0.1" inputMode="decimal" value={quickTrueBearing} onChange={e => setQuickTrueBearing(e.target.value)} placeholder="e.g. 193.1" className="w-full text-sm font-mono p-2.5 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Gyro bearing (°G)</label>
+              <input type="number" min="0" max="360" step="0.1" inputMode="decimal" value={quickGyroBearing} onChange={e => setQuickGyroBearing(e.target.value)} placeholder="Observed gyro bearing" className="w-full text-sm font-mono p-2.5 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Gyro heading (°G)</label>
+              <input type="number" min="0" max="360" step="0.1" inputMode="decimal" value={quickGyroHeading} onChange={e => setQuickGyroHeading(e.target.value)} placeholder="Ship gyro heading" className="w-full text-sm font-mono p-2.5 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Compass heading (°C)</label>
+              <input type="number" min="0" max="360" step="0.1" inputMode="decimal" value={quickCompassHeading} onChange={e => setQuickCompassHeading(e.target.value)} placeholder="Ship compass heading" className="w-full text-sm font-mono p-2.5 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Magnetic variation (°)</label>
+              <input type="number" min="0" max="180" step="0.1" inputMode="decimal" value={quickVariation} onChange={e => setQuickVariation(e.target.value)} placeholder="Variation magnitude" className="w-full text-sm font-mono p-2.5 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Variation direction</label>
+              <select value={quickVariationDirection} onChange={e => setQuickVariationDirection(e.target.value as 'E' | 'W')} className="w-full text-sm font-mono p-2.5 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none">
+                <option value="E">East</option>
+                <option value="W">West</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="bg-[var(--paper-dim)] border border-[var(--line)] rounded-xl p-3 sm:p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-[10px] font-mono uppercase tracking-wider text-[var(--ink-soft)]">Calculated results</h3>
+              <span className="text-[10px] text-[var(--ink-soft)]">East positive · West negative</span>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div><span className="block text-[10px] text-[var(--ink-soft)]">Gyro error</span><strong className="text-lg font-mono text-[var(--ink)]">{formatError(quickGyroError)}</strong></div>
+              <div><span className="block text-[10px] text-[var(--ink-soft)]">True heading</span><strong className="text-lg font-mono text-[var(--ink)]">{quickTrueHeading === null ? '—' : `${quickTrueHeading.toFixed(1)}°`}</strong></div>
+              <div><span className="block text-[10px] text-[var(--ink-soft)]">Compass error</span><strong className="text-lg font-mono text-[var(--ink)]">{formatError(quickCompassError)}</strong></div>
+              <div><span className="block text-[10px] text-[var(--ink-soft)]">Magnetic deviation</span><strong className="text-lg font-mono text-[var(--ink)]">{formatError(quickDeviation)}</strong></div>
+            </div>
+            {!quickCoreInputsValid && <p className="text-[10px] text-[var(--ink-soft)]">Enter the true bearing, gyro bearing, gyro heading and compass heading to calculate compass error. Use 000–360° for bearings and headings.</p>}
+            {quickCoreInputsValid && variationValue === null && <p className="text-[10px] text-[var(--ink-soft)]">Compass error is available. Enter magnetic variation to calculate deviation.</p>}
+            {!quickVariationValid && <p role="alert" className="text-[10px] text-rose-600">Enter a valid variation between 0° and 180°.</p>}
+            <button type="button" onClick={() => setShowQuickDetails(value => !value)} className="text-[11px] text-[var(--brass)] underline underline-offset-2 cursor-pointer">
+              {showQuickDetails ? 'Hide' : 'Show'} calculation details
+            </button>
+            {showQuickDetails && (
+              <div className="border-t border-[var(--line)] pt-3 space-y-1.5 text-[11px] font-mono text-[var(--ink-soft)]">
+                <p>Gyro error = True bearing − Gyro bearing = {formatError(quickGyroError)}</p>
+                <p>True heading = Gyro heading + Gyro error = {quickTrueHeading === null ? '—' : `${quickTrueHeading.toFixed(1)}°`}</p>
+                <p>Compass error = True heading − Compass heading = {formatError(quickCompassError)}</p>
+                <p>Deviation = Compass error − signed variation = {formatError(quickDeviation)}</p>
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={handleSaveQuick} disabled={!quickInputsValid} className="flex-1 min-w-40 py-2.5 px-3 rounded-lg bg-[var(--brass)] text-white text-xs font-mono font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-2">
+              {savedFeedback === 'Quick Compass Error' ? <Check className="w-4 h-4" /> : <Save className="w-4 h-4" />}
+              {savedFeedback === 'Quick Compass Error' ? 'Saved to My Helm' : 'Save observation'}
+            </button>
+            <button type="button" onClick={() => { setQuickTrueBearing(''); setQuickBody(''); setQuickGyroBearing(''); setQuickGyroHeading(''); setQuickCompassHeading(''); setQuickVariation(''); setQuickVariationDirection('W'); }} className="py-2.5 px-4 rounded-lg border border-[var(--line)] text-xs font-mono text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer">
+              Clear
+            </button>
+          </div>
+          <p className="text-[10px] text-[var(--ink-soft)] leading-relaxed">Check the observation time, position, bearing source and variation before using the result. This calculator supports independent checks and does not replace approved bridge procedures.</p>
+        </section>
+      )}
 
       {/* AMPLITUDE COMPONENT VIEW */}
       {method === 'amplitude' && (
@@ -334,7 +390,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
           <div className="flex items-start gap-2.5 bg-[var(--paper-dim)] p-3 rounded-lg border border-[var(--line)]">
             <Info className="w-5 h-5 text-[var(--brass)] shrink-0 mt-0.5" />
             <div className="text-[11px] text-[var(--ink-soft)] leading-relaxed font-sans">
-              <strong>Theoretical Basis:</strong> Observed bearing of a celestial body is taken when its center is exactly on the celestial horizon (rising or setting). Comparison with calculated amplitude yields true compass error.
+              <strong>Academic learning · Captain Subramaniam's Practical Navigation:</strong> Observed bearing of a celestial body is taken when its center is exactly on the celestial horizon (rising or setting). Comparison with calculated amplitude yields true compass error.
             </div>
           </div>
 
@@ -520,7 +576,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
           <div className="flex items-start gap-2.5 bg-[var(--paper-dim)] p-3 rounded-lg border border-[var(--line)]">
             <Info className="w-5 h-5 text-[var(--brass)] shrink-0 mt-0.5" />
             <div className="text-[11px] text-[var(--ink-soft)] leading-relaxed font-sans">
-              <strong>Azimuth Sight Formula:</strong> Compute True Azimuth Zn using spherical trigonometry on GHA, Declination, Assumed Position, and Observed Altitude. Excellent for compass validation at sea.
+              <strong>Academic learning · Captain Subramaniam's Practical Navigation — Azimuth Method:</strong> Compute True Azimuth Zn using spherical trigonometry on GHA, Declination, Assumed Position, and Observed Altitude. Excellent for compass validation at sea.
             </div>
           </div>
 
@@ -705,221 +761,6 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, selectedStarNa
         </div>
       )}
 
-      {/* INTERCEPT METHOD VIEW */}
-      {method === 'intercept' && (
-        <div className="instrument-panel p-4 sm:p-5 shadow-none space-y-4">
-          <div className="flex items-start gap-2.5 bg-[var(--paper-dim)] p-3 rounded-lg border border-[var(--line)]">
-            <Info className="w-5 h-5 text-[var(--brass)] shrink-0 mt-0.5" />
-            <div className="text-[11px] text-[var(--ink-soft)] leading-relaxed font-sans">
-              <strong>Intercept Method (Marcq St. Hilaire):</strong> Solves the spherical triangle for the Assumed Position (AP). Computes Hc. The difference `Ho - Hc` (Intercept) tells you how many nautical miles to move Toward or Away from the GP along the Azimuth line to construct your LOP (Line of Position).
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-3">
-              <div>
-                <label className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Celestial Body</label>
-                <select
-                  value={intBody}
-                  onChange={(e) => setIntBody(e.target.value)}
-                  className="w-full text-xs font-mono p-2 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
-                >
-                  <option value="sun">Sun</option>
-                  <option value="moon">Moon</option>
-                  <option value="venus">Venus</option>
-                  <option value="mars">Mars</option>
-                  <option value="jupiter">Jupiter</option>
-                  <option value="saturn">Saturn</option>
-                </select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">GHA Degrees</label>
-                  <input
-                    type="number"
-                    value={intGHADeg}
-                    onChange={(e) => setIntGHADeg(e.target.value)}
-                    className="w-full text-xs font-mono p-2 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">GHA Minutes</label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={intGHAMin}
-                    onChange={(e) => setIntGHAMin(e.target.value)}
-                    className="w-full text-xs font-mono p-2 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Declination (Dec)</label>
-                <div className="flex items-center gap-1">
-                  <input
-                    type="number"
-                    value={intDecDeg}
-                    onChange={(e) => setIntDecDeg(e.target.value)}
-                    className="w-16 text-center text-xs font-mono p-2 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
-                  />
-                  <span className="text-xs">°</span>
-                  <input
-                    type="number"
-                    value={intDecMin}
-                    onChange={(e) => setIntDecMin(e.target.value)}
-                    className="w-20 text-center text-xs font-mono p-2 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
-                  />
-                  <span className="text-xs">′</span>
-                  <select
-                    value={intDecDir}
-                    onChange={(e) => setIntDecDir(e.target.value as "N" | "S")}
-                    className="text-xs font-mono p-2 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
-                  >
-                    <option value="N">N</option>
-                    <option value="S">S</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Observed Alt (Ho)</label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={intHo}
-                    onChange={(e) => setIntHo(e.target.value)}
-                    className="w-full text-xs font-mono p-2 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Compass Bearing</label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={intObsBearing}
-                    onChange={(e) => setIntObsBearing(e.target.value)}
-                    className="w-full text-xs font-mono p-2 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Var (°)</label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={intVariation}
-                    onChange={(e) => setIntVariation(e.target.value)}
-                    className="w-full text-xs font-mono p-2 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Var Direction</label>
-                  <select
-                    value={intVarDir}
-                    onChange={(e) => setIntVarDir(e.target.value as "E" | "W")}
-                    className="w-full text-xs font-mono p-2 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
-                  >
-                    <option value="W">W</option>
-                    <option value="E">E</option>
-                  </select>
-                </div>
-              </div>
-
-              <button
-                onClick={calculateIntercept}
-                className="w-full bg-[var(--brass)] hover:opacity-90 text-white font-mono text-xs font-semibold py-2.5 rounded-lg border border-[var(--brass-line)] cursor-pointer shadow-sm transition-all flex items-center justify-center gap-1.5"
-              >
-                <Calculator className="w-4 h-4" /> Reduce Sight (Intercept)
-              </button>
-            </div>
-
-            {/* RESULTS OUTPUT */}
-            <div className="bg-[var(--paper-dim)] border border-[var(--line)] rounded-xl p-4 flex flex-col justify-between font-mono text-xs space-y-3">
-              {intResult ? (
-                <>
-                  <div className="space-y-2">
-                    <div className="text-[10px] text-[var(--brass)] font-bold tracking-wider uppercase border-b border-[var(--line)] pb-1.5">
-                      Sight Reduction Calculations
-                    </div>
-                    <div className="flex justify-between py-1">
-                      <span className="text-[var(--ink-soft)]">LHA (Assumed):</span>
-                      <span className="font-semibold text-[var(--ink)]">{intResult.lha}°</span>
-                    </div>
-                    <div className="flex justify-between py-1">
-                      <span className="text-[var(--ink-soft)]">Computed Altitude (Hc):</span>
-                      <span className="font-semibold text-[var(--ink)]">{intResult.hc}°</span>
-                    </div>
-                    <div className="flex justify-between py-1 border-b border-[var(--line)] pb-1.5">
-                      <span className="text-[var(--ink-soft)]">Observed Altitude (Ho):</span>
-                      <span className="font-semibold text-[var(--ink)]">{parseFloat(intHo).toFixed(1)}°</span>
-                    </div>
-                    <div className="flex justify-between py-1">
-                      <span className="text-[var(--ink-soft)] font-bold text-[var(--brass)]">Intercept (a):</span>
-                      <span className="font-bold text-[var(--brass)] flex items-center gap-1">
-                        <ArrowRight className="w-3.5 h-3.5" /> {intResult.intercept}
-                      </span>
-                    </div>
-                    <div className="flex justify-between py-1 border-b border-[var(--line)] pb-1.5">
-                      <span className="text-[var(--ink-soft)] font-bold">True Azimuth (Zn):</span>
-                      <span className="font-bold text-[var(--brass)]">{intResult.zn}° (T)</span>
-                    </div>
-                    <div className="flex justify-between py-1">
-                      <span className="text-[var(--ink-soft)]">Compass Error:</span>
-                      <span className="font-bold text-red-600">{intResult.error}</span>
-                    </div>
-                    <div className="flex justify-between py-1 border-t border-[var(--line)] pt-1.5">
-                      <span className="text-[var(--ink-soft)] font-bold">Deviation:</span>
-                      <span className="font-bold text-emerald-700">{intResult.deviation}</span>
-                    </div>
-                  </div>
-                  <div className="text-[10px] text-[var(--ink-soft)] leading-relaxed border-t border-[var(--line)] pt-2 mt-2 bg-[var(--card)] p-2 rounded border border-[var(--line)]">
-                    <strong>LOP Plotting Instructions:</strong><br />
-                    1. Mark Assumed Position on chart.<br />
-                    2. Draw Azimuth line at {intResult.zn}°.<br />
-                    3. Measure {intResult.intercept} along Azimuth line.<br />
-                    4. Draw perpendicular line (LOP).
-                  </div>
-                  <div className="pt-2">
-                    <button
-                      onClick={() => handleSaveSight(`Sight Reduction (${intBody.toUpperCase()})`, {
-                        Body: intBody,
-                        Hc: `${intResult.hc}°`,
-                        Ho: `${parseFloat(intHo).toFixed(1)}°`,
-                        Intercept: intResult.intercept,
-                        TrueZn: `${intResult.zn}°`,
-                        CompassError: intResult.error
-                      })}
-                      className="w-full py-1.5 px-3 bg-[var(--paper-dim)] border border-[var(--line)] hover:border-[var(--brass)] rounded text-xs font-mono text-[var(--ink)] cursor-pointer flex items-center justify-center gap-1.5 transition-colors"
-                    >
-                      {savedFeedback?.includes('Reduction') ? (
-                        <>
-                          <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                          <span className="text-emerald-700 dark:text-emerald-400">Saved to My Helm</span>
-                        </>
-                      ) : (
-                        <>
-                          <Save className="w-3.5 h-3.5 text-[var(--brass)]" />
-                          <span>Save Sight to My Helm</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <div className="h-full flex flex-col items-center justify-center text-center text-[var(--ink-soft)] opacity-60 py-12">
-                  <Compass className="w-10 h-10 stroke-1 mb-2 text-[var(--brass)]" />
-                  Enter sight parameters and compute to see results.
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
