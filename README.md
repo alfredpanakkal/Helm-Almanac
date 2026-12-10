@@ -1,15 +1,25 @@
 # Helm Almanac
 
-A public, local-first nautical almanac and celestial navigation toolkit for mariners. Calculations and saved data run in your browser; no account or cloud database is required.
+Helm Almanac is a browser-based nautical almanac and celestial-navigation calculator. It gives mariners daily celestial data, sight-planning tools and a place to keep local navigation notes.
 
-## Requirements
+Open the application at [almanac.helmology.com](https://almanac.helmology.com/).
 
-- [Bun](https://bun.sh/) 1.4.4
-- Node.js 22 or newer
+## What it does
 
-## Local development
+The application has six views:
 
-Install the exact dependencies recorded in the Bun lockfile:
+- **Celestial Almanac:** GHA and declination for the Sun, Moon, planets and selected navigational stars, with rise, set, twilight and meridian-passage times.
+- **Interactive Star Chart:** A polar sky view with calculated altitude and azimuth for the bundled star list and visible solar-system bodies.
+- **Compass Error Calc:** Amplitude, azimuth and intercept workflows for working through compass observations.
+- **My Helm:** Saved positions, calculation records, recent history, vessel details, preferences and JSON backup/restore.
+- **Accuracy:** Reference cases and live comparisons for selected astronomical values.
+- **About:** Project information, limits and a link to the issue tracker.
+
+The calculations run in the browser. The app does not require an account, application server or cloud database.
+
+## Development setup
+
+The repository pins Bun 1.4.4 in `package.json`. Install the locked dependencies with:
 
 ```bash
 bun install --frozen-lockfile
@@ -21,7 +31,11 @@ Start the Vite development server:
 bun run dev
 ```
 
-Run tests, the TypeScript check and production build:
+The development server listens on port 3000.
+
+## Checks
+
+Run the same checks used by GitHub Actions:
 
 ```bash
 bun run test
@@ -29,52 +43,40 @@ bun run lint
 bun run build
 ```
 
-The production build is written to `dist/`.
+- `bun run test` runs the Node test files through `tsx`.
+- `bun run lint` runs TypeScript with `tsc --noEmit`; it is not an ESLint command.
+- `bun run build` type-checks the project, then creates the Vite production build in `dist/`.
 
-## Local data and backups
+To preview a production build locally, run `bun run start`.
 
-Saved positions, calculations, history, vessels, observer settings and preferences are stored in the browser. Use **My Helm → Preferences → Export backup** before changing devices or clearing site data. Import accepts versioned Helm Almanac JSON backups and validates them before restoring.
+## Local data
 
-The app caches its application shell and same-origin build assets after the first successful load. Geolocation requires browser permission; if unavailable, enter coordinates manually.
+The current browser profile stores observer settings, positions, saved calculations, history, vessel profiles and preferences. Data does not sync to another browser or device.
 
-## Cloudflare Workers hosting
+Before clearing site data or changing devices, open **My Helm → Preferences → Export backup** and keep the JSON file somewhere safe. Import replaces the supported local data in the current browser; it does not merge records. Read [Data and storage](docs/DATA-AND-STORAGE.md) before changing storage code.
 
-Helm Almanac is a Vite single-page application. Cloudflare Workers serves the generated static assets. The application has no authentication, database, or application backend.
+The application can cache its shell and same-origin build assets for return visits without a connection. A first visit still needs a network connection. Browser geolocation also needs permission; manual coordinates remain available.
 
-The repository includes `wrangler.jsonc` with:
+## Hosting
 
-- Worker name: `helm-almanac`
-- Static asset directory: `./dist`
-- SPA fallback: `single-page-application`
+Cloudflare Workers serves the static Vite build. The deployment configuration is in `wrangler.jsonc`; it points to `dist/` and uses the single-page application fallback.
 
-### Connect GitHub to Workers Builds
+The repository's Cloudflare setup is described in [Deployment](docs/DEPLOYMENT.md). Do not add application secrets, a database or a server API for features that can run locally.
 
-1. Open **Cloudflare Dashboard → Workers & Pages**.
-2. Create a Worker connected to GitHub, or open the existing Worker and connect its repository under **Settings → Builds**.
-3. Select `alfredpanakkal/Helm-Almanac`.
-4. Set the production branch to `main`.
-5. Set the root directory to `/`.
-6. Set the build command to `bun run build`.
-7. Keep the deploy command as `npx wrangler deploy`.
-8. Save and deploy. Workers Builds reads the pinned Bun version from `package.json`.
+## Project documentation
 
-No Cloudflare API token or application secret is required in the repository when using the dashboard-managed Workers Builds connection.
+- [Architecture](docs/ARCHITECTURE.md)
+- [Design system](design.md)
+- [Calculation methods and limits](docs/CALCULATIONS.md)
+- [Data and storage](docs/DATA-AND-STORAGE.md)
+- [Deployment](docs/DEPLOYMENT.md)
+- [Testing](docs/TESTING.md)
+- [Contributing](CONTRIBUTING.md)
+- [AI agent instructions](AGENTS.md)
 
-### Production domain
+## Safety note
 
-1. Verify the generated `workers.dev` URL after the first successful deployment.
-2. Add the intended custom domain under the Worker settings.
-3. Verify HTTPS, DNS, redirects and direct page refreshes.
-4. Test browser storage, backup/restore and offline behaviour on the deployed hostname.
-5. Set the final canonical URL, Open Graph URLs, sitemap and robots.txt to the chosen production domain before announcing the site.
-
-Cloudflare Workers is the production hosting target. The application does not depend on Vercel or another hosting provider.
-
-## Notes
-
-- The Vite build runs `tsc --noEmit` before `vite build`.
-- Client-side routing falls back to `index.html` for paths without a matching static asset.
-- Saved data stays in the browser that created it. Export a backup before clearing browser data or changing devices.
+Helm Almanac is a calculation aid and learning reference. It is not a certified replacement for an approved nautical almanac, official publications, bridge procedures or independent checks. Verify results before using them for navigation.
 
 ## Portfolio
 
