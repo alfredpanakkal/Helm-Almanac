@@ -96,7 +96,7 @@ export const AboutTab: React.FC<AboutTabProps> = ({ observer, onChangeObserver }
         <h3 id="author-heading" className="font-serif font-semibold text-sm text-[var(--ink)]">Who built it</h3>
       </div>
       <p className="text-xs sm:text-sm text-[var(--ink-soft)] leading-relaxed">
-        Alfred Panakkal, a merchant navy officer, built Helm Almanac as a practical way to work with celestial navigation calculations in a browser. The project is released under the MIT licence. The source code is available for inspection; compare its output with the publications and methods you use on board.
+        Alfred Panakkal, a merchant navy officer, built Helm Almanac as a practical way to work with celestial navigation calculations in a browser. The project uses the PolyForm Noncommercial License 1.0.0. Compare its output with the publications and methods you use on board.
       </p>
     </section>
 
