@@ -127,8 +127,8 @@ const PZXDiagram: React.FC<{ latitude: number; declination: number; zenithDistan
         <path d={pathFromPoints(primeMeridian)} fill="none" stroke="#f59e0b" strokeWidth="1.5" opacity=".8"/>
         <path d={pathFromPoints(antiMeridian)} fill="none" stroke="#f59e0b" strokeWidth="1.5" strokeDasharray="4 3" opacity=".55"/>
         <g fontSize="8" fill="currentColor" pointerEvents="none">
-          <text x={equinoxA.x+5} y={equinoxA.y-5}>Equinoctial ref.</text>
-          <text x={equinoxB.x-5} y={equinoxB.y+12} textAnchor="end">Opposite point</text>
+          <text x={equinoxA.x+5} y={equinoxA.y-5}>Equator reference</text>
+          <text x={equinoxB.x-5} y={equinoxB.y+12} textAnchor="end">Equator opposite</text>
           <text x={project(primeMeridian[24]).x+7} y={project(primeMeridian[24]).y-4}>Prime meridian · 0°</text>
           <text x={project(antiMeridian[24]).x-7} y={project(antiMeridian[24]).y-4} textAnchor="end">Anti-meridian · 180°</text>
         </g>
@@ -153,7 +153,7 @@ const PZXDiagram: React.FC<{ latitude: number; declination: number; zenithDistan
         <span><strong style={{color:'#f59e0b'}}>┄ ┄</strong> Anti-meridian (180°)</span>
         <span><strong style={{color:'#0ea5e9'}}>━━</strong> P–X arc</span>
       </div>
-      <p className="mt-2 text-[9px] text-[var(--ink-soft)]">The equinoctial is the celestial equator. The prime meridian and anti-meridian are opposite reference halves of a meridian great circle. Rotate to inspect their positions; this is a teaching model, not a navigational plotting instrument.</p>
+      <p className="mt-2 text-[9px] text-[var(--ink-soft)]">The equinoctial is the celestial equator. The prime meridian (0°) and anti-meridian (180°) are shown as opposite halves of a reference meridian great circle; their orientation here is illustrative, not tied to Greenwich. Rotate to inspect the globe; this is a teaching model, not a navigational plotting instrument.</p>
     </div>
   );
 };
