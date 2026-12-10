@@ -617,18 +617,20 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
                     <strong>Plotting Check:</strong><br />
                     True Zn = Compass Bearing ({ampResult.obsBearing}°) + Error ({ampResult.error}) = {ampResult.checkTrue}° ✓
                   </div>
-                  <AmplitudeCalculationDetails
-                    latitude={observer.lat}
-                    declination={(Number(ampDecDeg) + Number(ampDecMin) / 60) * (ampDecDir === 'N' ? 1 : -1)}
-                    observedBearing={Number(ampObsBearing)}
-                    variation={Number(ampVariation)}
-                    variationDirection={ampVarDir}
-                    event={ampRiseSet}
-                    trueAmplitude={ampResult.amplitudeDegrees}
-                    trueAzimuth={Number(ampResult.trueZn)}
-                    compassError={ampResult.error}
-                    deviation={ampResult.deviation}
-                  />
+                  {ampBody === 'sun' && (
+                    <AmplitudeCalculationDetails
+                      latitude={observer.lat}
+                      declination={(Number(ampDecDeg) + Number(ampDecMin) / 60) * (ampDecDir === 'N' ? 1 : -1)}
+                      observedBearing={Number(ampObsBearing)}
+                      variation={Number(ampVariation)}
+                      variationDirection={ampVarDir}
+                      event={ampRiseSet}
+                      trueAmplitude={ampResult.amplitudeDegrees}
+                      trueAzimuth={Number(ampResult.trueZn)}
+                      compassError={ampResult.error}
+                      deviation={ampResult.deviation}
+                    />
+                  )}
                   <div className="pt-2">
                     <button
                       onClick={() => handleSaveSight(`Amplitude Sight (${ampBody.toUpperCase()})`, {
