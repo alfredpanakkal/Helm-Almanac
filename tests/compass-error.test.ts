@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateCompassError, signedAngleDifference } from '../src/utils/compassError';
+import { calculateCompassError, calculateRequiredCompassHeading, interpolateDeviationCard, signedAngleDifference } from '../src/utils/compassError';
 
 describe('quick compass error calculations', () => {
   it('reproduces the supplied bridge observation example', () => {
@@ -48,5 +48,27 @@ describe('quick compass error calculations', () => {
       trueBearing: 361, gyroBearing: 86, gyroHeading: 229, compassHeading: 237,
       variation: 7.5, variationDirection: 'W'
     }), RangeError);
+  });
+});
+
+describe('reverse deviation and deviation-card interpolation', () => {
+  it('calculates the required compass heading using signed variation and deviation', () => {
+    assert.equal(calculateRequiredCompassHeading(120, -3, 2), 121);
+    assert.equal(calculateRequiredCompassHeading(2, 3, -2), 1);
+  });
+
+  it('interpolates between deviation-card entries', () => {
+    const points = [{ heading: 0, deviation: 1 }, { heading: 10, deviation: 3 }];
+    assert.equal(interpolateDeviationCard(5, points), 2);
+  });
+
+  it('interpolates across north using the shortest deviation change', () => {
+    const points = [{ heading: 350, deviation: 2 }, { heading: 10, deviation: 4 }];
+    assert.equal(interpolateDeviationCard(0, points), 3);
+  });
+
+  it('rejects duplicate card headings and insufficient points', () => {
+    assert.throws(() => interpolateDeviationCard(5, [{ heading: 0, deviation: 1 }]), RangeError);
+    assert.throws(() => interpolateDeviationCard(5, [{ heading: 0, deviation: 1 }, { heading: 360, deviation: 2 }]), RangeError);
   });
 });
