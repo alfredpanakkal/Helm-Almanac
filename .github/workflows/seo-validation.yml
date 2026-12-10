@@ -28,4 +28,16 @@ jobs:
         with:
           node-version: 22
       - name: Validate SEO metadata and links
-        run: npm run seo:check
+        run: |
+          set +e
+          npm run seo:check 2>&1 | tee seo-check.log
+          result=${PIPESTATUS[0]}
+          echo "SEO validation exit code: ${result}" >> "$GITHUB_STEP_SUMMARY"
+          exit "${result}"
+      - name: Upload SEO validation output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seo-validation-output
+          path: seo-check.log
+          if-no-files-found: ignore
