@@ -26,7 +26,6 @@ interface AzimuthDetailsProps extends SharedProps {
 }
 
 const fmt = (value: number, places = 7) => Number.isFinite(value) ? value.toFixed(places) : '—';
-const signed = (value: number, places = 1) => `${Math.abs(value).toFixed(places)}° ${value >= 0 ? 'E' : 'W'}`;
 const dms = (value: number) => {
   const abs = Math.abs(value);
   return `${Math.floor(abs)}° ${((abs - Math.floor(abs)) * 60).toFixed(1)}′ ${value >= 0 ? 'N' : 'S'}`;
@@ -78,7 +77,17 @@ export const AmplitudeCalculationDetails: React.FC<AmplitudeDetailsProps> = (pro
       <DetailStep title="5. Convert amplitude to true azimuth" substitution={`True azimuth = ${trueAzimuth.toFixed(1)}° (T)`} />
       <DetailStep title="6. Calculate compass error" formula="Compass error = True azimuth − Compass azimuth (shortest signed difference)" substitution={`True azimuth = ${trueAzimuth.toFixed(1)}° · Compass azimuth = ${observedBearing.toFixed(1)}°`} result={`Compass error = ${compassError}`} />
       <DetailStep title="7. Calculate deviation" formula="Deviation = Compass error − signed variation" substitution={`Variation = ${Math.abs(signedVar).toFixed(1)}° ${variationDirection} · Compass error = ${compassError}`} result={`Deviation = ${deviation}`} />
-      <div className="font-sans text-[10px] text-[var(--ink-soft)] pt-2">At latitude 00°00′, amplitude equals declination in magnitude. Name it using the same rising/setting prefix and declination suffix. The book's worked amplitude example uses Nautical Tables; the calculator steps here expand its stated formula.</div>
+      <div className="font-sans text-[10px] text-[var(--ink-soft)] pt-3 space-y-2">
+        <strong>Remarks (Practical Navigation, Chapter 14)</strong>
+        <p>(1) LMT of sunrise or sunset from the Almanac needs only be interpolated and taken in whole minutes of time.</p>
+        <p>(2) When entering Nautical Tables for true amplitude, great care must be taken during interpolation to ensure accurate results.</p>
+        <p>(3) The prefix of true amplitude is E if the body is rising and W if the body is setting. Its suffix is the same as that of declination.</p>
+        <p>(4) Amp E20°N means: Sun's bearing is 20° to N of E — 070°(T). Similarly, true amplitude E10°S = true bearing 100°; W15°N = true bearing 285°; W9.5°S = true bearing 260.5°.</p>
+        <p>(5) Sometimes the time of observation of the amplitude is given in the problem. Then the given time should be used for calculation. It is, however, necessary to remove any ambiguity of chron time as explained in Chapter 12.</p>
+        <p>(6) If the latitude is 00°00′, the value of the amplitude is equal to the value of the declination. Naming of the amplitude is done as usual.</p>
+        <p>(7) Amplitude can also be worked out by the formula: Sin amp = Sin dec × Sec lat.</p>
+        <p className="pt-1">This panel expands the scientific-calculator formula. The book's worked amplitude example uses Nautical Tables. This form does not collect sunrise/sunset Almanac time or chronometer correction, so those time-reduction steps are not calculated here.</p>
+      </div>
     </DetailToggle>
   );
 };
@@ -119,7 +128,15 @@ export const AzimuthCalculationDetails: React.FC<AzimuthDetailsProps> = (props) 
       <DetailStep title="7. Name and convert the azimuth" substitution={`Prefix follows C (${cName}); suffix follows LHA (${azSuffix}).`} result={`True azimuth = ${calculatedBearing.toFixed(1)}° (T) · Existing calculator result = ${trueAzimuth.toFixed(1)}° (T)`} />
       <DetailStep title="8. Calculate compass error" formula="Compass error = True azimuth − Compass azimuth (shortest signed difference)" substitution={`True azimuth = ${trueAzimuth.toFixed(1)}° · Compass azimuth = ${observedBearing.toFixed(1)}°`} result={`Compass error = ${compassError}`} />
       <DetailStep title="9. Calculate deviation" formula="Deviation = Compass error − signed variation" substitution={`Variation = ${variation.toFixed(1)}° ${variationDirection} · Signed variation = ${signedVar.toFixed(1)}°`} result={`Deviation = ${deviation}`} />
-      <div className="font-sans text-[10px] text-[var(--ink-soft)] pt-2">A's naming follows the LHA ranges in the book. When P exceeds 90°, the negative sign in A is ignored and its name is changed. Verify the named quadrant against the Nautical Tables convention before relying on the result.</div>
+      <div className="font-sans text-[10px] text-[var(--ink-soft)] pt-3 space-y-2">
+        <strong>Remarks (Practical Navigation, Chapter 14)</strong>
+        <p>(1) The actual procedure of entering ABC Tables is not explained here as this is done in the Nautical Tables themselves.</p>
+        <p>(2) Whilst using Norie's Tables: A is normally named opposite to latitude (i.e. when LHA is between 270° and 090°) and the same as latitude in unusual cases (i.e. when LHA is between 090° and 270°). B is named the same as declination. For naming C: if A and B are of the same name, add and retain name; if of contrary names, subtract and retain name of larger one. The azimuth prefix N or S is the name of C, whereas the suffix E or W depends on the value of LHA. If LHA is between 0° and 180°, the body lies to the West; if it is between 180° and 360°, the body lies to the East.</p>
+        <p>(3) When the latitude is 00°00′, it may be named N or S.</p>
+        <p>(4) The calculation of deviation is a matter of elementary chart-work. Variation is added or subtracted to compass error according to its direction; use the signed relationship shown in the result.</p>
+        <p>When P is greater than 90°, the minus sign obtained for A is to be ignored as it is taken care of by changing the name of A.</p>
+        <p>This form uses the GHA and declination entered above. It does not calculate chronometer correction or Almanac interpolation.</p>
+      </div>
     </DetailToggle>
   );
 };
