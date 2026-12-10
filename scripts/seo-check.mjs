@@ -78,7 +78,7 @@ for (const url of urls) {
   if (h1Count !== 1) fail(`Expected exactly one H1, found ${h1Count}: ${url}`);
   const robotsTag = metaTags.find((tag) => /\bname=["']robots["']/i.test(tag));
   const robotsContent = robotsTag?.match(/\bcontent=(["'])(.*?)\1/i)?.[2] ?? '';
-  if (/\bnoindex\b/i.test(robotsContent)) fail(\`Indexable sitemap page contains noindex: \${url}\`);
+  if (/\bnoindex\b/i.test(robotsContent)) fail('Indexable sitemap page contains noindex: ' + url);
 
   const jsonLd = [...html.matchAll(/<script\s+type=["']application\/ld\+json["']\s*>([\s\S]*?)<\/script>/gi)];
   if (jsonLd.length === 0) fail(`Missing JSON-LD structured data: ${url}`);
