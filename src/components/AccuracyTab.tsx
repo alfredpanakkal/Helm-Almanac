@@ -44,7 +44,7 @@ const BENCHMARK_CASES: BenchmarkCase[] = [
     id: 'case-1',
     title: 'J2000.0 Standard Epoch (Sun)',
     category: 'Sun',
-    description: 'The golden standard astronomical epoch (12:00 UTC on Jan 1, 2000). Evaluates deep-space solar tracking accuracy.',
+    description: 'Example comparison at J2000.0 (2000-01-01 12:00 UTC). Check the stored values against a traceable source before treating this as a benchmark.',
     date: '2000-01-01',
     time: '12:00:00',
     timezone: 0,
@@ -60,7 +60,7 @@ const BENCHMARK_CASES: BenchmarkCase[] = [
     id: 'case-2',
     title: 'Summer Solstice (Greenwich)',
     category: 'Sun',
-    description: 'Evaluating solar coordinates at high summer declination on the Prime Meridian.',
+    description: 'Example solar-coordinate comparison for the June solstice near Greenwich.',
     date: '2026-06-21',
     time: '12:00:00',
     timezone: 0,
@@ -76,7 +76,7 @@ const BENCHMARK_CASES: BenchmarkCase[] = [
     id: 'case-3',
     title: 'Navigational Star (Sirius)',
     category: 'Star',
-    description: 'Verifies star coordinate propagation, stellar coordinates, and Sidereal Hour Angle alignment.',
+    description: "Compares the stored Sirius coordinates with the values held in the app's star table; the table values are not epoch-propagated here.",
     date: '2026-07-20',
     time: '21:00:00',
     timezone: -7, // Pacific Daylight Time
@@ -89,9 +89,9 @@ const BENCHMARK_CASES: BenchmarkCase[] = [
   },
   {
     id: 'case-4',
-    title: 'Lunar Gravity Perturbations',
+    title: 'Moon Position Comparison',
     category: 'Moon',
-    description: 'Lunar motion is highly perturbed by Earth/Sun gravity. This checks our analytical lunar perturbation series.',
+    description: 'Example lunar-coordinate comparison. Confirm the stored values and reference epoch before interpreting the difference.',
     date: '2026-07-19',
     time: '07:30:00',
     timezone: 0,
@@ -104,9 +104,9 @@ const BENCHMARK_CASES: BenchmarkCase[] = [
   },
   {
     id: 'case-5',
-    title: 'Venus Heliocentric Orbit',
+    title: 'Venus Position Comparison',
     category: 'Planet',
-    description: 'Evaluates the heliocentric elliptical Keplerian propagation for the brightest navigational planet.',
+    description: 'Example Venus-coordinate comparison. The displayed result is geocentric; this case does not validate a heliocentric orbit.',
     date: '2026-10-15',
     time: '06:00:00',
     timezone: 0,
@@ -121,7 +121,7 @@ const BENCHMARK_CASES: BenchmarkCase[] = [
     id: 'case-6',
     title: 'Cochin Twilight & Sunrise',
     category: 'Times',
-    description: 'Cross-verifies dynamic atmospheric refraction integration for civil and nautical day transitions.',
+    description: 'Example comparison of rise, set and civil-twilight times for the selected location and UTC offset.',
     date: '2026-07-19',
     time: '13:00:00', // Reference time for the day
     timezone: 5.5,
@@ -272,7 +272,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
   const avgGhaErr = ghaErrors.reduce((sum, e) => sum + e, 0) / (ghaErrors.length || 1);
   const avgDecErr = decErrors.reduce((sum, e) => sum + e, 0) / (decErrors.length || 1);
   const avgTimeErr = timeErrors.reduce((sum, e) => sum + e, 0) / (timeErrors.length || 1);
-  const maxErr = Math.max(...allResults.map(r => r.error));
+  const maxErr = Math.max(...allResults.filter(r => r.unit === "′").map(r => r.error));
 
   const applyCaseToObserver = () => {
     onChangeObserver({
@@ -288,7 +288,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
   const handleUserCrossCheck = () => {
     const rawVal = parseFloat(userOfficialVal);
     if (isNaN(rawVal)) {
-      alert("Please enter a valid decimal number for reference coordinate.");
+      alert("Enter a valid decimal reference value.");
       return;
     }
 
@@ -322,9 +322,9 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
       delta = Math.abs(computedVal - rawVal) * 60;
     }
 
-    let rating = "Excellent (Under 0.5′)";
-    if (delta > 0.5 && delta <= 1.5) rating = "Highly Precise (Under 1.5′)";
-    else if (delta > 1.5) rating = "Acceptable Backup Precision";
+    let rating = "Below threshold (Under 0.5′)";
+    if (delta > 0.5 && delta <= 1.5) rating = "Difference within 1.5′";
+    else if (delta > 1.5) rating = "Difference exceeds the comparison threshold";
 
     setUserResult({
       computed: computedStr,
@@ -345,11 +345,10 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
           </div>
           <div className="flex-1 space-y-1">
             <h3 className="font-serif font-semibold text-base text-[var(--ink)]">
-              Admiralty &amp; USNO Accuracy Verification
+              Example Calculation Comparisons
             </h3>
             <p className="text-xs text-[var(--ink-soft)] leading-relaxed">
-              Our mathematical model propagates planetary and solar positions using J2000.0 semi-analytical theories. 
-              Below is a live evaluation comparing our outputs directly against the <strong>Gold Standard US Naval Observatory (USNO) Nautical Almanac</strong> data.
+              These cases compare live outputs with values stored in this application. Source citations and calculation conventions are not shown here, so treat the differences as diagnostic only. They do not establish agreement with USNO or Admiralty publications.
             </p>
           </div>
           <div className="flex gap-3 shrink-0">
@@ -411,7 +410,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
         <div className="space-y-3 md:col-span-2" id="benchmark-results-panel">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--brass)]">
-              Live Accuracy Evaluation
+              Live Value Comparison
             </span>
             <button
               id="btn-apply-obs-settings"
@@ -440,10 +439,10 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
                 <thead>
                   <tr className="border-b border-[var(--line)] text-[10px] uppercase text-[var(--ink-soft)] pb-2">
                     <th className="py-2 font-semibold">Coordinate / Factor</th>
-                    <th className="py-2 text-right font-semibold">USNO Reference</th>
+                    <th className="py-2 text-right font-semibold">Stored value (source not shown)</th>
                     <th className="py-2 text-right font-semibold">App Live Computed</th>
                     <th className="py-2 text-right font-semibold">Discrepancy (Δ)</th>
-                    <th className="py-2 text-right font-semibold">Fidelity Rating</th>
+                    <th className="py-2 text-right font-semibold">Difference band</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--line)]">
@@ -458,15 +457,15 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
                       <td className="py-2.5 text-right">
                         {r.status === 'excellent' ? (
                           <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[var(--accent-green)] bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                            <CheckCircle className="w-3 h-3" /> Excellent
+                            <CheckCircle className="w-3 h-3" /> Below threshold
                           </span>
                         ) : r.status === 'good' ? (
                           <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
-                            <CheckCircle className="w-3 h-3" /> Safe
+                            <CheckCircle className="w-3 h-3" /> Within threshold
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                            <ShieldAlert className="w-3 h-3" /> Dev Warning
+                            <ShieldAlert className="w-3 h-3" /> Above threshold
                           </span>
                         )}
                       </td>
@@ -479,8 +478,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
             <div className="flex gap-2.5 bg-[var(--paper-dim)] p-3 rounded-lg border border-[var(--line)] text-[11px] text-[var(--ink-soft)] leading-relaxed" id="lop-accuracy-note">
               <Activity className="w-4 h-4 text-[var(--brass)] shrink-0 mt-0.5" />
               <div>
-                <strong>Celestial Navigation Impact:</strong> In maritime practice, an error of <strong>1.0′ of arc (1 arcminute)</strong> in altitude or declination equates to exactly <strong>1.0 nautical mile</strong> of error in your calculated Line of Position (LOP). 
-                Because the app's average error is well below 1.0′, it is considered highly reliable for professional backup open-ocean navigation.
+                <strong>How to read this comparison:</strong> A small numerical difference does not by itself prove navigational accuracy. Results depend on the reference source, epoch, time conversion, model, rounding and corrections. These figures are not a safety rating and must not be used to justify navigation decisions.
               </div>
             </div>
           </div>
@@ -504,7 +502,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4" id="manual-cross-check-grid">
           <div className="space-y-3">
             <p className="text-[11px] text-[var(--ink-soft)] leading-relaxed font-sans">
-              Test other dates or compare the app with a physical paper Almanac you have on board! Select the celestial body, define the parameters, input your paper book value, and verify.
+              Enter a value from the reference almanac you are using, then select the same body and quantity in the app. Match the date, UTC instant, units and rounding. This compares the entered numbers; it does not validate the reference source or apply sight-reduction corrections.
             </p>
 
             <div className="grid grid-cols-2 gap-2">
@@ -586,7 +584,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
                   <span className="font-bold text-red-600">{userResult.delta}</span>
                 </div>
                 <div className="flex justify-between py-0.5">
-                  <span className="text-[var(--ink-soft)]">Precision Assessment:</span>
+                  <span className="text-[var(--ink-soft)]">Difference band:</span>
                   <span className="font-bold text-[var(--accent-green)]">{userResult.rating}</span>
                 </div>
                 <button
@@ -600,7 +598,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
             ) : (
               <div className="h-full flex flex-col items-center justify-center text-center text-[var(--ink-soft)] opacity-60 py-6">
                 <Compass className="w-8 h-8 stroke-1 mb-2 text-[var(--brass)]" id="manual-pane-compass-icon" />
-                Input any external/paper coordinates to check real-time algorithms accuracy deltas.
+                Enter a reference value to compare it with the app's calculated result.
               </div>
             )}
           </div>
