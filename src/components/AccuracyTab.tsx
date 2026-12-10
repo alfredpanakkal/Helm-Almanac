@@ -410,7 +410,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
         <div className="space-y-3 md:col-span-2" id="benchmark-results-panel">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--brass)]">
-              Live Accuracy Evaluation
+              Live Value Comparison
             </span>
             <button
               id="btn-apply-obs-settings"
@@ -457,7 +457,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
                       <td className="py-2.5 text-right">
                         {r.status === 'excellent' ? (
                           <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[var(--accent-green)] bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                            <CheckCircle className="w-3 h-3" /> Excellent
+                            <CheckCircle className="w-3 h-3" /> Below threshold
                           </span>
                         ) : r.status === 'good' ? (
                           <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
@@ -584,7 +584,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
                   <span className="font-bold text-red-600">{userResult.delta}</span>
                 </div>
                 <div className="flex justify-between py-0.5">
-                  <span className="text-[var(--ink-soft)]">Precision Assessment:</span>
+                  <span className="text-[var(--ink-soft)]">Difference band:</span>
                   <span className="font-bold text-[var(--accent-green)]">{userResult.rating}</span>
                 </div>
                 <button
@@ -598,7 +598,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
             ) : (
               <div className="h-full flex flex-col items-center justify-center text-center text-[var(--ink-soft)] opacity-60 py-6">
                 <Compass className="w-8 h-8 stroke-1 mb-2 text-[var(--brass)]" id="manual-pane-compass-icon" />
-                Input any external/paper coordinates to check real-time algorithms accuracy deltas.
+                Enter a reference value to compare it with the app's calculated result.
               </div>
             )}
           </div>
