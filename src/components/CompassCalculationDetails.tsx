@@ -68,8 +68,6 @@ export const AmplitudeCalculationDetails: React.FC<AmplitudeDetailsProps> = (pro
   const ampDirection = event === 'rising' ? 'E' : 'W';
   const ampName = `${ampDirection} ${Math.abs(trueAmplitude).toFixed(1)}° ${declination >= 0 ? 'N' : 'S'}`;
   const signedVar = variation * (variationDirection === 'E' ? 1 : -1);
-  const errorValue = Number.parseFloat(compassError);
-  const deviationValue = Number.parseFloat(deviation);
   return (
     <DetailToggle>
       <div className="font-sans text-[var(--ink-soft)] mb-2">Scientific-calculator working based on the book's amplitude formula. This calculator starts with declination and the observed bearing; it does not calculate sunrise/sunset time or chronometer corrections.</div>
