@@ -39,3 +39,67 @@ export function calculateCompassError(input: CompassErrorInput): CompassErrorRes
 
   return { gyroError, trueHeading, compassError, deviation };
 }
+
+
+export interface DeviationCardPoint {
+  heading: number;
+  deviation: number;
+}
+
+/** Reverse the compass-error equation. East is positive and West is negative. */
+export function calculateRequiredCompassHeading(
+  trueHeading: number,
+  variation: number,
+  targetDeviation: number
+): number {
+  if (![trueHeading, variation, targetDeviation].every(Number.isFinite)) {
+    throw new TypeError('Heading, variation and target deviation must be finite numbers.');
+  }
+  if (trueHeading < 0 || trueHeading > 360) throw new RangeError('True heading must be between 0° and 360°.');
+  if (Math.abs(variation) > 180 || Math.abs(targetDeviation) > 180) {
+    throw new RangeError('Variation and deviation must be within ±180°.');
+  }
+  return normalizeHeading(trueHeading - variation - targetDeviation);
+}
+
+/** Interpolate deviation-card values on a circular 000°–360° heading scale. */
+export function interpolateDeviationCard(
+  heading: number,
+  points: DeviationCardPoint[]
+): number {
+  if (!Number.isFinite(heading) || heading < 0 || heading > 360) {
+    throw new RangeError('Compass heading must be between 0° and 360°.');
+  }
+  if (points.length < 2) throw new RangeError('At least two deviation-card points are required.');
+  const sorted = points.map(point => {
+    if (!Number.isFinite(point.heading) || point.heading < 0 || point.heading > 360 ||
+        !Number.isFinite(point.deviation) || Math.abs(point.deviation) > 180) {
+      throw new RangeError('Deviation-card entries contain an invalid heading or deviation.');
+    }
+    return { heading: normalizeHeading(point.heading), deviation: point.deviation };
+  }).sort((a, b) => a.heading - b.heading);
+  if (sorted.some((point, index) => index > 0 && point.heading === sorted[index - 1].heading)) {
+    throw new RangeError('Deviation-card headings must be unique.');
+  }
+
+  const target = normalizeHeading(heading);
+  let lower = sorted[sorted.length - 1];
+  let upper = sorted[0];
+  let adjustedTarget = target + (target < sorted[0].heading ? 360 : 0);
+  let lowerHeading = lower.heading;
+  let upperHeading = upper.heading + 360;
+
+  for (let index = 0; index < sorted.length - 1; index++) {
+    if (target >= sorted[index].heading && target <= sorted[index + 1].heading) {
+      lower = sorted[index];
+      upper = sorted[index + 1];
+      adjustedTarget = target;
+      lowerHeading = lower.heading;
+      upperHeading = upper.heading;
+      break;
+    }
+  }
+
+  const fraction = (adjustedTarget - lowerHeading) / (upperHeading - lowerHeading);
+  return lower.deviation + signedAngleDifference(upper.deviation, lower.deviation) * fraction;
+}

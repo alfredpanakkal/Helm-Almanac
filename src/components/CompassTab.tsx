@@ -14,7 +14,7 @@ import {
 import { Compass, Calculator, Info, Save, Check } from 'lucide-react';
 import { saveCalculation } from '../utils/localStore';
 import { parseBoundedNumber, isValidObserverCoordinates } from '../utils/inputValidation';
-import { calculateCompassError } from '../utils/compassError';
+import { calculateCompassError, calculateRequiredCompassHeading, interpolateDeviationCard } from '../utils/compassError';
 
 interface CompassTabProps {
   observer: ObserverPosition;
@@ -81,6 +81,11 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
   const [quickVariation, setQuickVariation] = useState('');
   const [quickVariationDirection, setQuickVariationDirection] = useState<'E' | 'W'>('W');
   const [showQuickDetails, setShowQuickDetails] = useState(false);
+  const [showReverseDeviation, setShowReverseDeviation] = useState(false);
+  const [targetDeviation, setTargetDeviation] = useState('0');
+  const [targetDeviationDirection, setTargetDeviationDirection] = useState<'E' | 'W'>('E');
+  const [deviationCardText, setDeviationCardText] = useState('000, 0.0E\n090, 1.0E\n180, 0.5W\n270, 1.0W');
+
 
   useEffect(() => {
     if (!azimuthTransfer) return;
@@ -114,6 +119,29 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
   const quickCompassError = quickResult?.compassError ?? null;
   const quickDeviation = variationValue === null ? null : quickResult?.deviation ?? null;
   const formatError = (value: number | null) => value === null ? '—' : `${Math.abs(value).toFixed(1)}° ${value >= 0 ? 'E' : 'W'}`;
+  const targetDeviationValue = parseQuickAngle(targetDeviation, 180);
+  const signedTargetDeviation = targetDeviationValue === null ? null :
+    targetDeviationValue * (targetDeviationDirection === 'E' ? 1 : -1);
+  const signedVariation = variationValue === null ? null :
+    variationValue * (quickVariationDirection === 'E' ? 1 : -1);
+  const requiredCompassHeading = quickTrueHeading !== null && signedVariation !== null &&
+    signedTargetDeviation !== null && quickVariationValid
+      ? calculateRequiredCompassHeading(quickTrueHeading, signedVariation, signedTargetDeviation)
+      : null;
+  const deviationCardPoints = deviationCardText.split(/[\r\n;]/).map(line => {
+    const match = line.trim().match(/^(\d+(?:\.\d+)?)\s*[,;\s]\s*(\d+(?:\.\d+)?)\s*([EW])$/i);
+    return match ? { heading: Number(match[1]), deviation: Number(match[2]) * (match[3].toUpperCase() === 'E' ? 1 : -1) } : null;
+  }).filter((point): point is { heading: number; deviation: number } => point !== null);
+  let cardDeviationAtRequiredHeading: number | null = null;
+  let deviationCardError: string | null = null;
+  if (requiredCompassHeading !== null && deviationCardPoints.length >= 2) {
+    try {
+      cardDeviationAtRequiredHeading = interpolateDeviationCard(requiredCompassHeading, deviationCardPoints);
+    } catch (error) {
+      deviationCardError = error instanceof Error ? error.message : 'Invalid deviation card.';
+    }
+  }
+
 
   const handleSaveQuick = () => {
     if (!quickInputsValid || quickGyroError === null || quickTrueHeading === null || quickCompassError === null) return;
@@ -370,6 +398,53 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
               </div>
             )}
           </div>
+
+          <section className="rounded-xl border border-[var(--line)] p-3 sm:p-4 space-y-3" aria-labelledby="reverse-deviation-heading">
+            <button type="button" onClick={() => setShowReverseDeviation(value => !value)} aria-expanded={showReverseDeviation} className="w-full flex items-center justify-between text-left cursor-pointer">
+              <span>
+                <strong id="reverse-deviation-heading" className="block text-xs font-semibold text-[var(--ink)]">Reverse Deviation</strong>
+                <span className="block text-[10px] text-[var(--ink-soft)] mt-1">Find the compass heading corresponding to a target deviation-card value.</span>
+              </span>
+              <span className="text-xs text-[var(--brass)]">{showReverseDeviation ? 'Hide' : 'Open'}</span>
+            </button>
+            {showReverseDeviation && (
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase mb-1">Target deviation (°)</label>
+                    <input type="number" min="0" max="180" step="0.1" inputMode="decimal" value={targetDeviation} onChange={e => setTargetDeviation(e.target.value)} className="w-full text-sm font-mono p-2.5 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)]" />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase mb-1">Direction</label>
+                    <select value={targetDeviationDirection} onChange={e => setTargetDeviationDirection(e.target.value as 'E' | 'W')} className="w-full text-sm font-mono p-2.5 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)]">
+                      <option value="E">East</option><option value="W">West</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="rounded-lg bg-[var(--paper-dim)] p-3 space-y-1">
+                  <span className="text-[10px] text-[var(--ink-soft)]">Required compass heading</span>
+                  <strong className="block text-2xl font-mono text-[var(--accent-green)]">{requiredCompassHeading === null ? '—' : `${requiredCompassHeading.toFixed(1)}° C`}</strong>
+                  {requiredCompassHeading === null && <p className="text-[10px] text-[var(--ink-soft)]">Enter a valid true heading and magnetic variation above, then set the target deviation.</p>}
+                </div>
+                <div className="space-y-1">
+                  <label className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase">Deviation card (one entry per line: heading, deviation and E/W)</label>
+                  <textarea rows={4} value={deviationCardText} onChange={e => setDeviationCardText(e.target.value)} placeholder={'000, 0.5E\\n090, 1.0W\\n180, 0.5E\\n270, 1.0W'} className="w-full text-xs font-mono p-2.5 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)]" />
+                  <p className="text-[10px] text-[var(--ink-soft)]">Enter at least two distinct compass headings. Values between entries are interpolated, including across 000°.</p>
+                </div>
+                {deviationCardPoints.length >= 2 && requiredCompassHeading !== null && (
+                  <div className="border-t border-[var(--line)] pt-3 space-y-1">
+                    <div className="flex justify-between gap-2 text-xs"><span className="text-[var(--ink-soft)]">Card deviation at required heading</span><strong className="font-mono">{formatError(cardDeviationAtRequiredHeading)}</strong></div>
+                    {cardDeviationAtRequiredHeading !== null && signedTargetDeviation !== null && (
+                      <div className="flex justify-between gap-2 text-xs"><span className="text-[var(--ink-soft)]">Difference from target</span><strong className="font-mono">{formatError(cardDeviationAtRequiredHeading - signedTargetDeviation)}</strong></div>
+                    )}
+                    <p className="text-[10px] text-[var(--ink-soft)]">Card values are interpolated for comparison only; the reverse result is based on the target deviation entered above.</p>
+                  </div>
+                )}
+                {deviationCardError && <p role="alert" className="text-[10px] text-rose-600">{deviationCardError}</p>}
+                <p className="text-[10px] text-[var(--ink-soft)] leading-relaxed">This is a calculation aid, not a compass-adjustment instruction. Do not alter compass correctors based solely on this result. Follow approved procedures and verify with a qualified compass adjuster.</p>
+              </div>
+            )}
+          </section>
 
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={handleSaveQuick} disabled={!quickInputsValid} className="flex-1 min-w-40 py-2.5 px-3 rounded-lg bg-[var(--brass)] text-white text-xs font-mono font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-2">
