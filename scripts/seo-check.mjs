@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const publicRoot = path.resolve(root, 'public');
 const siteOrigin = 'https://almanac.helmology.com';
 const sitemapPath = path.join(root, 'public', 'sitemap.xml');
 const sitemap = fs.readFileSync(sitemapPath, 'utf8');
@@ -13,9 +14,18 @@ const seenTitles = new Map();
 
 function pageFile(pathname) {
   if (pathname === '/') return path.join(root, 'index.html');
-  const relative = pathname.replace(/^\/+/, '');
-  if (pathname.endsWith('/')) return path.join(root, 'public', relative, 'index.html');
-  return path.join(root, 'public', relative);
+  let relative;
+  try {
+    relative = decodeURIComponent(pathname).replace(/^\\/+/, '');
+  } catch {
+    return null;
+  }
+  const candidate = pathname.endsWith('/')
+    ? path.join(publicRoot, relative, 'index.html')
+    : path.join(publicRoot, relative);
+  const resolved = path.resolve(candidate);
+  if (!resolved.startsWith(publicRoot + path.sep)) return null;
+  return resolved;
 }
 
 function fail(message) {
@@ -92,8 +102,9 @@ for (const url of urls) {
 
   const internalLinks = [...html.matchAll(/\bhref=["'](\/[^"'#?]*)(?:[?#][^"']*)?["']/gi)].map((match) => match[1]);
   for (const linkPath of internalLinks) {
+    if (linkPath.startsWith('//')) continue;
     const target = pageFile(linkPath);
-    if (!fs.existsSync(target)) fail(`Broken internal link in ${url}: ${linkPath}`);
+    if (!target || !fs.existsSync(target)) fail(`Broken internal link in ${url}: ${linkPath}`);
   }
 }
 
