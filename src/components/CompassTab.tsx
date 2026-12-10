@@ -12,6 +12,7 @@ import {
   toDeg,
 } from '../utils/astronomy';
 import { Compass, Calculator, Info, Save, Check } from 'lucide-react';
+import { AmplitudeCalculationDetails, AzimuthCalculationDetails } from './CompassCalculationDetails';
 import { saveCalculation } from '../utils/localStore';
 import { parseBoundedNumber, isValidObserverCoordinates } from '../utils/inputValidation';
 import { calculateCompassError, calculateRequiredCompassHeading, interpolateDeviationCard } from '../utils/compassError';
@@ -224,6 +225,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
     const devDir = devSigned >= 0 ? 'E' : 'W';
     setAmpResult({
       trueAmp: `${prefix} ${ampAbs.toFixed(1)}° ${suffix}`,
+      amplitudeDegrees: ampAbs,
       trueZn: trueZn.toFixed(1),
       obsBearing: obsBearing.toFixed(1),
       error: `${errorAbs.toFixed(1)}° ${errorDir}`,
@@ -609,6 +611,18 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
                     <strong>Plotting Check:</strong><br />
                     True Zn = Compass Bearing ({ampResult.obsBearing}°) + Error ({ampResult.error}) = {ampResult.checkTrue}° ✓
                   </div>
+                  <AmplitudeCalculationDetails
+                    latitude={observer.lat}
+                    declination={(Number(ampDecDeg) + Number(ampDecMin) / 60) * (ampDecDir === 'N' ? 1 : -1)}
+                    observedBearing={Number(ampObsBearing)}
+                    variation={Number(ampVariation)}
+                    variationDirection={ampVarDir}
+                    event={ampRiseSet}
+                    trueAmplitude={ampResult.amplitudeDegrees}
+                    trueAzimuth={Number(ampResult.trueZn)}
+                    compassError={ampResult.error}
+                    deviation={ampResult.deviation}
+                  />
                   <div className="pt-2">
                     <button
                       onClick={() => handleSaveSight(`Amplitude Sight (${ampBody.toUpperCase()})`, {
@@ -800,6 +814,19 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
                   <div className="text-[10px] text-[var(--ink-soft)] leading-relaxed border-t border-[var(--line)] pt-2 mt-2">
                     <strong>Check:</strong> True Azimuth Zn ({azResult.trueZn}°) is compared against observed bearing on the compass card to locate exact deviation values.
                   </div>
+                  <AzimuthCalculationDetails
+                    latitude={observer.lat}
+                    declination={(Number(azDecDeg) + Number(azDecMin) / 60) * (azDecDir === 'N' ? 1 : -1)}
+                    observedBearing={Number(azObsBearing)}
+                    variation={Number(azVariation)}
+                    variationDirection={azVarDir}
+                    gha={Number(azGHA)}
+                    longitude={observer.lon}
+                    lha={Number(azResult.lha)}
+                    trueAzimuth={Number(azResult.trueZn)}
+                    compassError={azResult.error}
+                    deviation={azResult.deviation}
+                  />
                   <div className="pt-2">
                     <button
                       onClick={() => handleSaveSight(`Azimuth Sight (${azBody.toUpperCase()})`, {
