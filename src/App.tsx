@@ -57,6 +57,7 @@ export default function App() {
     return 'almanac';
   });
   const [selectedStar, setSelectedStar] = useState<string>('Vega');
+  const [azimuthTransfer, setAzimuthTransfer] = useState<{ body: string; azimuth: number; date: string; time: string; lat: number; lon: number } | null>(null);
 
   // Initialize observer state from localStorage cache if available, else default to Cochin Port, India
   const [observer, setObserver] = useState<ObserverPosition>(() => {
@@ -154,7 +155,7 @@ export default function App() {
             {[
               { id: 'almanac', label: 'Celestial Almanac', icon: Calendar },
               { id: 'stars', label: 'Interactive Star Chart', icon: Compass },
-              { id: 'compass', label: 'Compass Error Calc', icon: Navigation },
+              { id: 'compass', label: 'Compass Error', icon: Navigation },
               { id: 'myhelm', label: 'My Helm', icon: Bookmark },
               { id: 'accuracy', label: 'Accuracy', icon: Award },
               { id: 'about', label: 'About', icon: Info }
@@ -188,6 +189,10 @@ export default function App() {
                   observer={observer}
                   selectedStarName={selectedStar}
                   onSelectStar={setSelectedStar}
+                  onUseAzimuth={(body, azimuth) => {
+                    setAzimuthTransfer({ body, azimuth, date: observer.date, time: observer.time, lat: observer.lat, lon: observer.lon });
+                    setActiveTab('compass');
+                  }}
                 />
               )}
               {activeTab === 'stars' && (
@@ -200,7 +205,7 @@ export default function App() {
               {activeTab === 'compass' && (
                 <CompassTab
                   observer={observer}
-                  selectedStarName={selectedStar}
+                  azimuthTransfer={azimuthTransfer}
                 />
               )}
               {activeTab === 'myhelm' && (
