@@ -56,9 +56,9 @@ const PZXDiagram: React.FC<{ latitude: number; declination: number; zenithDistan
         <text x="284" y="207" textAnchor="middle">X · Sun</text>
       </g>
       <g fill="var(--ink-soft)" fontSize="9">
-        <text x="82" y="92" textAnchor="middle">PZ · Co-latitude</text>
-        <text x="238" y="92" textAnchor="middle">PX · Polar distance</text>
-        <text x="160" y="207" textAnchor="middle">ZX · Zenith distance</text>
+        <text x="82" y="92" textAnchor="middle">PZ · {(90 - Math.abs(latitude)).toFixed(1)}°</text>
+        <text x="238" y="92" textAnchor="middle">PX · {(90 - declination * (latitude >= 0 ? 1 : -1)).toFixed(1)}°</text>
+        <text x="160" y="207" textAnchor="middle">ZX · {zenithDistance.toFixed(1)}°</text>
         <text x="184" y="48">P = {pAngle.toFixed(1)}°</text>
         <text x="63" y="166">Z angle</text>
         <text x="258" y="166">X angle</text>
@@ -67,7 +67,7 @@ const PZXDiagram: React.FC<{ latitude: number; declination: number; zenithDistan
     <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[10px] text-[var(--ink-soft)]">
       <span>Latitude: <strong className="text-[var(--ink)]">{Math.abs(latitude).toFixed(1)}° {latitude >= 0 ? 'N' : 'S'}</strong></span>
       <span>Declination: <strong className="text-[var(--ink)]">{Math.abs(declination).toFixed(1)}° {declination >= 0 ? 'N' : 'S'}</strong></span>
-      <span>Polar distance: <strong className="text-[var(--ink)]">{(90 - declination).toFixed(1)}°</strong></span>
+      <span>Polar distance: <strong className="text-[var(--ink)]">{(90 - declination * (latitude >= 0 ? 1 : -1)).toFixed(1)}°</strong></span>
       <span>Co-latitude: <strong className="text-[var(--ink)]">{(90 - Math.abs(latitude)).toFixed(1)}°</strong></span>
       <span>Zenith distance: <strong className="text-[var(--ink)]">{zenithDistance.toFixed(1)}°</strong></span>
       <span>True azimuth: <strong className="text-[var(--ink)]">{azimuth.toFixed(1)}° T</strong></span>
@@ -110,7 +110,7 @@ export const AmplitudeCalculationDetails: React.FC<AmplitudeDetailsProps> = (pro
     <DetailToggle>
       <div className="font-sans text-[var(--ink-soft)] mb-2">Scientific-calculator working based on the book's amplitude formula. This calculator starts with declination and the observed bearing; it does not calculate sunrise/sunset time or chronometer corrections.</div>
       <DetailStep title="1. Record the DR latitude and declination" substitution={`DR latitude = ${dms(latitude)} · Declination = ${dms(declination)}`} />
-      <PZXDiagram latitude={latitude} declination={declination} zenithDistance={90} pAngle={90} azimuth={trueAzimuth} mode="amplitude" />
+      <PZXDiagram latitude={latitude} declination={declination} zenithDistance={90} pAngle={Math.acos(Math.max(-1, Math.min(1, -Math.tan(latitude * Math.PI / 180) * Math.tan(declination * Math.PI / 180)))) * 180 / Math.PI} azimuth={trueAzimuth} mode="amplitude" />
       <DetailStep title="2. Calculate the sine of amplitude" formula="Sin Amp = Sin dec × Sec lat = Sin dec / Cos lat" substitution={`Sin Amp = Sin(${Math.abs(declination).toFixed(4)}°) / Cos(${Math.abs(latitude).toFixed(4)}°)`} result={`Sin Amp = ${fmt(Math.abs(sinAmp))}`} />
       <DetailStep title="3. Obtain the amplitude" formula="Amp = Sin⁻¹(Sin Amp)" substitution={`Amp = Sin⁻¹(${fmt(Math.abs(sinAmp))})`} result={`True amplitude = ${Math.abs(calcAmp).toFixed(1)}°`} />
       <DetailStep title="4. Name the amplitude" substitution={`Prefix: ${event === 'rising' ? 'E (rising)' : 'W (setting)'} · Suffix: ${declination >= 0 ? 'N (declination)' : 'S (declination)'}`} result={`True amplitude = ${ampName}`} />
