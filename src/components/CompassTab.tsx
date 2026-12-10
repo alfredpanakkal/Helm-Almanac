@@ -742,8 +742,6 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
                     onChange={(e) => setAzObsBearing(e.target.value)}
                     className="w-full text-xs font-mono p-2 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
                   />
-                </div>
-              </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
