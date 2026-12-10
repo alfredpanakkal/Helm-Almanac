@@ -9,6 +9,7 @@ const sitemap = fs.readFileSync(sitemapPath, 'utf8');
 const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
 const errors = [];
 const warnings = [];
+const seenTitles = new Map();
 
 function pageFile(pathname) {
   if (pathname === '/') return path.join(root, 'index.html');
@@ -51,7 +52,11 @@ for (const url of urls) {
   const h1Count = (html.match(/<h1\b/gi) ?? []).length;
 
   if (!title) fail(`Missing title: ${url}`);
-  else if (title.length > 70) warnings.push(`Long title (${title.length} chars): ${url}`);
+  else {
+    if (seenTitles.has(title)) fail(`Duplicate title shared by ${seenTitles.get(title)} and ${url}: ${title}`);
+    else seenTitles.set(title, url);
+    if (title.length > 70) warnings.push(`Long title (${title.length} chars): ${url}`);
+  }
   if (!description) fail(`Missing meta description: ${url}`);
   else if (description.length < 110 || description.length > 170) warnings.push(`Meta description length ${description.length}: ${url}`);
   if (canonical !== url) fail(`Canonical does not match sitemap URL: ${url} (found ${canonical ?? 'none'})`);
@@ -89,6 +94,19 @@ for (const url of urls) {
   for (const linkPath of internalLinks) {
     const target = pageFile(linkPath);
     if (!fs.existsSync(target)) fail(`Broken internal link in ${url}: ${linkPath}`);
+  }
+}
+
+const llmsPath = path.join(root, 'public', 'llms.txt');
+if (!fs.existsSync(llmsPath)) {
+  fail('Missing public/llms.txt.');
+} else {
+  const llms = fs.readFileSync(llmsPath, 'utf8');
+  if (llms.trimStart().startsWith('<!doctype html') || llms.trimStart().startsWith('<html')) {
+    fail('public/llms.txt contains HTML instead of plain text.');
+  }
+  if (!llms.includes('https://almanac.helmology.com/')) {
+    fail('public/llms.txt is missing the canonical site URL.');
   }
 }
 
