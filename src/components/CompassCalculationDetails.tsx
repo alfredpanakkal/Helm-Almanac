@@ -83,6 +83,24 @@ const PZXDiagram: React.FC<{ latitude: number; declination: number; zenithDistan
     return parts;
   };
   const p=project(P), z=project(Z), x=project(X);
+  const pathFromPoints=(points:Vec3[])=>{
+    const projected=points.map(project);
+    return projected.map((q,i)=>`${i?'L':'M'} ${q.x.toFixed(2)} ${q.y.toFixed(2)}`).join(' ');
+  };
+  const equinoctial=Array.from({length:97},(_,i)=>{
+    const t=2*Math.PI*i/96;
+    return [Math.cos(t),Math.sin(t),0] as Vec3;
+  });
+  const primeMeridian=Array.from({length:49},(_,i)=>{
+    const t=Math.PI*i/48;
+    return [Math.sin(t),0,Math.cos(t)] as Vec3;
+  });
+  const antiMeridian=Array.from({length:49},(_,i)=>{
+    const t=Math.PI*i/48;
+    return [-Math.sin(t),0,Math.cos(t)] as Vec3;
+  });
+  const equinoxA=project([1,0,0]), equinoxB=project([-1,0,0]);
+  const primeMid=project([1,0,0]), antiMid=project([-1,0,0]);
   const arcs=[{key:'PZ',parts:splitArc(P,Z),color:'var(--brass)'},{key:'PX',parts:splitArc(P,X),color:'#0ea5e9'},{key:'ZX',parts:splitArc(Z,X),color:'#22c55e'}];
   const onPointerDown=(e: React.PointerEvent<SVGSVGElement>)=>{e.currentTarget.setPointerCapture(e.pointerId);setDrag({x:e.clientX,y:e.clientY,yaw:rotation.yaw,pitch:rotation.pitch});};
   const onPointerMove=(e: React.PointerEvent<SVGSVGElement>)=>{if(!drag)return;setRotation({yaw:drag.yaw+(e.clientX-drag.x)*0.009,pitch:Math.max(-1.45,Math.min(1.45,drag.pitch+(e.clientY-drag.y)*0.009))});};
@@ -105,6 +123,15 @@ const PZXDiagram: React.FC<{ latitude: number; declination: number; zenithDistan
         <circle cx="160" cy="112" r="105" fill="none" stroke="currentColor" opacity=".28" strokeWidth="1"/>
         <ellipse cx="160" cy="112" rx="105" ry="38" fill="none" stroke="currentColor" opacity=".16" strokeDasharray="3 4"/>
         <ellipse cx="160" cy="112" rx="38" ry="105" fill="none" stroke="currentColor" opacity=".16" strokeDasharray="3 4"/>
+        <path d={pathFromPoints(equinoctial)} fill="none" stroke="#a78bfa" strokeWidth="1.6" strokeDasharray="5 3" opacity=".85"/>
+        <path d={pathFromPoints(primeMeridian)} fill="none" stroke="#f59e0b" strokeWidth="1.5" opacity=".8"/>
+        <path d={pathFromPoints(antiMeridian)} fill="none" stroke="#f59e0b" strokeWidth="1.5" strokeDasharray="4 3" opacity=".55"/>
+        <g fontSize="8" fill="currentColor" pointerEvents="none">
+          <text x={equinoxA.x+5} y={equinoxA.y-5}>Equinoctial ref.</text>
+          <text x={equinoxB.x-5} y={equinoxB.y+12} textAnchor="end">Opposite point</text>
+          <text x={project(primeMeridian[24]).x+7} y={project(primeMeridian[24]).y-4}>Prime meridian · 0°</text>
+          <text x={project(antiMeridian[24]).x-7} y={project(antiMeridian[24]).y-4} textAnchor="end">Anti-meridian · 180°</text>
+        </g>
         {arcs.map(arc=>arc.parts.map((part,i)=><path key={arc.key+i} d={part.d} fill="none" stroke={arc.color} strokeWidth={part.front?3:1.5} strokeDasharray={part.front?'none':'4 4'} opacity={part.front?1:.25}/>))}
         {label(p,'P','Pole',p.x>260?'end':'start')}
         {label(z,'Z','Zenith',z.x>260?'end':'start')}
@@ -120,7 +147,13 @@ const PZXDiagram: React.FC<{ latitude: number; declination: number; zenithDistan
         <span>P angle: <strong className="text-[var(--ink)]">{pAngle.toFixed(1)}°</strong></span>
         <span>True azimuth: <strong className="text-[var(--ink)]">{azimuth.toFixed(1)}° T</strong></span>
       </div>
-      <p className="mt-2 text-[9px] text-[var(--ink-soft)]">The model uses spherical coordinates and great-circle arcs. Rotate it to inspect the near and far sides; the drawing is not a navigational plotting instrument.</p>
+      <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[9px] text-[var(--ink-soft)]">
+        <span><strong style={{color:'#a78bfa'}}>— —</strong> Equinoctial / celestial equator</span>
+        <span><strong style={{color:'#f59e0b'}}>━━</strong> Prime meridian (0°)</span>
+        <span><strong style={{color:'#f59e0b'}}>┄ ┄</strong> Anti-meridian (180°)</span>
+        <span><strong style={{color:'#0ea5e9'}}>━━</strong> P–X arc</span>
+      </div>
+      <p className="mt-2 text-[9px] text-[var(--ink-soft)]">The equinoctial is the celestial equator. The prime meridian and anti-meridian are opposite reference halves of a meridian great circle. Rotate to inspect their positions; this is a teaching model, not a navigational plotting instrument.</p>
     </div>
   );
 };
