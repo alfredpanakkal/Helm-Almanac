@@ -37,6 +37,45 @@ const bearingName = (prefix: 'N' | 'S', angle: number, suffix: 'E' | 'W') => {
   return 360 - angle;
 };
 
+
+const PZXDiagram: React.FC<{ latitude: number; declination: number; zenithDistance: number; pAngle: number; azimuth: number; mode: 'azimuth' | 'amplitude' }> = ({ latitude, declination, zenithDistance, pAngle, azimuth, mode }) => (
+  <div className="my-3 rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3 font-sans">
+    <div className="text-[10px] font-semibold tracking-wide text-[var(--ink-soft)] mb-2">PZX SPHERICAL TRIANGLE · {mode === 'amplitude' ? 'SUN AT THE HORIZON' : 'AZIMUTH OBSERVATION'}</div>
+    <svg viewBox="0 0 320 224" role="img" aria-label={`Schematic PZX triangle: polar distance ${(90 - declination).toFixed(1)} degrees, co-latitude ${(90 - Math.abs(latitude)).toFixed(1)} degrees, zenith distance ${zenithDistance.toFixed(1)} degrees`} className="w-full h-auto">
+      <path d="M160 24 L48 190 L272 190 Z" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M160 24 L160 190" stroke="currentColor" strokeDasharray="3 4" opacity=".25" />
+      <path d="M160 24 Q176 43 177 58" fill="none" stroke="var(--brass)" strokeWidth="2"/>
+      <path d="M48 190 Q68 169 85 173" fill="none" stroke="var(--brass)" strokeWidth="2"/>
+      <path d="M272 190 Q252 169 235 173" fill="none" stroke="var(--brass)" strokeWidth="2"/>
+      <circle cx="160" cy="24" r="3.5" fill="var(--brass)"/>
+      <circle cx="48" cy="190" r="3.5" fill="var(--brass)"/>
+      <circle cx="272" cy="190" r="3.5" fill="var(--brass)"/>
+      <g fill="currentColor" fontSize="11" fontWeight="700">
+        <text x="160" y="13" textAnchor="middle">P · Elevated pole</text>
+        <text x="36" y="207" textAnchor="middle">Z · Zenith</text>
+        <text x="284" y="207" textAnchor="middle">X · Sun</text>
+      </g>
+      <g fill="var(--ink-soft)" fontSize="9">
+        <text x="82" y="92" textAnchor="middle">PZ · Co-latitude</text>
+        <text x="238" y="92" textAnchor="middle">PX · Polar distance</text>
+        <text x="160" y="207" textAnchor="middle">ZX · Zenith distance</text>
+        <text x="184" y="48">P = {pAngle.toFixed(1)}°</text>
+        <text x="63" y="166">Z angle</text>
+        <text x="258" y="166">X angle</text>
+      </g>
+    </svg>
+    <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[10px] text-[var(--ink-soft)]">
+      <span>Latitude: <strong className="text-[var(--ink)]">{Math.abs(latitude).toFixed(1)}° {latitude >= 0 ? 'N' : 'S'}</strong></span>
+      <span>Declination: <strong className="text-[var(--ink)]">{Math.abs(declination).toFixed(1)}° {declination >= 0 ? 'N' : 'S'}</strong></span>
+      <span>Polar distance: <strong className="text-[var(--ink)]">{(90 - declination).toFixed(1)}°</strong></span>
+      <span>Co-latitude: <strong className="text-[var(--ink)]">{(90 - Math.abs(latitude)).toFixed(1)}°</strong></span>
+      <span>Zenith distance: <strong className="text-[var(--ink)]">{zenithDistance.toFixed(1)}°</strong></span>
+      <span>True azimuth: <strong className="text-[var(--ink)]">{azimuth.toFixed(1)}° T</strong></span>
+    </div>
+    <p className="mt-2 text-[9px] text-[var(--ink-soft)]">Schematic, not to scale. Side values are calculated from the entered position and observation; the drawing is a teaching aid, not a plotting chart.</p>
+  </div>
+);
+
 const DetailStep: React.FC<{ title: string; formula?: string; substitution?: string; result?: string }> = ({ title, formula, substitution, result }) => (
   <div className="border-b border-[var(--line)] py-2.5 last:border-0 space-y-1">
     <div className="font-semibold text-[var(--ink)]">{title}</div>
@@ -71,6 +110,7 @@ export const AmplitudeCalculationDetails: React.FC<AmplitudeDetailsProps> = (pro
     <DetailToggle>
       <div className="font-sans text-[var(--ink-soft)] mb-2">Scientific-calculator working based on the book's amplitude formula. This calculator starts with declination and the observed bearing; it does not calculate sunrise/sunset time or chronometer corrections.</div>
       <DetailStep title="1. Record the DR latitude and declination" substitution={`DR latitude = ${dms(latitude)} · Declination = ${dms(declination)}`} />
+      <PZXDiagram latitude={latitude} declination={declination} zenithDistance={90} pAngle={90} azimuth={trueAzimuth} mode="amplitude" />
       <DetailStep title="2. Calculate the sine of amplitude" formula="Sin Amp = Sin dec × Sec lat = Sin dec / Cos lat" substitution={`Sin Amp = Sin(${Math.abs(declination).toFixed(4)}°) / Cos(${Math.abs(latitude).toFixed(4)}°)`} result={`Sin Amp = ${fmt(Math.abs(sinAmp))}`} />
       <DetailStep title="3. Obtain the amplitude" formula="Amp = Sin⁻¹(Sin Amp)" substitution={`Amp = Sin⁻¹(${fmt(Math.abs(sinAmp))})`} result={`True amplitude = ${Math.abs(calcAmp).toFixed(1)}°`} />
       <DetailStep title="4. Name the amplitude" substitution={`Prefix: ${event === 'rising' ? 'E (rising)' : 'W (setting)'} · Suffix: ${declination >= 0 ? 'N (declination)' : 'S (declination)'}`} result={`True amplitude = ${ampName}`} />
@@ -120,6 +160,7 @@ export const AzimuthCalculationDetails: React.FC<AzimuthDetailsProps> = (props) 
     <DetailToggle>
       <div className="font-sans text-[var(--ink-soft)] mb-2">Scientific-calculator working from the book's Azimuth formula. GHA and declination are treated as the supplied Almanac values; chronometer and Almanac interpolation are not part of this form.</div>
       <DetailStep title="1. Calculate local hour angle" formula="LHA = GHA + longitude East / GHA − longitude West; reduce to 000°–360°" substitution={`GHA = ${gha.toFixed(1)}° · Longitude = ${Math.abs(longitude).toFixed(4)}° ${longitude >= 0 ? 'E' : 'W'}`} result={`LHA = ${lha.toFixed(1)}°`} />
+      <PZXDiagram latitude={latitude} declination={declination} zenithDistance={Math.acos(Math.max(-1, Math.min(1, Math.sin(latRad) * Math.sin(decRad) + Math.cos(latRad) * Math.cos(decRad) * Math.cos(pRad)))) * 180 / Math.PI} pAngle={p} azimuth={trueAzimuth} mode="azimuth" />
       <DetailStep title="2. Obtain P" formula="If LHA is 000°–180°, P = LHA. If LHA is 180°–360°, P = 360° − LHA." substitution={`P = ${lha > 180 ? `360° − ${lha.toFixed(4)}°` : lha.toFixed(4) + '°'}`} result={`P = ${p.toFixed(4)}°`} />
       <DetailStep title="3. Calculate A" formula="A = Tan lat / Tan P" substitution={`A = Tan(${Math.abs(latitude).toFixed(4)}°) / Tan(${p.toFixed(4)}°)`} result={`A = ${fmt(aMagnitude)} ${aName}`} />
       <DetailStep title="4. Calculate B" formula="B = Tan dec / Sin P" substitution={`B = Tan(${Math.abs(declination).toFixed(4)}°) / Sin(${p.toFixed(4)}°)`} result={`B = ${fmt(bMagnitude)} ${bName}`} />
