@@ -16,7 +16,7 @@ function pageFile(pathname) {
   if (pathname === '/') return path.join(root, 'index.html');
   let relative;
   try {
-    relative = decodeURIComponent(pathname).replace(/^\\/+/, '');
+    relative = decodeURIComponent(pathname).replace(/^\/+/, '');
   } catch {
     return null;
   }
