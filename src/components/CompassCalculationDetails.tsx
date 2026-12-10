@@ -38,43 +38,74 @@ const bearingName = (prefix: 'N' | 'S', angle: number, suffix: 'E' | 'W') => {
 };
 
 
-const PZXDiagram: React.FC<{ latitude: number; declination: number; zenithDistance: number; pAngle: number; azimuth: number; mode: 'azimuth' | 'amplitude' }> = ({ latitude, declination, zenithDistance, pAngle, azimuth, mode }) => (
-  <div className="my-3 rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3 font-sans">
-    <div className="text-[10px] font-semibold tracking-wide text-[var(--ink-soft)] mb-2">PZX SPHERICAL TRIANGLE · {mode === 'amplitude' ? 'SUN AT THE HORIZON' : 'AZIMUTH OBSERVATION'}</div>
-    <svg viewBox="0 0 320 224" role="img" aria-label={`Schematic PZX triangle: polar distance ${(90 - declination).toFixed(1)} degrees, co-latitude ${(90 - Math.abs(latitude)).toFixed(1)} degrees, zenith distance ${zenithDistance.toFixed(1)} degrees`} className="w-full h-auto">
-      <path d="M160 24 L48 190 L272 190 Z" fill="none" stroke="currentColor" strokeWidth="1.8" />
-      <path d="M160 24 L160 190" stroke="currentColor" strokeDasharray="3 4" opacity=".25" />
-      <path d="M160 24 Q176 43 177 58" fill="none" stroke="var(--brass)" strokeWidth="2"/>
-      <path d="M48 190 Q68 169 85 173" fill="none" stroke="var(--brass)" strokeWidth="2"/>
-      <path d="M272 190 Q252 169 235 173" fill="none" stroke="var(--brass)" strokeWidth="2"/>
-      <circle cx="160" cy="24" r="3.5" fill="var(--brass)"/>
-      <circle cx="48" cy="190" r="3.5" fill="var(--brass)"/>
-      <circle cx="272" cy="190" r="3.5" fill="var(--brass)"/>
-      <g fill="currentColor" fontSize="11" fontWeight="700">
-        <text x="160" y="13" textAnchor="middle">P · Elevated pole</text>
-        <text x="36" y="207" textAnchor="middle">Z · Zenith</text>
-        <text x="284" y="207" textAnchor="middle">X · Sun</text>
-      </g>
-      <g fill="var(--ink-soft)" fontSize="9">
-        <text x="82" y="92" textAnchor="middle">PZ · {(90 - Math.abs(latitude)).toFixed(1)}°</text>
-        <text x="238" y="92" textAnchor="middle">PX · {(90 - declination * (latitude >= 0 ? 1 : -1)).toFixed(1)}°</text>
-        <text x="160" y="207" textAnchor="middle">ZX · {zenithDistance.toFixed(1)}°</text>
-        <text x="184" y="48">P = {pAngle.toFixed(1)}°</text>
-        <text x="63" y="166">Z angle</text>
-        <text x="258" y="166">X angle</text>
-      </g>
-    </svg>
-    <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[10px] text-[var(--ink-soft)]">
-      <span>Latitude: <strong className="text-[var(--ink)]">{Math.abs(latitude).toFixed(1)}° {latitude >= 0 ? 'N' : 'S'}</strong></span>
-      <span>Declination: <strong className="text-[var(--ink)]">{Math.abs(declination).toFixed(1)}° {declination >= 0 ? 'N' : 'S'}</strong></span>
-      <span>Polar distance: <strong className="text-[var(--ink)]">{(90 - declination * (latitude >= 0 ? 1 : -1)).toFixed(1)}°</strong></span>
-      <span>Co-latitude: <strong className="text-[var(--ink)]">{(90 - Math.abs(latitude)).toFixed(1)}°</strong></span>
-      <span>Zenith distance: <strong className="text-[var(--ink)]">{zenithDistance.toFixed(1)}°</strong></span>
-      <span>True azimuth: <strong className="text-[var(--ink)]">{azimuth.toFixed(1)}° T</strong></span>
+
+type Vec3 = [number, number, number];
+const dot = (a: Vec3, b: Vec3) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+const normalize = (v: Vec3): Vec3 => { const n = Math.hypot(...v); return [v[0]/n, v[1]/n, v[2]/n]; };
+const slerp = (a: Vec3, b: Vec3, t: number): Vec3 => {
+  const omega = Math.acos(Math.max(-1, Math.min(1, dot(a,b))));
+  if (omega < 1e-8) return a;
+  const s = Math.sin(omega);
+  const x = Math.sin((1-t)*omega)/s, y = Math.sin(t*omega)/s;
+  return normalize([a[0]*x+b[0]*y, a[1]*x+b[1]*y, a[2]*x+b[2]*y]);
+};
+
+const PZXDiagram: React.FC<{ latitude: number; declination: number; zenithDistance: number; pAngle: number; azimuth: number; mode: 'azimuth' | 'amplitude' }> = ({ latitude, declination, zenithDistance, pAngle, azimuth, mode }) => {
+  const hemisphere = latitude >= 0 ? 1 : -1;
+  const colatitude = (90 - Math.abs(latitude)) * Math.PI / 180;
+  const polarDistance = (90 - declination * hemisphere) * Math.PI / 180;
+  const angle = pAngle * Math.PI / 180;
+  // Construct the spherical triangle with P at the north pole of this local
+  // construction. The three sides are then drawn as great-circle arcs.
+  const P: Vec3 = [0, 0, 1];
+  const Z: Vec3 = [Math.sin(colatitude), 0, Math.cos(colatitude)];
+  const X: Vec3 = [Math.sin(polarDistance)*Math.cos(angle), Math.sin(polarDistance)*Math.sin(angle), Math.cos(polarDistance)];
+  const project = (v: Vec3) => ({ x: 160 + v[0]*112, y: 112 - v[2]*112 });
+  const arcPath = (a: Vec3, b: Vec3) => Array.from({length: 33}, (_,i) => {
+    const q=project(slerp(a,b,i/32));
+    return `${i===0?'M':'L'} ${q.x.toFixed(2)} ${q.y.toFixed(2)}`;
+  }).join(' ');
+  const pp=project(P), zp=project(Z), xp=project(X);
+  const pz=(90-Math.abs(latitude)).toFixed(1);
+  const px=(90-declination*hemisphere).toFixed(1);
+  const zx=zenithDistance.toFixed(1);
+  return (
+    <div className="my-3 rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3 font-sans">
+      <div className="text-[10px] font-semibold tracking-wide text-[var(--ink-soft)] mb-2">PZX SPHERICAL TRIANGLE · {mode === 'amplitude' ? 'SUN ON THE HORIZON' : 'AZIMUTH OBSERVATION'}</div>
+      <svg viewBox="0 0 320 238" role="img" aria-label={`Spherical PZX triangle. PZ ${pz} degrees, PX ${px} degrees, ZX ${zx} degrees, angle at P ${pAngle.toFixed(1)} degrees.`} className="w-full h-auto">
+        <circle cx="160" cy="112" r="112" fill="none" stroke="currentColor" opacity=".18" strokeWidth="1"/>
+        <path d={arcPath(P,Z)} fill="none" stroke="var(--brass)" strokeWidth="2.5"/>
+        <path d={arcPath(P,X)} fill="none" stroke="#0ea5e9" strokeWidth="2.5"/>
+        <path d={arcPath(Z,X)} fill="none" stroke="#22c55e" strokeWidth="2.5"/>
+        <path d={`M ${pp.x} ${pp.y} L ${pp.x+18} ${pp.y+4} M ${pp.x} ${pp.y} L ${pp.x+18} ${pp.y+14}`} fill="none" stroke="currentColor" opacity=".55"/>
+        <circle cx={pp.x} cy={pp.y} r="4" fill="var(--brass)"/>
+        <circle cx={zp.x} cy={zp.y} r="4" fill="#0ea5e9"/>
+        <circle cx={xp.x} cy={xp.y} r="4" fill="#22c55e"/>
+        <g fill="currentColor" fontSize="11" fontWeight="700">
+          <text x={pp.x+8} y={Math.max(12,pp.y-8)}>P · Pole</text>
+          <text x={zp.x-8} y={Math.min(222,zp.y+17)} textAnchor="end">Z · Zenith</text>
+          <text x={xp.x+8} y={Math.max(14,xp.y-8)}>X · Sun</text>
+        </g>
+        <g fill="var(--ink-soft)" fontSize="9">
+          <text x="160" y="232" textAnchor="middle">Great-circle arcs · schematic orthographic projection</text>
+          <text x="25" y="112">PZ {pz}°</text>
+          <text x="247" y="112">PX {px}°</text>
+          <text x="160" y="22" textAnchor="middle">P angle {pAngle.toFixed(1)}°</text>
+          <text x="160" y="218" textAnchor="middle">ZX {zx}°</text>
+        </g>
+      </svg>
+      <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[10px] text-[var(--ink-soft)]">
+        <span>Latitude: <strong className="text-[var(--ink)]">{Math.abs(latitude).toFixed(1)}° {latitude >= 0 ? 'N' : 'S'}</strong></span>
+        <span>Declination: <strong className="text-[var(--ink)]">{Math.abs(declination).toFixed(1)}° {declination >= 0 ? 'N' : 'S'}</strong></span>
+        <span>PZ · Co-latitude: <strong className="text-[var(--ink)]">{pz}°</strong></span>
+        <span>PX · Polar distance: <strong className="text-[var(--ink)]">{px}°</strong></span>
+        <span>ZX · Zenith distance: <strong className="text-[var(--ink)]">{zx}°</strong></span>
+        <span>Azimuth: <strong className="text-[var(--ink)]">{azimuth.toFixed(1)}° T</strong></span>
+      </div>
+      <p className="mt-2 text-[9px] text-[var(--ink-soft)]">The vertices and great-circle arcs are calculated from the entered spherical data. This is an orthographic projection; the apparent screen angles are not the spherical angles.</p>
     </div>
-    <p className="mt-2 text-[9px] text-[var(--ink-soft)]">Schematic, not to scale. Side values are calculated from the entered position and observation; the drawing is a teaching aid, not a plotting chart.</p>
-  </div>
-);
+  );
+};
 
 const DetailStep: React.FC<{ title: string; formula?: string; substitution?: string; result?: string }> = ({ title, formula, substitution, result }) => (
   <div className="border-b border-[var(--line)] py-2.5 last:border-0 space-y-1">
@@ -110,7 +141,7 @@ export const AmplitudeCalculationDetails: React.FC<AmplitudeDetailsProps> = (pro
     <DetailToggle>
       <div className="font-sans text-[var(--ink-soft)] mb-2">Scientific-calculator working based on the book's amplitude formula. This calculator starts with declination and the observed bearing; it does not calculate sunrise/sunset time or chronometer corrections.</div>
       <DetailStep title="1. Record the DR latitude and declination" substitution={`DR latitude = ${dms(latitude)} · Declination = ${dms(declination)}`} />
-      <PZXDiagram latitude={latitude} declination={declination} zenithDistance={90} pAngle={Math.acos(Math.max(-1, Math.min(1, -Math.tan(latitude * Math.PI / 180) * Math.tan(declination * Math.PI / 180)))) * 180 / Math.PI} azimuth={trueAzimuth} mode="amplitude" />
+      <PZXDiagram latitude={latitude} declination={declination} zenithDistance={90} pAngle={Math.acos(Math.max(-1, Math.min(1, -Math.tan(Math.abs(latitude) * Math.PI / 180) * Math.tan(declination * (latitude >= 0 ? 1 : -1) * Math.PI / 180)))) * 180 / Math.PI} azimuth={trueAzimuth} mode="amplitude" />
       <DetailStep title="2. Calculate the sine of amplitude" formula="Sin Amp = Sin dec × Sec lat = Sin dec / Cos lat" substitution={`Sin Amp = Sin(${Math.abs(declination).toFixed(4)}°) / Cos(${Math.abs(latitude).toFixed(4)}°)`} result={`Sin Amp = ${fmt(Math.abs(sinAmp))}`} />
       <DetailStep title="3. Obtain the amplitude" formula="Amp = Sin⁻¹(Sin Amp)" substitution={`Amp = Sin⁻¹(${fmt(Math.abs(sinAmp))})`} result={`True amplitude = ${Math.abs(calcAmp).toFixed(1)}°`} />
       <DetailStep title="4. Name the amplitude" substitution={`Prefix: ${event === 'rising' ? 'E (rising)' : 'W (setting)'} · Suffix: ${declination >= 0 ? 'N (declination)' : 'S (declination)'}`} result={`True amplitude = ${ampName}`} />
