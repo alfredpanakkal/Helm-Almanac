@@ -348,8 +348,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
               Example Calculation Comparisons
             </h3>
             <p className="text-xs text-[var(--ink-soft)] leading-relaxed">
-              Our mathematical model propagates planetary and solar positions using J2000.0 semi-analytical theories. 
-              Below is a live evaluation comparing our outputs directly against the <strong>Gold Standard US Naval Observatory (USNO) Nautical Almanac</strong> data.
+              These cases compare live outputs with values stored in this application. Source citations and calculation conventions are not shown here, so treat the differences as diagnostic only. They do not establish agreement with USNO or Admiralty publications.
             </p>
           </div>
           <div className="flex gap-3 shrink-0">
@@ -479,8 +478,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
             <div className="flex gap-2.5 bg-[var(--paper-dim)] p-3 rounded-lg border border-[var(--line)] text-[11px] text-[var(--ink-soft)] leading-relaxed" id="lop-accuracy-note">
               <Activity className="w-4 h-4 text-[var(--brass)] shrink-0 mt-0.5" />
               <div>
-                <strong>Celestial Navigation Impact:</strong> In maritime practice, an error of <strong>1.0′ of arc (1 arcminute)</strong> in altitude or declination equates to exactly <strong>1.0 nautical mile</strong> of error in your calculated Line of Position (LOP). 
-                Because the app's average error is well below 1.0′, it is considered highly reliable for professional backup open-ocean navigation.
+                <strong>How to read this comparison:</strong> A small numerical difference does not by itself prove navigational accuracy. Results depend on the reference source, epoch, time conversion, model, rounding and corrections. These figures are not a safety rating and must not be used to justify navigation decisions.
               </div>
             </div>
           </div>
