@@ -169,7 +169,7 @@ a {
 }
 
 ::selection {
-  color: var(--paper);
+  color: var(--ink);
   background: var(--accent-green);
 }
 
