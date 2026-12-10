@@ -4,7 +4,7 @@ import { HeaderControls } from './components/HeaderControls';
 import { AlmanacTab } from './components/AlmanacTab';
 
 import { formatNautical } from './utils/astronomy';
-import { Compass, MapPin, Calendar, Clock, Info, Navigation, Award, Bookmark } from 'lucide-react';
+import { Compass, MapPin, Calendar, Clock, Info, Navigation, Bookmark } from 'lucide-react';
 import { 
   loadCachedObserver, 
   saveCachedObserver, 
@@ -22,9 +22,6 @@ const CompassTab = lazy(() =>
 );
 const AboutTab = lazy(() =>
   import('./components/AboutTab').then(({ AboutTab }) => ({ default: AboutTab }))
-);
-const AccuracyTab = lazy(() =>
-  import('./components/AccuracyTab').then(({ AccuracyTab }) => ({ default: AccuracyTab }))
 );
 const MyHelmTab = lazy(() =>
   import('./components/MyHelmTab').then(({ MyHelmTab }) => ({ default: MyHelmTab }))
@@ -49,10 +46,10 @@ const TabLoadingFallback = () => (
 );
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'almanac' | 'stars' | 'compass' | 'myhelm' | 'accuracy' | 'about'>(() => {
+  const [activeTab, setActiveTab] = useState<'almanac' | 'stars' | 'compass' | 'myhelm' | 'about'>(() => {
     const cached = loadCachedTab();
     if (cached && ['almanac', 'stars', 'compass', 'myhelm', 'accuracy', 'about'].includes(cached)) {
-      return cached as any;
+      return (cached === 'accuracy' ? 'about' : cached) as any;
     }
     return 'almanac';
   });
@@ -157,7 +154,6 @@ export default function App() {
               { id: 'stars', label: 'Interactive Star Chart', icon: Compass },
               { id: 'compass', label: 'Compass Error', icon: Navigation },
               { id: 'myhelm', label: 'My Helm', icon: Bookmark },
-              { id: 'accuracy', label: 'Accuracy', icon: Award },
               { id: 'about', label: 'About', icon: Info }
             ].map((tab) => {
               const Icon = tab.icon;
@@ -211,10 +207,7 @@ export default function App() {
               {activeTab === 'myhelm' && (
                 <MyHelmTab observer={observer} onChangeObserver={setObserver} />
               )}
-              {activeTab === 'accuracy' && (
-                <AccuracyTab observer={observer} onChangeObserver={setObserver} />
-              )}
-              {activeTab === 'about' && <AboutTab />}
+              {activeTab === 'about' && <AboutTab observer={observer} onChangeObserver={setObserver} />}
             </Suspense>
           </div>
 
