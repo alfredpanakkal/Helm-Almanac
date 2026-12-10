@@ -125,6 +125,20 @@ describe('nautical almanac benchmarks', () => {
   });
 });
 
+describe('USNO celestial-navigation altitude and azimuth benchmark', () => {
+  it('matches the USNO Sun Hc and Zn at the equator on the 2026 solstice', () => {
+    // USNO Celestial Navigation Data API:
+    // https://aa.usno.navy.mil/api/celnav?date=2026-6-21&time=12:00&coords=0,0
+    // Sun: Hc 66.557993°, Zn 1.048118° (rounded reference output).
+    const jd = getJulianDate('2026-06-21', '12:00:00');
+    const sun = getSunCoordinates(jd);
+    const result = getAltAz(sun.gha, sun.dec, 0, 0);
+    assert.ok(arcminDelta(result.alt, 66.557993) < 1.5, `Sun Hc differs by ${arcminDelta(result.alt, 66.557993)}′`);
+    const azDelta = Math.abs(((result.az - 1.048118 + 540) % 360) - 180) * 60;
+    assert.ok(azDelta < 1.5, `Sun Zn differs by ${azDelta}′`);
+  });
+});
+
 describe('getAltAz', () => {
   const jd = getJulianDate('2026-07-22', '14:00:00');
   const sun = getSunCoordinates(jd);
