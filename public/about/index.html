@@ -18,7 +18,7 @@
 
 <h2>Methodology</h2>
 <ul>
-<li><strong>Astronomical model.</strong> Celestial quantities (GHA, SHA, declination, rise and set times, twilight) are computed with the <a href="https://github.com cosinekitty/astronomy" rel="noopener noreferrer">Astronomy Engine</a> library, an open-source ephemeris implementation accurate to well within a minute of arc over the practical almanac range.</li>
+<li><strong>Astronomical model.</strong> Celestial quantities (GHA, SHA, declination, rise and set times, twilight) are computed with the <a href="https://github.com/cosinekitty/astronomy" rel="noopener noreferrer">Astronomy Engine</a> library, an open-source ephemeris implementation accurate to well within a minute of arc over the practical almanac range.</li>
 <li><strong>Inputs first.</strong> Every value depends on the observer position, date, local time and UTC offset you enter. The application validates inputs but cannot detect a wrong time basis &mdash; verify the UTC offset and date before use.</li>
 <li><strong>Local-first data.</strong> Saved positions, calculations, history, vessels and preferences are stored on the device, with versioned JSON export and import under My Helm.</li>
 <li><strong>Stack.</strong> React and TypeScript on Vite, hosted as static assets on Cloudflare Workers; calculations use astronomy-engine in the browser.</li>
