@@ -152,7 +152,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
       GyroBearing: `${gyroBearingValue!.toFixed(1)}°`,
       GyroHeading: `${gyroHeadingValue!.toFixed(1)}°`,
       CompassHeading: `${compassHeadingValue!.toFixed(1)}°`,
-      Variation: `${variationValue!.toFixed(1)}° ${quickVariationDirection}`,
+      Variation: variationValue === null ? 'Not entered' : `${variationValue.toFixed(1)}° ${quickVariationDirection}`,
       GyroError: formatError(quickGyroError),
       TrueHeading: `${quickTrueHeading.toFixed(1)}°`,
       CompassError: formatError(quickCompassError),

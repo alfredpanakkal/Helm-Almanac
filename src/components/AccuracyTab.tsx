@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ObserverPosition, NAV_STARS } from '../types';
+import { ObserverPosition } from '../types';
 import {
   getJulianDate,
   getGHAAries,
@@ -13,6 +13,7 @@ import {
   toRad
 } from '../utils/astronomy';
 import { CheckCircle, ShieldAlert, Award, Compass, RotateCcw, HelpCircle, Activity, ChevronRight, HelpCircle as HelpIcon } from 'lucide-react';
+import { averageOrNull, circularMinuteDifference, maximumOrNull, parseLocalTimeToMinutes } from '../utils/accuracy';
 
 interface AccuracyTabProps {
   observer: ObserverPosition;
@@ -22,7 +23,7 @@ interface AccuracyTabProps {
 interface BenchmarkCase {
   id: string;
   title: string;
-  category: 'Sun' | 'Moon' | 'Aries' | 'Star' | 'Planet' | 'Times';
+  category: 'Sun' | 'Moon' | 'Aries' | 'Planet' | 'Times';
   description: string;
   // Test inputs
   date: string;
@@ -70,21 +71,6 @@ const BENCHMARK_CASES: BenchmarkCase[] = [
       { label: 'Sun GHA', type: 'gha', officialValue: 359.546, officialStr: '359° 32.8′' },
       { label: 'Sun Declination', type: 'dec', officialValue: 23.438, officialStr: '23° 26.3′ N' },
       { label: 'Aries GHA', type: 'gha', officialValue: 89.701, officialStr: '89° 42.1′' }
-    ]
-  },
-  {
-    id: 'case-3',
-    title: 'Navigational Star (Sirius)',
-    category: 'Star',
-    description: "Compares the stored Sirius coordinates with the values held in the app's star table; the table values are not epoch-propagated here.",
-    date: '2026-07-20',
-    time: '21:00:00',
-    timezone: -7, // Pacific Daylight Time
-    lat: 34.05,
-    lon: -118.24,
-    references: [
-      { label: 'Sirius SHA', type: 'sha', officialValue: 258.5, officialStr: '258° 30.0′' },
-      { label: 'Sirius Declination', type: 'dec', officialValue: -16.7, officialStr: '16° 42.0′ S' }
     ]
   },
   {
@@ -162,25 +148,12 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
     const ghaAries = getGHAAries(jdUTC);
     const times = calculateRiseSetTwilight(c.lat, c.lon, c.date, c.timezone);
 
-    const parseTimeToMin = (tStr: string): number => {
-      if (!tStr || tStr === '—' || tStr.includes('Polar')) return -1;
-      const parts = tStr.split(':');
-      if (parts.length === 2) {
-        const h = parseInt(parts[0], 10);
-        const m = parseInt(parts[1], 10);
-        if (!isNaN(h) && !isNaN(m)) return h * 60 + m;
-      }
-      const clean = tStr.replace(':', '');
-      const h = parseInt(clean.substring(0, 2), 10);
-      const m = parseInt(clean.substring(2, 4), 10);
-      if (!isNaN(h) && !isNaN(m)) return h * 60 + m;
-      return -1;
-    };
+
 
     return c.references.map(ref => {
       let computedVal = 0;
       let computedStr = "";
-      let delta = 0;
+      let delta: number | null = 0;
       let unit = "′";
 
       if (ref.label === 'Sun GHA') {
@@ -195,16 +168,6 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
         computedVal = ghaAries;
         computedStr = formatNautical(ghaAries, false);
         delta = getAngleDiff(computedVal, ref.officialValue) * 60; // in arcminutes
-      } else if (ref.label === 'Sirius SHA') {
-        const starSirius = NAV_STARS.find(s => s.name === 'Sirius');
-        computedVal = starSirius ? starSirius.sha : 0;
-        computedStr = formatNautical(computedVal, false);
-        delta = getAngleDiff(computedVal, ref.officialValue) * 60;
-      } else if (ref.label === 'Sirius Declination') {
-        const starSirius = NAV_STARS.find(s => s.name === 'Sirius');
-        computedVal = starSirius ? starSirius.dec : 0;
-        computedStr = formatNautical(computedVal, true);
-        delta = Math.abs(computedVal - ref.officialValue) * 60;
       } else if (ref.label === 'Moon GHA') {
         computedVal = moon.gha;
         computedStr = formatNautical(moon.gha, false);
@@ -222,25 +185,27 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
         computedStr = formatNautical(venus.dec, true);
         delta = Math.abs(computedVal - ref.officialValue) * 60;
       } else if (ref.label === 'Sunrise') {
-        computedVal = parseTimeToMin(times.sunrise);
+        const eventMinutes = parseLocalTimeToMinutes(times.sunrise);
         computedStr = times.sunrise;
-        delta = computedVal >= 0 ? Math.abs(computedVal - ref.officialValue) : 0;
+        delta = circularMinuteDifference(eventMinutes, ref.officialValue);
         unit = " min";
       } else if (ref.label === 'Sunset') {
-        computedVal = parseTimeToMin(times.sunset);
+        const eventMinutes = parseLocalTimeToMinutes(times.sunset);
         computedStr = times.sunset;
-        delta = computedVal >= 0 ? Math.abs(computedVal - ref.officialValue) : 0;
+        delta = circularMinuteDifference(eventMinutes, ref.officialValue);
         unit = " min";
       } else if (ref.label === 'Civil Twilight AM') {
-        computedVal = parseTimeToMin(times.civilTwilightAM);
+        const eventMinutes = parseLocalTimeToMinutes(times.civilTwilightAM);
         computedStr = times.civilTwilightAM;
-        delta = computedVal >= 0 ? Math.abs(computedVal - ref.officialValue) : 0;
+        delta = circularMinuteDifference(eventMinutes, ref.officialValue);
         unit = " min";
       }
 
       // Determine quality rating
-      let status: 'excellent' | 'good' | 'fair' = 'excellent';
-      if (unit === "′") {
+      let status: 'excellent' | 'good' | 'fair' | 'unavailable' = 'excellent';
+      if (delta === null) {
+        status = 'unavailable';
+      } else if (unit === "′") {
         if (delta < 0.5) status = 'excellent';
         else if (delta < 1.5) status = 'good';
         else status = 'fair';
@@ -265,14 +230,15 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
 
   // Compute aggregate statistics for Case Benchmarks
   const allResults = BENCHMARK_CASES.flatMap(c => getLiveCaseValues(c));
-  const ghaErrors = allResults.filter(r => r.unit === "′" && r.label.includes('GHA')).map(r => r.error);
-  const decErrors = allResults.filter(r => r.unit === "′" && r.label.includes('Declination')).map(r => r.error);
-  const timeErrors = allResults.filter(r => r.unit === " min").map(r => r.error);
+  const ghaErrors = allResults.flatMap(r => r.unit === "′" && r.label.includes('GHA') && r.error !== null ? [r.error] : []);
+  const decErrors = allResults.flatMap(r => r.unit === "′" && r.label.includes('Declination') && r.error !== null ? [r.error] : []);
+  const timeErrors = allResults.flatMap(r => r.unit === " min" && r.error !== null ? [r.error] : []);
+  const angularErrors = allResults.flatMap(r => r.unit === "′" && r.error !== null ? [r.error] : []);
 
-  const avgGhaErr = ghaErrors.reduce((sum, e) => sum + e, 0) / (ghaErrors.length || 1);
-  const avgDecErr = decErrors.reduce((sum, e) => sum + e, 0) / (decErrors.length || 1);
-  const avgTimeErr = timeErrors.reduce((sum, e) => sum + e, 0) / (timeErrors.length || 1);
-  const maxErr = Math.max(...allResults.filter(r => r.unit === "′").map(r => r.error));
+  const avgGhaErr = averageOrNull(ghaErrors);
+  const avgDecErr = averageOrNull(decErrors);
+  const avgTimeErr = averageOrNull(timeErrors);
+  const maxErr = maximumOrNull(angularErrors);
 
   const applyCaseToObserver = () => {
     onChangeObserver({
@@ -348,21 +314,21 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
               Example Calculation Comparisons
             </h3>
             <p className="text-xs text-[var(--ink-soft)] leading-relaxed">
-              The Sun, Moon, Venus and Aries examples use rounded values checked against the <a href="https://aa.usno.navy.mil/data/celnav" target="_blank" rel="noopener noreferrer" className="underline">USNO Celestial Navigation Data service</a>; the Sirius case uses the app's stored star table. Match the date, UT1 time and observer coordinates when reproducing a comparison. These checks are diagnostic, not a certification or a navigational accuracy rating.
+              The Sun, Moon, Venus and Aries examples use rounded values checked against the <a href="https://aa.usno.navy.mil/data/celnav" target="_blank" rel="noopener noreferrer" className="underline">USNO Celestial Navigation Data service</a>. Star comparisons are omitted until an independent, epoch-identified reference dataset is available. Match the date, UT1 time and observer coordinates when reproducing a comparison. These checks are diagnostic, not a certification or a navigational accuracy rating.
             </p>
           </div>
           <div className="flex gap-3 shrink-0">
             <div className="bg-[var(--paper-dim)] border border-[var(--line)] rounded-lg px-3 py-2 text-center">
               <span className="block text-[8px] font-mono text-[var(--ink-soft)] uppercase tracking-wider">Avg GHA Error</span>
-              <span className="text-xs font-mono font-bold text-[var(--accent-green)]">±{avgGhaErr.toFixed(2)}′</span>
+              <span className="text-xs font-mono font-bold text-[var(--accent-green)]">{avgGhaErr === null ? '—' : `±${avgGhaErr.toFixed(2)}′`}</span>
             </div>
             <div className="bg-[var(--paper-dim)] border border-[var(--line)] rounded-lg px-3 py-2 text-center">
               <span className="block text-[8px] font-mono text-[var(--ink-soft)] uppercase tracking-wider">Avg Dec Error</span>
-              <span className="text-xs font-mono font-bold text-[var(--accent-green)]">±{avgDecErr.toFixed(2)}′</span>
+              <span className="text-xs font-mono font-bold text-[var(--accent-green)]">{avgDecErr === null ? '—' : `±${avgDecErr.toFixed(2)}′`}</span>
             </div>
             <div className="bg-[var(--paper-dim)] border border-[var(--line)] rounded-lg px-3 py-2 text-center">
               <span className="block text-[8px] font-mono text-[var(--ink-soft)] uppercase tracking-wider">Peak Dev</span>
-              <span className="text-xs font-mono font-bold text-[var(--brass)]">{maxErr.toFixed(1)}′</span>
+              <span className="text-xs font-mono font-bold text-[var(--brass)]">{maxErr === null ? '—' : `${maxErr.toFixed(1)}′`}</span>
             </div>
           </div>
         </div>
@@ -452,10 +418,12 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
                       <td className="py-2.5 text-right font-bold text-slate-700">{r.official}</td>
                       <td className="py-2.5 text-right font-bold text-[var(--brass)]">{r.computed}</td>
                       <td className="py-2.5 text-right font-semibold text-[var(--ink)]">
-                        {r.error === 0 ? "0.0" : r.error.toFixed(2)}{r.unit}
+                        {r.error === null ? '—' : r.error.toFixed(2)}{r.error === null ? '' : r.unit}
                       </td>
                       <td className="py-2.5 text-right">
-                        {r.status === 'excellent' ? (
+                        {r.status === 'unavailable' ? (
+                          <span className="text-[10px] font-semibold text-[var(--ink-soft)]">Unavailable</span>
+                        ) : r.status === 'excellent' ? (
                           <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[var(--accent-green)] bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                             <CheckCircle className="w-3 h-3" /> Below threshold
                           </span>
