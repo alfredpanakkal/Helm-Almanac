@@ -188,9 +188,16 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
       {/* 1. SUN & MOON TIMES CARD */}
       <section aria-labelledby="almanac-times-heading">
         <div className="flex items-center justify-between mb-2">
-          <h2 id="almanac-times-heading" className="instrument-eyebrow flex items-center gap-1">
-            <Clock className="w-3.5 h-3.5" /> Sunrise, Sunset &amp; Twilight
-          </h2>
+          <div>
+            <h2 id="almanac-times-heading" className="instrument-eyebrow flex items-center gap-1">
+              <Clock className="w-3.5 h-3.5" /> Sunrise, Sunset &amp; Twilight
+            </h2>
+            {(isRiseSetLoading || isRiseSetError) && (
+              <p role="status" aria-live="polite" className="mt-1 text-[10px] font-mono text-[var(--ink-soft)]">
+                {isRiseSetLoading ? 'Calculating rise/set and twilight…' : 'Rise/set calculation unavailable.'}
+              </p>
+            )}
+          </div>
           <button
             onClick={handleSaveAlmanac}
             disabled={isRiseSetLoading || isRiseSetError}
