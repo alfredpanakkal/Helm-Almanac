@@ -164,7 +164,7 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
               {/* 1. Plot Celestial Bodies (Sun, Moon, Planets) */}
               {processedBodies.map((b) => {
                 if (b.alt === undefined || b.alt < -5) return null; // hide significantly below horizon
-                const { x, y } = getProjectionCoords(b.alt, b.az || 0);
+                const { x, y } = getProjectionCoords(b.alt, b.az ?? 0);
                 const isSelected = selectedStarName === b.name;
 
                 let color = "fill-amber-500";
@@ -200,7 +200,7 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
               {/* 2. Plot Navigational Stars */}
               {processedStars.map((star) => {
                 if (star.alt <= 0) return null; // hide stars below horizon
-                const { x, y } = getProjectionCoords(star.alt, star.az);
+                const { x, y } = getProjectionCoords(star.alt, star.az ?? 0);
                 const isSelected = selectedStarName === star.name;
 
                 // Magnitude based scaling
@@ -254,7 +254,7 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
               <div className="text-right font-mono text-xs">
                 <div className="text-[var(--ink-soft)] text-[10px]">Zn (Azimuth)</div>
                 <div className="font-bold text-[var(--brass)]">
-                  {selectedBody.az !== undefined ? `${selectedBody.az.toFixed(1)}° (T)` : "—"}
+                  {selectedBody.az !== null && selectedBody.az !== undefined ? `${selectedBody.az.toFixed(1)}° (T)` : "—"}
                 </div>
               </div>
             </div>
@@ -328,7 +328,7 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
                   <div className="text-right font-mono text-xs">
                     {star.alt > 0 ? (
                       <div className="text-[var(--brass)] font-semibold">
-                        {star.alt.toFixed(0)}° / {star.az.toFixed(0)}°
+                        {star.alt.toFixed(0)}° / {star.az === null ? '—' : `${star.az.toFixed(0)}°`}
                       </div>
                     ) : (
                       <div className="text-[var(--ink-soft)] text-[10px] opacity-60">below horizon</div>

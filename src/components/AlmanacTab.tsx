@@ -197,9 +197,9 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
                 <td className="py-2.5 text-right">{formatNautical(sunCoords.dec, true)}</td>
                 <td className="py-2.5 text-right font-semibold text-[var(--ink)]">{sunAltAz.alt > 0 ? `${sunAltAz.alt.toFixed(1)}°` : "—"}</td>
                 <td className="py-2.5 text-right">
-                  {sunAltAz.alt > 0 ? (
-                    <button type="button" onClick={() => onUseAzimuth('Sun', sunAltAz.az)} className="text-[var(--brass)] underline underline-offset-2 hover:opacity-80 cursor-pointer" title="Use Sun azimuth for compass error">
-                      {sunAltAz.az.toFixed(1)}° · Use
+                  {sunAltAz.alt > 0 && sunAltAz.az !== null ? (
+                    <button type="button" onClick={() => onUseAzimuth('Sun', sunAltAz.az!)} className="text-[var(--brass)] underline underline-offset-2 hover:opacity-80 cursor-pointer" title="Use Sun azimuth for compass error">
+                      {sunAltAz.az!.toFixed(1)}° · Use
                     </button>
                   ) : "—"}
                 </td>
@@ -212,9 +212,9 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
                 <td className="py-2.5 text-right">{formatNautical(moonCoords.dec, true)}</td>
                 <td className="py-2.5 text-right font-semibold text-[var(--ink)]">{moonAltAz.alt > 0 ? `${moonAltAz.alt.toFixed(1)}°` : "—"}</td>
                 <td className="py-2.5 text-right">
-                  {moonAltAz.alt > 0 ? (
-                    <button type="button" onClick={() => onUseAzimuth('Moon', moonAltAz.az)} className="text-[var(--brass)] underline underline-offset-2 hover:opacity-80 cursor-pointer" title="Use Moon azimuth for compass error">
-                      {moonAltAz.az.toFixed(1)}° · Use
+                  {moonAltAz.alt > 0 && moonAltAz.az !== null ? (
+                    <button type="button" onClick={() => onUseAzimuth('Moon', moonAltAz.az!)} className="text-[var(--brass)] underline underline-offset-2 hover:opacity-80 cursor-pointer" title="Use Moon azimuth for compass error">
+                      {moonAltAz.az!.toFixed(1)}° · Use
                     </button>
                   ) : "—"}
                 </td>
@@ -236,9 +236,9 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
                 <td className="py-2.5 text-right">{formatNautical(venusCoords.dec, true)}</td>
                 <td className="py-2.5 text-right font-semibold text-[var(--ink)]">{venusAltAz.alt > 0 ? `${venusAltAz.alt.toFixed(1)}°` : "—"}</td>
                 <td className="py-2.5 text-right">
-                  {venusAltAz.alt > 0 ? (
-                    <button type="button" onClick={() => onUseAzimuth('Venus', venusAltAz.az)} className="text-[var(--brass)] underline underline-offset-2 hover:opacity-80 cursor-pointer" title="Use Venus azimuth for compass error">
-                      {venusAltAz.az.toFixed(1)}° · Use
+                  {venusAltAz.alt > 0 && venusAltAz.az !== null ? (
+                    <button type="button" onClick={() => onUseAzimuth('Venus', venusAltAz.az!)} className="text-[var(--brass)] underline underline-offset-2 hover:opacity-80 cursor-pointer" title="Use Venus azimuth for compass error">
+                      {venusAltAz.az!.toFixed(1)}° · Use
                     </button>
                   ) : "—"}
                 </td>
@@ -251,9 +251,9 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
                 <td className="py-2.5 text-right">{formatNautical(marsCoords.dec, true)}</td>
                 <td className="py-2.5 text-right font-semibold text-[var(--ink)]">{marsAltAz.alt > 0 ? `${marsAltAz.alt.toFixed(1)}°` : "—"}</td>
                 <td className="py-2.5 text-right">
-                  {marsAltAz.alt > 0 ? (
-                    <button type="button" onClick={() => onUseAzimuth('Mars', marsAltAz.az)} className="text-[var(--brass)] underline underline-offset-2 hover:opacity-80 cursor-pointer" title="Use Mars azimuth for compass error">
-                      {marsAltAz.az.toFixed(1)}° · Use
+                  {marsAltAz.alt > 0 && marsAltAz.az !== null ? (
+                    <button type="button" onClick={() => onUseAzimuth('Mars', marsAltAz.az!)} className="text-[var(--brass)] underline underline-offset-2 hover:opacity-80 cursor-pointer" title="Use Mars azimuth for compass error">
+                      {marsAltAz.az!.toFixed(1)}° · Use
                     </button>
                   ) : "—"}
                 </td>
@@ -266,9 +266,9 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
                 <td className="py-2.5 text-right">{formatNautical(jupiterCoords.dec, true)}</td>
                 <td className="py-2.5 text-right font-semibold text-[var(--ink)]">{jupiterAltAz.alt > 0 ? `${jupiterAltAz.alt.toFixed(1)}°` : "—"}</td>
                 <td className="py-2.5 text-right">
-                  {jupiterAltAz.alt > 0 ? (
-                    <button type="button" onClick={() => onUseAzimuth('Jupiter', jupiterAltAz.az)} className="text-[var(--brass)] underline underline-offset-2 hover:opacity-80 cursor-pointer" title="Use Jupiter azimuth for compass error">
-                      {jupiterAltAz.az.toFixed(1)}° · Use
+                  {jupiterAltAz.alt > 0 && jupiterAltAz.az !== null ? (
+                    <button type="button" onClick={() => onUseAzimuth('Jupiter', jupiterAltAz.az!)} className="text-[var(--brass)] underline underline-offset-2 hover:opacity-80 cursor-pointer" title="Use Jupiter azimuth for compass error">
+                      {jupiterAltAz.az!.toFixed(1)}° · Use
                     </button>
                   ) : "—"}
                 </td>
@@ -281,9 +281,9 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
                 <td className="py-2.5 text-right">{formatNautical(saturnCoords.dec, true)}</td>
                 <td className="py-2.5 text-right font-semibold text-[var(--ink)]">{saturnAltAz.alt > 0 ? `${saturnAltAz.alt.toFixed(1)}°` : "—"}</td>
                 <td className="py-2.5 text-right">
-                  {saturnAltAz.alt > 0 ? (
-                    <button type="button" onClick={() => onUseAzimuth('Saturn', saturnAltAz.az)} className="text-[var(--brass)] underline underline-offset-2 hover:opacity-80 cursor-pointer" title="Use Saturn azimuth for compass error">
-                      {saturnAltAz.az.toFixed(1)}° · Use
+                  {saturnAltAz.alt > 0 && saturnAltAz.az !== null ? (
+                    <button type="button" onClick={() => onUseAzimuth('Saturn', saturnAltAz.az!)} className="text-[var(--brass)] underline underline-offset-2 hover:opacity-80 cursor-pointer" title="Use Saturn azimuth for compass error">
+                      {saturnAltAz.az!.toFixed(1)}° · Use
                     </button>
                   ) : "—"}
                 </td>
@@ -376,11 +376,11 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
               <div>
                 <span className="block text-[9px] text-[var(--ink-soft)] uppercase tracking-wider mb-0.5">Azimuth (Zn)</span>
                 <span className="font-semibold text-[var(--brass)]">
-                  {starAltAz.alt > 0 ? `${starAltAz.az.toFixed(1)}° (T)` : "—"}
+                  {starAltAz.alt > 0 && starAltAz.az !== null ? `${starAltAz.az.toFixed(1)}° (T)` : "—"}
                 </span>
               </div>
               <div className="col-span-2">
-                <button type="button" disabled={starAltAz.alt <= 0} onClick={() => onUseAzimuth(activeStar.name, starAltAz.az)} className="w-full px-3 py-2 rounded-lg border border-[var(--brass)] text-[var(--brass)] text-xs font-mono font-semibold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[var(--paper)] cursor-pointer transition-colors">
+                <button type="button" disabled={starAltAz.alt <= 0 || starAltAz.az === null} onClick={() => onUseAzimuth(activeStar.name, starAltAz.az!)} className="w-full px-3 py-2 rounded-lg border border-[var(--brass)] text-[var(--brass)] text-xs font-mono font-semibold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[var(--paper)] cursor-pointer transition-colors">
                   Use {activeStar.name} Azimuth for Compass Error
                 </button>
               </div>
