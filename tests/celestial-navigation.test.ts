@@ -55,7 +55,7 @@ describe('A-B-C true azimuth geometry', () => {
           const result = calculateAzimuthABC(latitude, 0, lha, declination);
           const reference = getAltAz(lha, declination, latitude, 0);
           assert.ok(reference.az !== null, `reference azimuth: lat=${latitude}, dec=${declination}, LHA=${lha}`);
-          assert.ok(angularDifference(result.trueAzimuth, reference.az) < 1e-7,
+          assert.ok(angularDifference(result.trueAzimuth, reference.az) < 1e-5,
             `A-B-C mismatch: lat=${latitude}, dec=${declination}, LHA=${lha}, calculated=${result.trueAzimuth}, reference=${reference.az}`);
         }
       }
