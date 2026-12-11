@@ -15,7 +15,7 @@ const manifest = {
   'TelemetryPanel.tsx': { file: 'assets/telemetry.js' }
 };
 
-function createWorkerHarness({ failShell = false } = {}) {
+function createWorkerHarness({ failShell = false, failAsset = '' } = {}) {
   const listeners = new Map();
   const stored = new Map();
   const requested = [];
@@ -32,6 +32,7 @@ function createWorkerHarness({ failShell = false } = {}) {
       const html = '<script type="module" src="/assets/main.js"></script><link rel="stylesheet" href="/assets/main.css"><link rel="icon" href="/favicon.svg"><link rel="canonical" href="https://example.test/"><a href="/guides/">Guides</a>';
       return new Response(html, { status: 200, headers: { 'content-type': 'text/html' } });
     }
+    if (failAsset && url.includes(failAsset)) return new Response('missing', { status: 503 });
     return { ok: true, status: 200, type: 'basic', clone() { return this; } };
   };
   const cache = {
@@ -92,6 +93,12 @@ describe('service worker shell and feature caching', () => {
 
   it('does not activate a replacement worker when the shell cannot be cached', async () => {
     const harness = createWorkerHarness({ failShell: true });
+    await assert.rejects(dispatchAndWait(harness.listeners.get('install')));
+    assert.equal(harness.skippedWaiting, false);
+  });
+
+  it('does not activate when a required Almanac asset cannot be cached', async () => {
+    const harness = createWorkerHarness({ failAsset: 'assets/almanac.js' });
     await assert.rejects(dispatchAndWait(harness.listeners.get('install')));
     assert.equal(harness.skippedWaiting, false);
   });
