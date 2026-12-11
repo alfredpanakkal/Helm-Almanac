@@ -11,6 +11,7 @@ import {
   getAltAz,
   norm360
 } from '../utils/astronomy';
+import { formatNautical } from '../utils/formatNautical';
 import { Sun, Moon, Sparkles, Star as StarIcon, Compass, BookOpen, Clock, Save, Check } from 'lucide-react';
 import { saveCalculation } from '../utils/localStore';
 
