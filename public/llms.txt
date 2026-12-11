@@ -4,6 +4,10 @@
 
 Canonical website: https://almanac.helmology.com/
 
+## Maintainer
+
+Helm Almanac is maintained by Alfred Panakkal, a merchant navy officer and developer. See the [About page](https://almanac.helmology.com/about/) for the project purpose, methodology, references and limitations.
+
 ## Application
 
 Helm Almanac provides local browser calculations and reference material for:
