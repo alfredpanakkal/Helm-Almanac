@@ -30,7 +30,7 @@ function createWorkerHarness() {
       const html = '<script type="module" src="/assets/main.js"></script><link rel="stylesheet" href="/assets/main.css"><link rel="icon" href="/favicon.svg"><link rel="canonical" href="https://example.test/"><a href="/guides/">Guides</a>';
       return new Response(html, { status: 200, headers: { 'content-type': 'text/html' } });
     }
-    return new Response('asset', { status: 200, headers: { 'content-type': 'application/javascript' } });
+    return { ok: true, status: 200, type: 'basic', clone() { return this; } };
   };
   const cache = {
     async put(key, response) { stored.set(normalise(key), response); },
