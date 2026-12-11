@@ -52,25 +52,25 @@ const BENCHMARK_CASES: BenchmarkCase[] = [
     lat: 0.0,
     lon: 0.0,
     references: [
-      { label: 'Sun GHA', type: 'gha', officialValue: 359.179, officialStr: '359° 10.7′' },
-      { label: 'Sun Declination', type: 'dec', officialValue: -23.032, officialStr: '23° 01.9′ S' },
-      { label: 'Aries GHA', type: 'gha', officialValue: 280.457, officialStr: '280° 27.4′' }
+      { label: 'Sun GHA', type: 'gha', officialValue: 359.178715, officialStr: '359° 10.7′' },
+      { label: 'Sun Declination', type: 'dec', officialValue: -23.032432, officialStr: '23° 01.9′ S' },
+      { label: 'Aries GHA', type: 'gha', officialValue: 280.457072, officialStr: '280° 27.4′' }
     ]
   },
   {
     id: 'case-2',
     title: 'Summer Solstice (Greenwich)',
     category: 'Sun',
-    description: 'Example solar-coordinate comparison for the June solstice near Greenwich.',
+    description: 'USNO CelNav API v4.0.1 reference for 2026-06-21 12:00 UT1 at 51.48° N, 0° E.',
     date: '2026-06-21',
     time: '12:00:00',
     timezone: 0,
     lat: 51.48,
     lon: 0.0,
     references: [
-      { label: 'Sun GHA', type: 'gha', officialValue: 359.546, officialStr: '359° 32.8′' },
-      { label: 'Sun Declination', type: 'dec', officialValue: 23.438, officialStr: '23° 26.3′ N' },
-      { label: 'Aries GHA', type: 'gha', officialValue: 89.701, officialStr: '89° 42.1′' }
+      { label: 'Sun GHA', type: 'gha', officialValue: 359.545561, officialStr: '359° 32.7′' },
+      { label: 'Sun Declination', type: 'dec', officialValue: 23.437851, officialStr: '23° 26.3′ N' },
+      { label: 'Aries GHA', type: 'gha', officialValue: 89.701353, officialStr: '89° 42.1′' }
     ]
   },
   {
@@ -84,8 +84,8 @@ const BENCHMARK_CASES: BenchmarkCase[] = [
     lat: 10.07,
     lon: 76.36,
     references: [
-      { label: 'Moon GHA', type: 'gha', officialValue: 229.405, officialStr: '229° 24.3′' },
-      { label: 'Moon Declination', type: 'dec', officialValue: -3.033, officialStr: '3° 02.0′ S' }
+      { label: 'Moon GHA', type: 'gha', officialValue: 229.404669, officialStr: '229° 24.3′' },
+      { label: 'Moon Declination', type: 'dec', officialValue: -3.033258, officialStr: '3° 02.0′ S' }
     ]
   },
   {
@@ -99,8 +99,8 @@ const BENCHMARK_CASES: BenchmarkCase[] = [
     lat: 20.0,
     lon: 45.0,
     references: [
-      { label: 'Venus GHA', type: 'gha', officialValue: 263.042, officialStr: '263° 02.5′' },
-      { label: 'Venus Declination', type: 'dec', officialValue: -20.466, officialStr: '20° 28.0′ S' }
+      { label: 'Venus GHA', type: 'gha', officialValue: 263.042236, officialStr: '263° 02.5′' },
+      { label: 'Venus Declination', type: 'dec', officialValue: -20.465857, officialStr: '20° 28.0′ S' }
     ]
   },
   {
