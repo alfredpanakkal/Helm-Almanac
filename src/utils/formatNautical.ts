@@ -2,13 +2,16 @@
 export function formatNautical(v: number, isLat: boolean): string {
   const sign = v < 0 ? -1 : 1;
   const absolute = Math.abs(v);
-  let degrees = Math.floor(absolute);
+  const degrees = Math.floor(absolute);
   const wholeMinutes = (absolute - degrees) * 60;
-  let minutes = wholeMinutes.toFixed(1);
+  const minutesPart = Math.floor(wholeMinutes);
+  const secondsPart = (wholeMinutes - minutesPart) * 60;
+  let degreesToDisplay = degrees;
+  let minutes = (minutesPart + secondsPart / 60).toFixed(1);
 
   // Carry rounded 60.0 minutes into the degree value.
   if (minutes === "60.0") {
-    degrees += 1;
+    degreesToDisplay += 1;
     minutes = "0.0";
   }
 
@@ -16,5 +19,5 @@ export function formatNautical(v: number, isLat: boolean): string {
     ? (sign >= 0 ? "N" : "S")
     : (sign >= 0 ? "E" : "W");
 
-  return degrees + "° " + minutes + "′ " + direction;
+  return degreesToDisplay + "° " + minutes + "′ " + direction;
 }
