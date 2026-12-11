@@ -21,6 +21,9 @@ export function calculateTrueAmplitude(
   declination: number,
   event: HorizonEvent
 ): AmplitudeGeometry {
+  if (event !== 'rising' && event !== 'setting') {
+    throw new RangeError('Horizon event must be rising or setting.');
+  }
   if (!Number.isFinite(latitude) || Math.abs(latitude) >= 90 - 1e-8) {
     throw new RangeError('Amplitude is undefined at or near the geographic poles.');
   }

@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { getAltAz } from '../src/utils/astronomy';
-import { calculateAzimuthABC, calculatePzxZenithDistance, calculateTrueAmplitude } from '../src/utils/celestialNavigation';
+import { calculateAzimuthABC, calculatePzxZenithDistance, calculateTrueAmplitude, slerpUnitVectors } from '../src/utils/celestialNavigation';
 import { signedAngleDifference } from '../src/utils/compassError';
 
 const angularDifference = (a: number, b: number) => Math.abs(signedAngleDifference(a, b));
@@ -45,7 +45,7 @@ describe('true amplitude geometry', () => {
 describe('A-B-C true azimuth geometry', () => {
   it('matches the independent spherical altitude/azimuth formula across quadrants', () => {
     const latitudes = [-75, -60, -45, -30, -10, 0, 10, 30, 45, 60, 75];
-    const declinations = [-80, -60, -45, -30, -10, 0, 10, 30, 45, 60, 80];
+    const declinations = [-90, -80, -60, -45, -30, -10, 0, 10, 30, 45, 60, 80, 90];
     const hourAngles = [1, 10, 30, 60, 89, 90, 91, 120, 150, 179, 181, 210, 240, 269, 270, 271, 300, 330, 350, 359];
 
     for (const latitude of latitudes) {
@@ -96,5 +96,35 @@ describe('P-Z-X spherical triangle', () => {
     assert.throws(() => calculatePzxZenithDistance(91, 0, 90), RangeError);
     assert.throws(() => calculatePzxZenithDistance(0, 91, 90), RangeError);
     assert.throws(() => calculatePzxZenithDistance(0, 0, 181), RangeError);
+  });
+});
+
+describe('PZX vector interpolation', () => {
+  it('interpolates identical and orthogonal endpoints as unit vectors', () => {
+    const same = slerpUnitVectors([1, 0, 0], [1, 0, 0], 0.5);
+    assert.ok(Math.abs(same[0] - 1) < 1e-12);
+    assert.ok(Math.abs(Math.hypot(...same) - 1) < 1e-12);
+
+    const middle = slerpUnitVectors([1, 0, 0], [0, 1, 0], 0.5);
+    assert.ok(Math.abs(middle[0] - Math.SQRT1_2) < 1e-12);
+    assert.ok(Math.abs(middle[1] - Math.SQRT1_2) < 1e-12);
+    assert.ok(Math.abs(Math.hypot(...middle) - 1) < 1e-12);
+  });
+
+  it('handles antipodal endpoints without NaN or an unstable zero denominator', () => {
+    const start: [number, number, number] = [0, 0, 1];
+    const end: [number, number, number] = [0, 0, -1];
+    const middle = slerpUnitVectors(start, end, 0.5);
+    const finish = slerpUnitVectors(start, end, 1);
+    assert.ok(middle.every(Number.isFinite));
+    assert.ok(Math.abs(Math.hypot(...middle) - 1) < 1e-12);
+    assert.ok(Math.abs(finish[0] - end[0]) < 1e-12);
+    assert.ok(Math.abs(finish[1] - end[1]) < 1e-12);
+    assert.ok(Math.abs(finish[2] - end[2]) < 1e-12);
+  });
+
+  it('rejects invalid interpolation fractions and zero vectors', () => {
+    assert.throws(() => slerpUnitVectors([1, 0, 0], [0, 1, 0], 1.1), RangeError);
+    assert.throws(() => slerpUnitVectors([0, 0, 0], [0, 1, 0], 0.5), RangeError);
   });
 });
