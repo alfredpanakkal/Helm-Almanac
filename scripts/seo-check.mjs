@@ -13,15 +13,15 @@ const seenDescriptions = new Map();
 
 function fail(message) { errors.push(message); }
 function readAttr(tag, name) {
-  return tag?.match(new RegExp('\\\\b' + name + '=["\\\\']([^"\\\\']*)["\\\\']', 'i'))?.[1];
+  return tag?.match(new RegExp("\\b" + name + "=\"([^\"]*)\"", 'i'))?.[1];
 }
 function findMeta(tags, attribute, value) {
-  return tags.find((tag) => new RegExp('\\\\b' + attribute + '=["\\\\']' + value + '["\\\\']', 'i').test(tag));
+  return tags.find((tag) => new RegExp("\\b" + attribute + "=\"" + value + "\"", 'i').test(tag));
 }
 function pageFile(pathname) {
   if (pathname === '/') return path.join(root, 'index.html');
   let relative;
-  try { relative = decodeURIComponent(pathname).replace(/^\\/+/, ''); }
+  try { relative = decodeURIComponent(pathname).replace(/^\/+/, ''); }
   catch { return null; }
   const candidate = pathname.endsWith('/')
     ? path.join(publicRoot, relative, 'index.html')
@@ -30,9 +30,9 @@ function pageFile(pathname) {
   return resolved.startsWith(publicRoot + path.sep) ? resolved : null;
 }
 
-const entries = [...sitemap.matchAll(/<url>([\\s\\S]*?)<\\/url>/g)].map(([, block]) => ({
-  loc: block.match(/<loc>([^<]+)<\\/loc>/)?.[1],
-  lastmod: block.match(/<lastmod>([^<]+)<\\/lastmod>/)?.[1],
+const entries = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(([, block]) => ({
+  loc: block.match(/<loc>([^<]+)<\/loc>/)?.[1],
+  lastmod: block.match(/<lastmod>([^<]+)<\/lastmod>/)?.[1],
 }));
 const urls = entries.map((entry) => entry.loc).filter(Boolean);
 if (!urls.length) fail('Sitemap contains no URLs.');
@@ -47,17 +47,17 @@ for (const entry of entries) {
   if (parsed.origin !== siteOrigin || parsed.protocol !== 'https:') fail('Unexpected sitemap URL: ' + url);
   if (parsed.search || parsed.hash) fail('Sitemap URL contains query or hash: ' + url);
   if (parsed.pathname !== '/' && !parsed.pathname.endsWith('/')) fail('Sitemap URL should end in a slash: ' + url);
-  if (!entry.lastmod || !/^\\d{4}-\\d{2}-\\d{2}$/.test(entry.lastmod) || Number.isNaN(Date.parse(entry.lastmod))) fail('Missing or invalid lastmod date: ' + url);
+  if (!entry.lastmod || !/^\d{4}-\d{2}-\d{2}$/.test(entry.lastmod) || Number.isNaN(Date.parse(entry.lastmod))) fail('Missing or invalid lastmod date: ' + url);
 
   const file = pageFile(parsed.pathname);
   if (!file || !fs.existsSync(file)) { fail('Sitemap URL has no matching HTML file: ' + url); continue; }
   const html = fs.readFileSync(file, 'utf8');
-  const title = html.match(/<title>([\\s\\S]*?)<\\/title>/i)?.[1]?.trim();
-  const tags = [...html.matchAll(/<meta\\b[^>]*>/gi)].map((match) => match[0]);
+  const title = html.match(/<title>([\s\S]*?)<\/title>/i)?.[1]?.trim();
+  const tags = [...html.matchAll(/<meta\b[^>]*>/gi)].map((match) => match[0]);
   const description = readAttr(findMeta(tags, 'name', 'description'), 'content');
-  const links = [...html.matchAll(/<link\\b[^>]*>/gi)].map((match) => match[0]);
-  const canonical = readAttr(links.find((tag) => /\\brel=["']canonical["']/i.test(tag)), 'href');
-  const h1Count = (html.match(/<h1\\b/gi) ?? []).length;
+  const links = [...html.matchAll(/<link\b[^>]*>/gi)].map((match) => match[0]);
+  const canonical = readAttr(links.find((tag) => /\brel="canonical"/i.test(tag)), 'href');
+  const h1Count = (html.match(/<h1\b/gi) ?? []).length;
 
   if (!title) fail('Missing title: ' + url);
   else {
@@ -73,7 +73,7 @@ for (const entry of entries) {
   }
   if (canonical !== url) fail('Canonical mismatch: ' + url + ' (found ' + (canonical || 'none') + ')');
   if (h1Count !== 1) fail('Expected one H1, found ' + h1Count + ': ' + url);
-  if (/\\bnoindex\\b/i.test(readAttr(findMeta(tags, 'name', 'robots'), 'content') || '')) fail('Sitemap page has noindex: ' + url);
+  if (/\bnoindex\b/i.test(readAttr(findMeta(tags, 'name', 'robots'), 'content') || '')) fail('Sitemap page has noindex: ' + url);
 
   for (const property of ['og:title', 'og:description', 'og:url', 'og:image']) {
     if (!findMeta(tags, 'property', property)) fail('Missing ' + property + ': ' + url);
@@ -86,15 +86,15 @@ for (const entry of entries) {
   if (ogImage) {
     try {
       const imageUrl = new URL(ogImage);
-      if (imageUrl.origin === siteOrigin && !fs.existsSync(path.join(publicRoot, imageUrl.pathname.replace(/^\\/+/, '')))) fail('Missing Open Graph image: ' + ogImage);
+      if (imageUrl.origin === siteOrigin && !fs.existsSync(path.join(publicRoot, imageUrl.pathname.replace(/^\/+/, '')))) fail('Missing Open Graph image: ' + ogImage);
     } catch { fail('Invalid Open Graph image URL: ' + ogImage); }
   }
-  for (const [, imageTag] of html.matchAll(/<img\\b[^>]*>/gi)) {
+  for (const [, imageTag] of html.matchAll(/<img\b[^>]*>/gi)) {
     if (readAttr(imageTag, 'alt') === undefined) fail('Image missing alt text: ' + url);
   }
 
   const graph = [];
-  const jsonLd = [...html.matchAll(/<script\\s+type=["']application\\/ld\\+json["']\\s*>([\\s\\S]*?)<\\/script>/gi)];
+  const jsonLd = [...html.matchAll(/<script\s+type="application\/ld\+json"\s*>([\s\S]*?)<\/script>/gi)];
   if (!jsonLd.length) fail('Missing JSON-LD: ' + url);
   for (const [, raw] of jsonLd) {
     try {
@@ -109,7 +109,7 @@ for (const entry of entries) {
     if (!article?.datePublished || !article?.dateModified) fail('Guide missing publication/update dates: ' + url);
   }
 
-  const internalLinks = [...html.matchAll(/\\bhref=["'](\\/[^"'#?]*)(?:[?#][^"']*)?["']/gi)].map((match) => match[1]);
+  const internalLinks = [...html.matchAll(/\bhref="(\/[^"'#?]*)(?:[?#][^"]*)?"/gi)].map((match) => match[1]);
   for (const linkPath of internalLinks) {
     const target = pageFile(linkPath);
     if (!target || !fs.existsSync(target)) fail('Broken internal link in ' + url + ': ' + linkPath);
