@@ -40,6 +40,10 @@ function collectDynamicAssets(key, manifest, assets, visitedDynamic, visitedStat
     collectStaticAssets(dynamicKey, manifest, assets, visitedStatic);
     collectDynamicAssets(dynamicKey, manifest, assets, visitedDynamic, visitedStatic);
   }
+  // A static dependency may itself declare dynamic imports.
+  for (const importKey of entry.imports || []) {
+    collectDynamicAssets(importKey, manifest, assets, visitedDynamic, visitedStatic);
+  }
 }
 
 async function readBuildManifest() {
@@ -65,6 +69,13 @@ async function precacheApplicationShell() {
   if (manifest) {
     const entryKey = findEntryKey(manifest);
     if (entryKey) collectStaticAssets(entryKey, manifest, assets, new Set());
+
+    // The Almanac is the core offline feature; cache it on the first visit.
+    // Other lazy features remain deferred unless a faster connection opts into prefetch.
+    const almanacKey = Object.keys(manifest).find(key =>
+      key === 'AlmanacTab.tsx' || key.endsWith('/AlmanacTab.tsx')
+    );
+    if (almanacKey) collectStaticAssets(almanacKey, manifest, assets, new Set());
   }
 
   // Cache executable shell assets and icons, not canonical URLs or guide links.
