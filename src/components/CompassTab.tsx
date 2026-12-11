@@ -6,16 +6,14 @@ import {
   getSunCoordinates,
   getMoonCoordinates,
   getPlanetCoordinates,
-  getAltAz,
   norm360,
-  toRad,
-  toDeg,
 } from '../utils/astronomy';
 import { Compass, Calculator, Info, Save, Check } from 'lucide-react';
 import { AmplitudeCalculationDetails, AzimuthCalculationDetails } from './CompassCalculationDetails';
 import { saveCalculation } from '../utils/localStore';
 import { parseBoundedNumber, isValidObserverCoordinates } from '../utils/inputValidation';
-import { calculateCompassError, calculateRequiredCompassHeading, interpolateDeviationCard } from '../utils/compassError';
+import { calculateCompassError, calculateRequiredCompassHeading, formatOptionalVariation, interpolateDeviationCard, signedAngleDifference, normalizeHeading } from '../utils/compassError';
+import { calculateTrueAmplitude, calculateAzimuthABC } from '../utils/celestialNavigation';
 
 interface CompassTabProps {
   observer: ObserverPosition;
@@ -152,7 +150,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
       GyroBearing: `${gyroBearingValue!.toFixed(1)}°`,
       GyroHeading: `${gyroHeadingValue!.toFixed(1)}°`,
       CompassHeading: `${compassHeadingValue!.toFixed(1)}°`,
-      Variation: `${variationValue!.toFixed(1)}° ${quickVariationDirection}`,
+      Variation: formatOptionalVariation(variationValue, quickVariationDirection),
       GyroError: formatError(quickGyroError),
       TrueHeading: `${quickTrueHeading.toFixed(1)}°`,
       CompassError: formatError(quickCompassError),
@@ -187,8 +185,8 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
   }, [ampBody, observer.date, observer.time]);
 
   const calculateAmplitude = () => {
-    if (!isValidObserverCoordinates(observer.lat, observer.lon) || Math.abs(observer.lat) >= 90 - 1e-8) {
-      alert('Set valid observer coordinates away from the geographic poles.');
+    if (!isValidObserverCoordinates(observer.lat, observer.lon)) {
+      alert('Set valid observer coordinates before calculating.');
       return;
     }
     const decDeg = parseBoundedNumber(ampDecDeg, 0, 90);
@@ -199,39 +197,30 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
       alert('Enter valid declination, observed bearing and variation values.');
       return;
     }
-    const latRad = toRad(Math.abs(observer.lat));
-    const dec = (decDeg + decMin / 60) * (ampDecDir === 'N' ? 1 : -1);
-    const sinAmp = Math.sin(toRad(dec)) / Math.cos(latRad);
-    if (!Number.isFinite(sinAmp) || Math.abs(sinAmp) > 1) {
-      alert('Celestial body is circumpolar or never rises at this latitude.');
-      return;
+
+    const declination = (decDeg + decMin / 60) * (ampDecDir === 'N' ? 1 : -1);
+    try {
+      const geometry = calculateTrueAmplitude(observer.lat, declination, ampRiseSet);
+      const error = signedAngleDifference(geometry.trueAzimuth, obsBearing);
+      const signedVariation = variation * (ampVarDir === 'E' ? 1 : -1);
+      const deviation = signedAngleDifference(error, signedVariation);
+      const errorDirection = error >= 0 ? 'E' : 'W';
+      const deviationDirection = deviation >= 0 ? 'E' : 'W';
+      const prefix = ampRiseSet === 'rising' ? 'E' : 'W';
+      const suffix = declination >= 0 ? 'N' : 'S';
+
+      setAmpResult({
+        trueAmp: `${prefix} ${geometry.amplitudeDegrees.toFixed(1)}° ${suffix}`,
+        amplitudeDegrees: geometry.amplitudeDegrees,
+        trueZn: geometry.trueAzimuth.toFixed(1),
+        obsBearing: obsBearing.toFixed(1),
+        error: `${Math.abs(error).toFixed(1)}° ${errorDirection}`,
+        deviation: `${Math.abs(deviation).toFixed(1)}° ${deviationDirection}`,
+        checkTrue: normalizeHeading(obsBearing + signedVariation + deviation)
+      });
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Unable to calculate true amplitude for these inputs.');
     }
-    const ampVal = toDeg(Math.asin(sinAmp));
-    const ampAbs = Math.abs(ampVal);
-    const prefix = ampRiseSet === 'rising' ? 'E' : 'W';
-    const suffix = dec >= 0 ? 'N' : 'S';
-    let trueZn = ampRiseSet === 'rising'
-      ? (dec >= 0 ? 90 - ampAbs : 90 + ampAbs)
-      : (dec >= 0 ? 270 + ampAbs : 270 - ampAbs);
-    trueZn = norm360(trueZn);
-    let error = trueZn - obsBearing;
-    if (error > 180) error -= 360;
-    if (error < -180) error += 360;
-    const errorDir = error >= 0 ? 'E' : 'W';
-    const errorAbs = Math.abs(error);
-    const varSigned = variation * (ampVarDir === 'E' ? 1 : -1);
-    const errorSigned = errorAbs * (errorDir === 'E' ? 1 : -1);
-    const devSigned = errorSigned - varSigned;
-    const devDir = devSigned >= 0 ? 'E' : 'W';
-    setAmpResult({
-      trueAmp: `${prefix} ${ampAbs.toFixed(1)}° ${suffix}`,
-      amplitudeDegrees: ampAbs,
-      trueZn: trueZn.toFixed(1),
-      obsBearing: obsBearing.toFixed(1),
-      error: `${errorAbs.toFixed(1)}° ${errorDir}`,
-      deviation: `${Math.abs(devSigned).toFixed(1)}° ${devDir}`,
-      checkTrue: (obsBearing + varSigned + devSigned + 360) % 360
-    });
   };
 
   // ==========================================
@@ -272,47 +261,25 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
       alert('Enter valid declination, GHA, observed bearing and variation values.');
       return;
     }
-    const dec = (decDeg + decMin / 60) * (azDecDir === 'N' ? 1 : -1);
-    const lha = norm360(ghaVal + observer.lon);
-    const p = lha > 180 ? 360 - lha : lha;
-    if (Math.abs(Math.sin(toRad(p))) < 1e-10 || Math.abs(Math.tan(toRad(p))) < 1e-10) {
-      alert('The calculator azimuth formula is undefined at this hour angle. Use an observation away from the meridian.');
-      return;
+
+    const declination = (decDeg + decMin / 60) * (azDecDir === 'N' ? 1 : -1);
+    try {
+      const geometry = calculateAzimuthABC(observer.lat, observer.lon, ghaVal, declination);
+      const error = signedAngleDifference(geometry.trueAzimuth, obsBearing);
+      const signedVariation = variation * (azVarDir === 'E' ? 1 : -1);
+      const deviation = signedAngleDifference(error, signedVariation);
+      const errorDirection = error >= 0 ? 'E' : 'W';
+      const deviationDirection = deviation >= 0 ? 'E' : 'W';
+
+      setAzResult({
+        lha: geometry.lha.toFixed(1),
+        trueZn: geometry.trueAzimuth.toFixed(1),
+        error: `${Math.abs(error).toFixed(1)}° ${errorDirection}`,
+        deviation: `${Math.abs(deviation).toFixed(1)}° ${deviationDirection}`
+      });
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Unable to calculate azimuth for these inputs.');
     }
-    const aValue = Math.abs(Math.tan(toRad(observer.lat)) / Math.tan(toRad(p)));
-    const bValue = Math.abs(Math.tan(toRad(dec)) / Math.sin(toRad(p)));
-    const aName = (lha < 90 || lha > 270)
-      ? (observer.lat >= 0 ? 'S' : 'N')
-      : (observer.lat >= 0 ? 'N' : 'S');
-    const bName = dec >= 0 ? 'N' : 'S';
-    const cName = aName === bName ? aName : (aValue >= bValue ? aName : bName);
-    const cValue = aName === bName ? aValue + bValue : Math.abs(aValue - bValue);
-    if (!Number.isFinite(cValue) || cValue < 1e-12) {
-      alert('Azimuth is undefined for these latitude, declination and hour-angle values.');
-      return;
-    }
-    const tanAz = 1 / (cValue * Math.cos(toRad(observer.lat)));
-    const azAngle = toDeg(Math.atan(Math.abs(tanAz)));
-    const azSuffix = lha > 180 ? 'E' : 'W';
-    let trueZn = cName === 'N'
-      ? (azSuffix === 'E' ? azAngle : 360 - azAngle)
-      : (azSuffix === 'E' ? 180 - azAngle : 180 + azAngle);
-    trueZn = norm360(trueZn);
-    let error = trueZn - obsBearing;
-    if (error > 180) error -= 360;
-    if (error < -180) error += 360;
-    const errorDir = error >= 0 ? 'E' : 'W';
-    const errorAbs = Math.abs(error);
-    const varSigned = variation * (azVarDir === 'E' ? 1 : -1);
-    const errorSigned = errorAbs * (errorDir === 'E' ? 1 : -1);
-    const devSigned = errorSigned - varSigned;
-    const devDir = devSigned >= 0 ? 'E' : 'W';
-    setAzResult({
-      lha: lha.toFixed(1),
-      trueZn: trueZn.toFixed(1),
-      error: `${errorAbs.toFixed(1)}° ${errorDir}`,
-      deviation: `${Math.abs(devSigned).toFixed(1)}° ${devDir}`
-    });
   };
 
   return (
@@ -818,7 +785,6 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
                     variationDirection={azVarDir}
                     gha={Number(azGHA)}
                     longitude={observer.lon}
-                    lha={Number(azResult.lha)}
                     trueAzimuth={Number(azResult.trueZn)}
                     compassError={azResult.error}
                     deviation={azResult.deviation}

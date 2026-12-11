@@ -1,6 +1,22 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateCompassError, calculateRequiredCompassHeading, interpolateDeviationCard, signedAngleDifference } from '../src/utils/compassError';
+import { calculateCompassError, calculateRequiredCompassHeading, formatOptionalVariation, interpolateDeviationCard, signedAngleDifference } from '../src/utils/compassError';
+
+describe('optional variation formatting', () => {
+  it('formats an omitted variation without throwing', () => {
+    assert.equal(formatOptionalVariation(null, 'W'), 'Not entered');
+  });
+
+  it('formats an entered variation with its direction', () => {
+    assert.equal(formatOptionalVariation(7.5, 'W'), '7.5° W');
+    assert.equal(formatOptionalVariation(0, 'E'), '0.0° E');
+  });
+
+  it('rejects invalid variation values', () => {
+    assert.throws(() => formatOptionalVariation(181, 'E'), RangeError);
+    assert.throws(() => formatOptionalVariation(Number.NaN, 'E'), RangeError);
+  });
+});
 
 describe('quick compass error calculations', () => {
   it('reproduces the supplied bridge observation example', () => {
@@ -21,6 +37,24 @@ describe('quick compass error calculations', () => {
   it('uses the shortest signed difference across north', () => {
     assert.equal(Number(signedAngleDifference(1, 359).toFixed(1)), 2);
     assert.equal(Number(signedAngleDifference(359, 1).toFixed(1)), -2);
+  });
+
+  it('wraps deviation into the signed ±180° range', () => {
+    const result = calculateCompassError({
+      trueBearing: 190,
+      gyroBearing: 0,
+      gyroHeading: 0,
+      compassHeading: 0,
+      variation: 20,
+      variationDirection: 'E'
+    });
+    assert.equal(result.compassError, -170);
+    assert.equal(result.deviation, 170);
+  });
+
+  it('uses the documented negative sign at the exact 180-degree boundary', () => {
+    assert.equal(signedAngleDifference(180, 0), -180);
+    assert.equal(signedAngleDifference(0, 180), -180);
   });
 
   it('applies east and west variation with the correct sign', () => {
@@ -57,6 +91,25 @@ describe('reverse deviation and deviation-card interpolation', () => {
     assert.equal(calculateRequiredCompassHeading(2, 3, -2), 1);
   });
 
+  it('reverses compass error, variation and deviation across headings and signs', () => {
+    for (const trueHeading of [0, 1, 90, 179, 180, 270, 359, 360]) {
+      for (const variation of [-30, -5, 0, 5, 30]) {
+        for (const deviation of [-40, -10, 0, 10, 40]) {
+          const compassHeading = calculateRequiredCompassHeading(trueHeading, variation, deviation);
+          const result = calculateCompassError({
+            trueBearing: trueHeading,
+            gyroBearing: trueHeading,
+            gyroHeading: trueHeading,
+            compassHeading,
+            variation: Math.abs(variation),
+            variationDirection: variation < 0 ? 'W' : 'E'
+          });
+          assert.ok(Math.abs(result.deviation - deviation) < 1e-10);
+        }
+      }
+    }
+  });
+
   it('interpolates between deviation-card entries', () => {
     const points = [{ heading: 0, deviation: 1 }, { heading: 10, deviation: 3 }];
     assert.equal(interpolateDeviationCard(5, points), 2);
@@ -65,6 +118,11 @@ describe('reverse deviation and deviation-card interpolation', () => {
   it('interpolates across north using the shortest deviation change', () => {
     const points = [{ heading: 350, deviation: 2 }, { heading: 10, deviation: 4 }];
     assert.equal(interpolateDeviationCard(0, points), 3);
+  });
+
+  it('interpolates deviation through the ±180° boundary by the shortest arc', () => {
+    const points = [{ heading: 0, deviation: 179 }, { heading: 10, deviation: -179 }];
+    assert.equal(interpolateDeviationCard(5, points), 180);
   });
 
   it('rejects duplicate card headings and insufficient points', () => {

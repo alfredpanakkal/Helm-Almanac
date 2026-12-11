@@ -1,3 +1,11 @@
+export function formatOptionalVariation(variation: number | null, direction: 'E' | 'W'): string {
+  if (variation === null) return 'Not entered';
+  if (!Number.isFinite(variation) || variation < 0 || variation > 180) {
+    throw new RangeError('Variation magnitude must be between 0° and 180°.');
+  }
+  return `${variation.toFixed(1)}° ${direction}`;
+}
+
 export interface CompassErrorInput {
   trueBearing: number;
   gyroBearing: number;
