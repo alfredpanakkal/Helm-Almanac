@@ -122,16 +122,11 @@ async function prefetchFeatureAssets() {
 }
 
 self.addEventListener('install', event => {
-  event.waitUntil((async () => {
-    try {
-      await precacheApplicationShell();
-      await self.skipWaiting();
-    } catch (error) {
-      // Keep the previous worker and its cache active if the replacement shell is incomplete.
-      console.warn('[Offline] Shell precache failed; retaining the previous worker:', error);
-      throw error;
-    }
-  })());
+  event.waitUntil(precacheApplicationShell().catch(error => {
+    // Keep the previous worker and its cache active if the replacement shell is incomplete.
+    console.warn('[Offline] Shell precache failed; retaining the previous worker:', error);
+    throw error;
+  }));
 });
 
 self.addEventListener('activate', event => {
