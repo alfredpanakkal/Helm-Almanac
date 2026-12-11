@@ -68,13 +68,13 @@ async function precacheApplicationShell() {
   }
 
   // Cache executable shell assets and icons, not canonical URLs or guide links.
-  for (const match of html.matchAll(/<script\\b[^>]*\\bsrc=["']([^"']+)["']/gi)) {
+  for (const match of html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)) {
     addAsset(assets, match[1]);
   }
-  for (const match of html.matchAll(/<link\\b[^>]*>/gi)) {
+  for (const match of html.matchAll(/<link\b[^>]*>/gi)) {
     const tag = match[0];
-    if (!/\\brel=["'](?:stylesheet|icon|shortcut icon|manifest|modulepreload)["']/i.test(tag)) continue;
-    const href = tag.match(/\\bhref=["']([^"']+)["']/i)?.[1];
+    if (!/\brel=["'](?:stylesheet|icon|shortcut icon|manifest|modulepreload)["']/i.test(tag)) continue;
+    const href = tag.match(/\bhref=["']([^"']+)["']/i)?.[1];
     addAsset(assets, href);
   }
 
