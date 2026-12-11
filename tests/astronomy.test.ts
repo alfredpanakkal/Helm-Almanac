@@ -314,10 +314,13 @@ describe('calculateRiseSetTwilight', () => {
   });
 
   it('searches evening events forward from local noon on the selected date', () => {
-    for (const timezone of [-8, 5.5]) {
+    const cases = [
+      { timezone: -8, latitude: 37.77, longitude: -122.42 },
+      { timezone: 5.5, latitude: 10.07, longitude: 76.36 }
+    ];
+
+    for (const { timezone, latitude, longitude } of cases) {
       const dateStr = '2026-07-19';
-      const latitude = 10.07;
-      const longitude = 76.36;
       const observer = new Observer(latitude, longitude, 0);
       const [year, month, day] = dateStr.split('-').map(Number);
       const localNoonUtc = new Date(Date.UTC(year, month - 1, day, 12) - timezone * 3600000);
