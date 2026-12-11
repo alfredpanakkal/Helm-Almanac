@@ -207,7 +207,8 @@ describe('USNO celestial-navigation altitude and azimuth benchmark', () => {
     assert.ok(result.az !== null);
     const azDelta = Math.abs(((result.az - 179.113151 + 540) % 360) - 180) * 60;
     assert.ok(azDelta < 1.5);
-  });});
+  });
+});
 
 describe('getAltAz', () => {
   const jd = getJulianDate('2026-07-22', '14:00:00');
