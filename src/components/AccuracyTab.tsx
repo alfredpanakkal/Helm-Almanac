@@ -161,10 +161,10 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
         delta = Math.abs(sun.dec - ref.officialValue) * 60; // in arcminutes
       } else if (ref.label === 'Aries GHA') {
         computedStr = formatNautical(ghaAries, false);
-        delta = getAngleDiff(sun.gha, ref.officialValue) * 60; // in arcminutes
+        delta = getAngleDiff(ghaAries, ref.officialValue) * 60; // in arcminutes
       } else if (ref.label === 'Moon GHA') {
         computedStr = formatNautical(moon.gha, false);
-        delta = getAngleDiff(sun.gha, ref.officialValue) * 60;
+        delta = getAngleDiff(moon.gha, ref.officialValue) * 60;
       } else if (ref.label === 'Moon Declination') {
         computedStr = formatNautical(moon.dec, true);
         delta = Math.abs(moon.dec - ref.officialValue) * 60;
