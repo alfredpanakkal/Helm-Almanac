@@ -26,7 +26,7 @@
 </ol>
 
 <h2>Correcting Hs to Ho</h2>
-<p>Example: Hs = 45&deg; 12.6&prime;, index error 2.0&prime; off the arc, eye height 9 m, lower limb, Sun near the equinox:</p>
+<p>Illustrative example: Hs = 45&deg; 12.6&prime;, index error 2.0&prime; off the arc, eye height 9 m, lower limb. The correction figures below are chosen to demonstrate the arithmetic; actual refraction, parallax and semidiameter must come from the applicable Nautical Almanac data for the sight:</p>
 <pre><code>Index correction           +2.0&prime;   (off the arc)
 Dip = 1.76 &radic;9             &minus;5.3&prime;
 Refraction (at 45&deg;)        &minus;1.0&prime;
@@ -40,7 +40,7 @@ Ho = 45&deg; 12.6&prime; + 11.6&prime;  = 45&deg; 24.2&prime;</code></pre>
 <dt>Parallax in altitude</dt><dd>small for the Sun (about 0.1&prime;), large only for the Moon.</dd>
 <dt>Semidiameter</dt><dd>about 15.8&prime; near the equinoxes: add for the lower limb, subtract for the upper limb; not applied to stars.</dd>
 </dl>
-<p>The Nautical Almanac's correction tables, or the values computed in the <a href="/nautical-almanac/">almanac</a>, reach the same result faster &mdash; but knowing what each correction does is what catches a transposed sign.</p>
+<p>The Nautical Almanac's correction tables, or the values computed in the <a href="/nautical-almanac/">almanac</a>, provide the values for the actual sight. Do not reuse the illustrative correction figures above as fixed constants; refraction depends on observed altitude and atmospheric conditions, while semidiameter and parallax vary with the body's distance.</p>
 
 <h2>From Ho to a position line</h2>
 <p>Carry Ho into the <a href="/guides/sight-reduction-intercept-method/">intercept method</a> together with the Sun's GHA and declination for the sight time. The resulting position line lies at right angles to the Sun's true bearing (Zn), on whichever side of the assumed position the intercept dictates.</p>
