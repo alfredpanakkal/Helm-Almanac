@@ -15,7 +15,7 @@ const manifest = {
   'TelemetryPanel.tsx': { file: 'assets/telemetry.js' }
 };
 
-function createWorkerHarness() {
+function createWorkerHarness({ failShell = false } = {}) {
   const listeners = new Map();
   const stored = new Map();
   const requested = [];
@@ -28,6 +28,7 @@ function createWorkerHarness() {
       return new Response(JSON.stringify(manifest), { status: 200, headers: { 'content-type': 'application/json' } });
     }
     if (url === '/' || url === origin + '/') {
+      if (failShell) return new Response('unavailable', { status: 503 });
       const html = '<script type="module" src="/assets/main.js"></script><link rel="stylesheet" href="/assets/main.css"><link rel="icon" href="/favicon.svg"><link rel="canonical" href="https://example.test/"><a href="/guides/">Guides</a>';
       return new Response(html, { status: 200, headers: { 'content-type': 'text/html' } });
     }
@@ -47,14 +48,15 @@ function createWorkerHarness() {
     async keys() { return ['helm-almanac-shell-v4']; },
     async delete(key) { deleted.push(key); return true; }
   };
+  let skippedWaiting = false;
   const self = {
     location: { origin },
     addEventListener(name, handler) { listeners.set(name, handler); },
-    async skipWaiting() {},
+    async skipWaiting() { skippedWaiting = true; },
     clients: { async claim() {} }
   };
   runInNewContext(workerSource, { self, caches, fetch: fakeFetch, URL, Response, Request, Promise, Set, Object, console });
-  return { listeners, stored, requested, deleted, cache, fakeFetch };
+  return { listeners, stored, requested, deleted, cache, fakeFetch, get skippedWaiting() { return skippedWaiting; } };
 }
 
 async function dispatchAndWait(handler, event = {}) {
@@ -86,6 +88,12 @@ describe('service worker shell and feature caching', () => {
     for (const asset of ['almanac.js', 'almanac.css', 'astronomy.js', 'star-chart.js', 'chart-vendor.js', 'telemetry.js']) {
       assert.ok(urls.includes(origin + '/assets/' + asset), `expected ${asset} to be cached`);
     }
+  });
+
+  it('does not activate a replacement worker when the shell cannot be cached', async () => {
+    const harness = createWorkerHarness({ failShell: true });
+    await assert.rejects(dispatchAndWait(harness.listeners.get('install')));
+    assert.equal(harness.skippedWaiting, false);
   });
 
   it('removes the previous versioned asset cache on activation', async () => {
