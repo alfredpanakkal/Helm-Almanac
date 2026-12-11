@@ -11,6 +11,12 @@ function addAsset(assets, value) {
   }
 }
 
+function isCacheableStaticRequest(request, url) {
+  if (['script', 'style', 'image', 'font'].includes(request.destination)) return true;
+  if (!url.pathname.startsWith('/assets/')) return false;
+  return /\\.(?:js|mjs|css|svg|png|jpe?g|webp|avif|ico|woff2?|ttf|otf)$/i.test(url.pathname);
+}
+
 function findEntryKey(manifest) {
   return Object.keys(manifest).find(key => manifest[key]?.isEntry)
     || (manifest['index.html'] ? 'index.html' : null);
@@ -148,21 +154,25 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
+    // The application is a single-page app. Cache only its root document;
+    // do not turn public guide pages or arbitrary routes into stale app shells.
+    if (url.pathname !== '/' && url.pathname !== '/index.html') return;
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       try {
         const response = await fetch(request);
-        if (response.ok) {
-          const cacheKey = url.pathname === '/' || url.pathname === '/index.html' ? APP_SHELL : request;
-          await cache.put(cacheKey, response.clone());
-        }
+        if (response.ok) await cache.put(APP_SHELL, response.clone());
         return response;
       } catch {
-        return (await cache.match(request)) || (await cache.match(APP_SHELL));
+        return (await cache.match(APP_SHELL));
       }
     })());
     return;
   }
+
+  // Runtime caching is limited to immutable/static application resources.
+  // Do not cache API responses, JSON, HTML, or other dynamic same-origin GETs.
+  if (!isCacheableStaticRequest(request, url)) return;
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
