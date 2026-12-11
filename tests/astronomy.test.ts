@@ -17,7 +17,7 @@ import {
   calculateRiseSetTwilight,
   formatUTCOffset
 } from '../src/utils/astronomy';
-import { Horizon, MakeTime, Observer } from 'astronomy-engine';
+import { Body, Horizon, MakeTime, Observer, SearchAltitude, SearchRiseSet } from 'astronomy-engine';
 import { NAV_STARS } from '../src/types';
 
 const ARCMIN_PER_DEG = 60;
@@ -257,6 +257,15 @@ describe('getAltAz', () => {
     assert.ok(nearNadir.az !== null && Number.isFinite(nearNadir.az));
   });
 
+  it('reports undefined azimuth at the exact zenith and finite azimuth near it', () => {
+    const zenith = getAltAz(0, 0, 0, 0);
+    assert.equal(zenith.alt, 90);
+    assert.equal(zenith.az, null);
+
+    const nearZenith = getAltAz(0.0001, 0, 0, 0);
+    assert.ok(nearZenith.az !== null && Number.isFinite(nearZenith.az));
+  });
+
   it('reports azimuth as undefined at either geographic pole', () => {
     const northPole = getAltAz(sun.gha, sun.dec, 90, 0);
     const southPole = getAltAz(sun.gha, sun.dec, -90, 0);
@@ -302,6 +311,34 @@ describe('calculateRiseSetTwilight', () => {
     assert.ok(difference(result.merpass, 12 * 60 + 31) <= 1);
     assert.ok(difference(result.sunset, 18 * 60 + 50) <= 1);
     assert.ok(difference(result.civilTwilightAM, 5 * 60 + 49) <= 1);
+  });
+
+  it('searches evening events forward from local noon on the selected date', () => {
+    for (const timezone of [-8, 5.5]) {
+      const dateStr = '2026-07-19';
+      const latitude = 10.07;
+      const longitude = 76.36;
+      const observer = new Observer(latitude, longitude, 0);
+      const [year, month, day] = dateStr.split('-').map(Number);
+      const localNoonUtc = new Date(Date.UTC(year, month - 1, day, 12) - timezone * 3600000);
+      const start = MakeTime(localNoonUtc);
+
+      const expected = (body: Body, altitude: number | null = null) => {
+        const event = altitude === null
+          ? SearchRiseSet(body, observer, +1, start, 1)
+          : SearchAltitude(body, observer, +1, start, 1, altitude);
+        if (!event?.date) return '—';
+        const local = new Date(event.date.getTime() + timezone * 3600000);
+        if (local.toISOString().slice(0, 10) !== dateStr) return '—';
+        return `${String(local.getUTCHours()).padStart(2, '0')}:${String(local.getUTCMinutes()).padStart(2, '0')}`;
+      };
+
+      const result = calculateRiseSetTwilight(latitude, longitude, dateStr, timezone);
+      assert.equal(result.sunset, expected(Body.Sun));
+      assert.equal(result.civilTwilightPM, expected(Body.Sun, -6));
+      assert.equal(result.nauticalTwilightPM, expected(Body.Sun, -12));
+      assert.equal(result.moonset, expected(Body.Moon));
+    }
   });
 
   it('reports no sunrise during polar night', () => {
