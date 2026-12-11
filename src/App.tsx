@@ -185,32 +185,32 @@ export default function App() {
             <FeatureLoadErrorBoundary key={activeTab}>
               <Suspense fallback={<TabLoadingFallback />}>
                 {activeTab === 'almanac' && (
-                <AlmanacTab
-                  observer={observer}
-                  selectedStarName={selectedStar}
-                  onSelectStar={setSelectedStar}
-                  onUseAzimuth={(body, azimuth) => {
-                    setAzimuthTransfer({ body, azimuth, date: observer.date, time: observer.time, lat: observer.lat, lon: observer.lon });
-                    setActiveTab('compass');
-                  }}
-                />
-              )}
-              {activeTab === 'stars' && (
-                <StarChartTab
-                  observer={observer}
-                  selectedStarName={selectedStar}
-                  onSelectStar={setSelectedStar}
-                />
-              )}
-              {activeTab === 'compass' && (
-                <CompassTab
-                  observer={observer}
-                  azimuthTransfer={azimuthTransfer}
-                />
-              )}
-              {activeTab === 'myhelm' && (
-                <MyHelmTab observer={observer} onChangeObserver={setObserver} />
-              )}
+                  <AlmanacTab
+                    observer={observer}
+                    selectedStarName={selectedStar}
+                    onSelectStar={setSelectedStar}
+                    onUseAzimuth={(body, azimuth) => {
+                      setAzimuthTransfer({ body, azimuth, date: observer.date, time: observer.time, lat: observer.lat, lon: observer.lon });
+                      setActiveTab('compass');
+                    }}
+                  />
+                )}
+                {activeTab === 'stars' && (
+                  <StarChartTab
+                    observer={observer}
+                    selectedStarName={selectedStar}
+                    onSelectStar={setSelectedStar}
+                  />
+                )}
+                {activeTab === 'compass' && (
+                  <CompassTab
+                    observer={observer}
+                    azimuthTransfer={azimuthTransfer}
+                  />
+                )}
+                {activeTab === 'myhelm' && (
+                  <MyHelmTab observer={observer} onChangeObserver={setObserver} />
+                )}
                 {activeTab === 'about' && <AboutTab observer={observer} onChangeObserver={setObserver} />}
               </Suspense>
             </FeatureLoadErrorBoundary>
