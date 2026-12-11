@@ -135,7 +135,8 @@ export function getAltAz(gha: number, dec: number, lat: number, lon: number): { 
   }
 
   if (Math.abs(alt - PI / 2) < 1e-10) {
-    return { alt: 90, az: 0, lha };
+    // At the zenith, every horizontal direction is equivalent.
+    return { alt: 90, az: null, lha };
   }
 
   // At the nadir every horizontal direction is equivalent, so azimuth is undefined.
@@ -184,13 +185,18 @@ export function calculateRiseSetTwilight(lat: number, lon: number, dateStr: stri
   startOfDayUTC.setTime(startOfDayUTC.getTime() - timezone * 3600000);
   const time = MakeTime(startOfDayUTC);
 
-  const getEvent = (body: Body, dir: number, limit: number, alt: number | null = null) => {
+  const getEvent = (body: Body, direction: number, limit: number, alt: number | null = null) => {
     try {
-      const evt = alt !== null ? SearchAltitude(body, obs, dir, time, limit, alt) : SearchRiseSet(body, obs, dir, time, limit);
-      if (evt && evt.date) {
+      // direction selects rising (+1) or setting (-1); positive limit searches forward in time.
+      const evt = alt !== null
+        ? SearchAltitude(body, obs, direction, time, limit, alt)
+        : SearchRiseSet(body, obs, direction, time, limit);
+      if (evt?.date) {
         return toLocalHourStr(evt.date, timezone);
       }
-    } catch(e) {}
+    } catch (e) {
+      // No crossing in the search window is normal at high latitudes.
+    }
     return "—";
   };
 
@@ -200,7 +206,7 @@ export function calculateRiseSetTwilight(lat: number, lon: number, dateStr: stri
   const civilTwilightPM = getEvent(Body.Sun, -1, 1, -6);
   const nauticalTwilightAM = getEvent(Body.Sun, +1, 1, -12);
   const nauticalTwilightPM = getEvent(Body.Sun, -1, 1, -12);
-  
+
   const moonrise = getEvent(Body.Moon, +1, 1);
   const moonset = getEvent(Body.Moon, -1, 1);
 

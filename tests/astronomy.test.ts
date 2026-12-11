@@ -257,6 +257,15 @@ describe('getAltAz', () => {
     assert.ok(nearNadir.az !== null && Number.isFinite(nearNadir.az));
   });
 
+  it('reports undefined azimuth at the exact zenith and finite azimuth near it', () => {
+    const zenith = getAltAz(0, 0, 0, 0);
+    assert.equal(zenith.alt, 90);
+    assert.equal(zenith.az, null);
+
+    const nearZenith = getAltAz(0.0001, 0, 0, 0);
+    assert.ok(nearZenith.az !== null && Number.isFinite(nearZenith.az));
+  });
+
   it('reports azimuth as undefined at either geographic pole', () => {
     const northPole = getAltAz(sun.gha, sun.dec, 90, 0);
     const southPole = getAltAz(sun.gha, sun.dec, -90, 0);
