@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { calculateCompassError, calculateRequiredCompassHeading, formatOptionalVariation, interpolateDeviationCard, signedAngleDifference } from '../src/utils/compassError';
 
 describe('optional variation formatting', () => {
-  it('saves an omitted variation without throwing', () => {
+  it('formats an omitted variation without throwing', () => {
     assert.equal(formatOptionalVariation(null, 'W'), 'Not entered');
   });
 
