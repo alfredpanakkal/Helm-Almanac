@@ -91,6 +91,25 @@ describe('reverse deviation and deviation-card interpolation', () => {
     assert.equal(calculateRequiredCompassHeading(2, 3, -2), 1);
   });
 
+  it('reverses compass error, variation and deviation across headings and signs', () => {
+    for (const trueHeading of [0, 1, 90, 179, 180, 270, 359, 360]) {
+      for (const variation of [-30, -5, 0, 5, 30]) {
+        for (const deviation of [-40, -10, 0, 10, 40]) {
+          const compassHeading = calculateRequiredCompassHeading(trueHeading, variation, deviation);
+          const result = calculateCompassError({
+            trueBearing: trueHeading,
+            gyroBearing: trueHeading,
+            gyroHeading: trueHeading,
+            compassHeading,
+            variation: Math.abs(variation),
+            variationDirection: variation < 0 ? 'W' : 'E'
+          });
+          assert.ok(Math.abs(result.deviation - deviation) < 1e-10);
+        }
+      }
+    }
+  });
+
   it('interpolates between deviation-card entries', () => {
     const points = [{ heading: 0, deviation: 1 }, { heading: 10, deviation: 3 }];
     assert.equal(interpolateDeviationCard(5, points), 2);
@@ -99,6 +118,11 @@ describe('reverse deviation and deviation-card interpolation', () => {
   it('interpolates across north using the shortest deviation change', () => {
     const points = [{ heading: 350, deviation: 2 }, { heading: 10, deviation: 4 }];
     assert.equal(interpolateDeviationCard(0, points), 3);
+  });
+
+  it('interpolates deviation through the ±180° boundary by the shortest arc', () => {
+    const points = [{ heading: 0, deviation: 179 }, { heading: 10, deviation: -179 }];
+    assert.equal(interpolateDeviationCard(5, points), 180);
   });
 
   it('rejects duplicate card headings and insufficient points', () => {
