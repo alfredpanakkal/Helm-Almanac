@@ -14,7 +14,8 @@ import {
   getMoonCoordinates,
   getPlanetCoordinates,
   getAltAz,
-  calculateRiseSetTwilight
+  calculateRiseSetTwilight,
+  formatUTCOffset
 } from '../src/utils/astronomy';
 import { Horizon, MakeTime, Observer } from 'astronomy-engine';
 
@@ -112,6 +113,21 @@ describe('getJulianDate', () => {
   it('treats seconds as optional', () => {
     assert.equal(getJulianDate('2000-01-01', '12:00'), 2451545.0);
   });
+
+  it('rejects invalid calendar dates and times instead of normalising them', () => {
+    for (const date of ['2025-02-29', '2026-13-01', '2026-04-31', '26-01-01', '2026-1-01']) {
+      assert.throws(() => getJulianDate(date, '12:00:00'), RangeError, date);
+    }
+    for (const time of ['24:00', '12:60', '12:00:60', '1:00', '12:00:00.1', '12:00:']) {
+      assert.throws(() => getJulianDate('2026-01-01', time), RangeError, time);
+    }
+  });
+
+  it('handles years below 100 correctly', () => {
+    const actual = getJulianDate('0099-01-01', '00:00:00');
+    const expected = MakeTime(new Date('0099-01-01T00:00:00Z')).ut + 2451545.0;
+    assert.equal(actual, expected);
+  });
 });
 
 describe('nautical almanac benchmarks', () => {
@@ -153,6 +169,7 @@ describe('USNO celestial-navigation altitude and azimuth benchmark', () => {
     const sun = getSunCoordinates(jd);
     const result = getAltAz(sun.gha, sun.dec, 0, 0);
     assert.ok(arcminDelta(result.alt, 66.557993) < 1.5, `Sun Hc differs by ${arcminDelta(result.alt, 66.557993)}′`);
+    assert.ok(result.az !== null, 'azimuth should be defined away from the nadir');
     const azDelta = Math.abs(((result.az - 1.048118 + 540) % 360) - 180) * 60;
     assert.ok(azDelta < 1.5, `Sun Zn differs by ${azDelta}′`);
   });
@@ -178,12 +195,22 @@ describe('getAltAz', () => {
       const computed = getAltAz(sun.gha, sun.dec, lat, lon);
       const truth = Horizon(time, new Observer(lat, lon, 0), ra / 15, sun.dec, null);
       assert.ok(Math.abs(computed.alt - truth.altitude) < 1e-6);
+      assert.ok(computed.az !== null, 'azimuth should be defined for these ordinary sight cases');
       const azDelta = Math.abs(((computed.az - truth.azimuth + 540) % 360) - 180);
       assert.ok(azDelta < 1e-6);
     });
   }
 
-  it('keeps azimuth defined at the geographic poles', () => {
+  it('reports undefined azimuth at the nadir and finite azimuth near it', () => {
+    const nadir = getAltAz(180, 0, 0, 0);
+    assert.equal(nadir.alt, -90);
+    assert.equal(nadir.az, null);
+
+    const nearNadir = getAltAz(179.9999, 0, 0, 0);
+    assert.ok(nearNadir.az !== null && Number.isFinite(nearNadir.az));
+  });
+
+  it('keeps the documented azimuth convention at the geographic poles', () => {
     const northPole = getAltAz(sun.gha, sun.dec, 90, 0);
     const southPole = getAltAz(sun.gha, sun.dec, -90, 0);
     assert.ok(Number.isFinite(northPole.az));
@@ -219,10 +246,41 @@ describe('calculateRiseSetTwilight', () => {
     assert.equal(r.sunset, '—');
   });
 
+  it('accepts exact geographic poles without shifting their latitude', () => {
+    for (const latitude of [-90, 90]) {
+      const result = calculateRiseSetTwilight(latitude, 0, '2026-06-21', 0);
+      assert.equal(typeof result.sunrise, 'string');
+      assert.equal(typeof result.sunset, 'string');
+    }
+  });
+
+  it('rejects invalid observer coordinates, dates and UTC offsets', () => {
+    assert.throws(() => calculateRiseSetTwilight(90.1, 0, '2026-06-21', 0), RangeError);
+    assert.throws(() => calculateRiseSetTwilight(0, Number.POSITIVE_INFINITY, '2026-06-21', 0), RangeError);
+    assert.throws(() => calculateRiseSetTwilight(0, 0, '2026-02-30', 0), RangeError);
+    assert.throws(() => calculateRiseSetTwilight(0, 0, '2026-06-21', 14.5), RangeError);
+  });
+
   it('normalises out-of-range longitudes', () => {
     const a = calculateRiseSetTwilight(51.48, 0, '2026-06-21', 0);
     const b = calculateRiseSetTwilight(51.48, 360, '2026-06-21', 0);
     assert.equal(a.sunrise, b.sunrise);
     assert.equal(a.sunset, b.sunset);
+  });
+});
+
+describe('formatUTCOffset', () => {
+  it('formats positive, negative and fractional offsets with an explicit sign', () => {
+    assert.equal(formatUTCOffset(0), 'UTC+0');
+    assert.equal(formatUTCOffset(5.5), 'UTC+5:30');
+    assert.equal(formatUTCOffset(5.75), 'UTC+5:45');
+    assert.equal(formatUTCOffset(-0.5), 'UTC-0:30');
+    assert.equal(formatUTCOffset(-3.5), 'UTC-3:30');
+    assert.equal(formatUTCOffset(-9.75), 'UTC-9:45');
+  });
+
+  it('rejects offsets outside the supported UTC range', () => {
+    assert.throws(() => formatUTCOffset(14.5), RangeError);
+    assert.throws(() => formatUTCOffset(Number.NaN), RangeError);
   });
 });
