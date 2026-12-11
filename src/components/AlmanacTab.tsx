@@ -8,7 +8,6 @@ import {
   getPlanetCoordinates,
   calculateRiseSetTwilight,
   formatTime,
-  formatNautical,
   getAltAz,
   norm360
 } from '../utils/astronomy';
