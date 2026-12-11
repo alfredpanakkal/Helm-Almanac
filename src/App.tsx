@@ -1,10 +1,6 @@
 import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { ObserverPosition } from './types';
 import { HeaderControls } from './components/HeaderControls';
-const AlmanacTab = lazy(() =>
-  import('./components/AlmanacTab').then(({ AlmanacTab }) => ({ default: AlmanacTab }))
-);
-
 import { formatNautical } from './utils/formatNautical';
 import { Compass, MapPin, Calendar, Clock, Info, Navigation, Bookmark } from 'lucide-react';
 import { 
@@ -14,6 +10,10 @@ import {
   saveCachedTab 
 } from './utils/storage';
 import { loadUserPreferences, subscribeToDataChanges } from './utils/localStore';
+
+const AlmanacTab = lazy(() =>
+  import('./components/AlmanacTab').then(({ AlmanacTab }) => ({ default: AlmanacTab }))
+);
 
 
 const StarChartTab = lazy(() =>
