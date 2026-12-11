@@ -7,6 +7,7 @@ import {
   formatTime,
   dmsToDeg,
   degToDMS,
+  formatNautical,
   getJulianDate,
   getGHAAries,
   getSunCoordinates,
@@ -75,6 +76,24 @@ describe('degree/minute/second conversion', () => {
     assert.equal(dmsToDeg(59, 30, 0, -1), -59.5);
     assert.equal(dmsToDeg(59, 30, 0, 1), 59.5);
     assert.equal(dmsToDeg(0, 30, 0, -1), -0.5);
+  });
+});
+
+describe('formatNautical', () => {
+  it('formats coordinates with decimal minutes', () => {
+    assert.equal(formatNautical(51.48, true), '51° 28.8′ N');
+    assert.equal(formatNautical(-33.86, true), '33° 51.6′ S');
+    assert.equal(formatNautical(0, false), '0° 0.0′ E');
+  });
+
+  it('carries minutes into degrees when rounding reaches 60.0', () => {
+    assert.equal(formatNautical(1.99999999, true), '2° 0.0′ N');
+    assert.equal(formatNautical(59.99999999, true), '60° 0.0′ N');
+    assert.equal(formatNautical(-179.9999999, false), '180° 0.0′ W');
+  });
+
+  it('keeps values just below the carry threshold unchanged', () => {
+    assert.equal(formatNautical(1.998, true), '1° 59.9′ N');
   });
 });
 

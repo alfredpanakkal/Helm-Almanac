@@ -31,14 +31,19 @@ export function degToDMS(v: number): { d: number; m: number; s: number; sign: nu
 
 export function formatNautical(v: number, isLat: boolean): string {
   const { d, m, s, sign } = degToDMS(v);
-  const decimalMinutes = m + s / 60;
+  let degrees = d;
+  let minutes = (m + s / 60).toFixed(1);
+  if (minutes === "60.0") {
+    degrees += 1;
+    minutes = "0.0";
+  }
   let direction = "";
   if (isLat) {
     direction = sign >= 0 ? "N" : "S";
   } else {
     direction = sign >= 0 ? "E" : "W";
   }
-  return `${d}° ${decimalMinutes.toFixed(1)}′ ${direction}`;
+  return `${degrees}° ${minutes}′ ${direction}`;
 }
 
 const J2000_JD = 2451545.0;
