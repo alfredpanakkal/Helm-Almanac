@@ -1,46 +1,108 @@
-const CACHE_NAME = 'helm-almanac-shell-v4';
+const CACHE_NAME = 'helm-almanac-shell-v5';
 const APP_SHELL = '/';
+
+function addAsset(assets, value) {
+  if (typeof value !== 'string') return;
+  try {
+    const url = new URL(value, self.location.origin);
+    if (url.origin === self.location.origin) assets.add(url.href);
+  } catch {
+    // Ignore malformed or unsupported manifest asset paths.
+  }
+}
+
+function findEntryKey(manifest) {
+  return Object.keys(manifest).find(key => manifest[key]?.isEntry)
+    || (manifest['index.html'] ? 'index.html' : null);
+}
+
+function collectStaticAssets(key, manifest, assets, visited) {
+  if (!key || visited.has(key)) return;
+  visited.add(key);
+  const entry = manifest[key];
+  if (!entry) return;
+
+  addAsset(assets, entry.file);
+  (entry.css || []).forEach(value => addAsset(assets, value));
+  (entry.assets || []).forEach(value => addAsset(assets, value));
+  (entry.imports || []).forEach(importKey =>
+    collectStaticAssets(importKey, manifest, assets, visited)
+  );
+}
+
+function collectDynamicAssets(key, manifest, assets, visitedDynamic, visitedStatic) {
+  if (!key || visitedDynamic.has(key)) return;
+  visitedDynamic.add(key);
+  const entry = manifest[key];
+  if (!entry) return;
+
+  for (const dynamicKey of entry.dynamicImports || []) {
+    collectStaticAssets(dynamicKey, manifest, assets, visitedStatic);
+    collectDynamicAssets(dynamicKey, manifest, assets, visitedDynamic, visitedStatic);
+  }
+}
+
+async function readBuildManifest() {
+  try {
+    const response = await fetch('/manifest.json', { cache: 'reload' });
+    if (!response.ok) throw new Error(`Manifest responded ${response.status}`);
+    return await response.json();
+  } catch (error) {
+    console.warn('[Offline] Could not read the build manifest:', error);
+    return null;
+  }
+}
+
+async function precacheApplicationShell() {
+  const cache = await caches.open(CACHE_NAME);
+  const shellResponse = await fetch(APP_SHELL, { cache: 'reload' });
+  if (!shellResponse.ok) throw new Error(`Shell responded ${shellResponse.status}`);
+  const html = await shellResponse.clone().text();
+  await cache.put(APP_SHELL, shellResponse);
+
+  const assets = new Set();
+  const manifest = await readBuildManifest();
+  if (manifest) {
+    const entryKey = findEntryKey(manifest);
+    if (entryKey) collectStaticAssets(entryKey, manifest, assets, new Set());
+  }
+
+  // Include same-origin assets directly referenced by the shell HTML.
+  for (const match of html.matchAll(/(?:src|href)=["']([^"']+)["']/g)) {
+    addAsset(assets, match[1]);
+  }
+
+  await Promise.all([...assets].map(url => cache.add(url).catch(error => {
+    console.warn('[Offline] Could not cache shell asset:', url, error);
+  })));
+}
+
+async function prefetchFeatureAssets() {
+  const manifest = await readBuildManifest();
+  if (!manifest) return;
+  const entryKey = findEntryKey(manifest);
+  if (!entryKey) return;
+
+  const assets = new Set();
+  collectDynamicAssets(entryKey, manifest, assets, new Set(), new Set());
+  const cache = await caches.open(CACHE_NAME);
+  await Promise.all([...assets].map(async url => {
+    if (await cache.match(url)) return;
+    try {
+      await cache.add(url);
+    } catch (error) {
+      console.warn('[Offline] Could not prefetch feature asset:', url, error);
+    }
+  }));
+}
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
-    const cache = await caches.open(CACHE_NAME);
     try {
-      const shellResponse = await fetch(APP_SHELL, { cache: 'reload' });
-      if (!shellResponse.ok) throw new Error(`Shell responded ${shellResponse.status}`);
-      const html = await shellResponse.clone().text();
-      await cache.put(APP_SHELL, shellResponse);
-
-      const assets = new Set();
-      const addAsset = value => {
-        if (typeof value !== 'string') return;
-        const url = new URL(value, self.location.origin);
-        if (url.origin === self.location.origin) assets.add(url.href);
-      };
-
-      // The public manifest lists entry, lazy-loaded, CSS and imported assets.
-      try {
-        const manifestResponse = await fetch('/manifest.json', { cache: 'reload' });
-        if (manifestResponse.ok) {
-          const manifest = await manifestResponse.json();
-          for (const entry of Object.values(manifest)) {
-            addAsset(entry.file);
-            (entry.css || []).forEach(addAsset);
-            (entry.assets || []).forEach(addAsset);
-          }
-        }
-      } catch (error) {
-        console.warn('[Offline] Could not read the build manifest:', error);
-      }
-
-      // Also cache same-origin assets directly referenced by index.html.
-      for (const match of html.matchAll(/(?:src|href)=["']([^"']+)["']/g)) addAsset(match[1]);
-      await Promise.all([...assets].map(url => cache.add(url).catch(error => {
-        console.warn('[Offline] Could not cache asset:', url, error);
-      })));
+      await precacheApplicationShell();
     } catch (error) {
-      // A failed shell download must not block installation: the SW still
-      // activates, serves whatever was cached and retries on the next visit.
-      console.warn('[Offline] Precache incomplete, installing anyway:', error);
+      // A failed shell download must not block installation. The next visit retries.
+      console.warn('[Offline] Shell precache incomplete:', error);
     }
     await self.skipWaiting();
   })());
@@ -54,37 +116,42 @@ self.addEventListener('activate', event => {
   );
 });
 
+self.addEventListener('message', event => {
+  if (event.data?.type !== 'PREFETCH_FEATURES') return;
+  event.waitUntil(prefetchFeatureAssets());
+});
+
 self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then(response => {
-          if (response.ok) {
-            const copy = response.clone();
-            const cacheKey = url.pathname === '/' || url.pathname === '/index.html' ? APP_SHELL : request;
-            caches.open(CACHE_NAME).then(cache => cache.put(cacheKey, copy));
-          }
-          return response;
-        })
-        .catch(async () => (await caches.match(request)) || (await caches.match(APP_SHELL)))
-    );
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const response = await fetch(request);
+        if (response.ok) {
+          const cacheKey = url.pathname === '/' || url.pathname === '/index.html' ? APP_SHELL : request;
+          await cache.put(cacheKey, response.clone());
+        }
+        return response;
+      } catch {
+        return (await cache.match(request)) || (await cache.match(APP_SHELL));
+      }
+    })());
     return;
   }
 
-  event.respondWith(
-    caches.match(request).then(cached => {
-      if (cached) return cached;
-      return fetch(request).then(response => {
-        if (response.ok && response.type === 'basic') {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
-        }
-        return response;
-      });
-    })
-  );
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(request);
+    if (cached) return cached;
+
+    const response = await fetch(request);
+    if (response.ok && response.type === 'basic') {
+      await cache.put(request, response.clone());
+    }
+    return response;
+  })());
 });
