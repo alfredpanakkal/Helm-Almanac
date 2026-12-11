@@ -785,7 +785,6 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
                     variationDirection={azVarDir}
                     gha={Number(azGHA)}
                     longitude={observer.lon}
-                    lha={Number(azResult.lha)}
                     trueAzimuth={Number(azResult.trueZn)}
                     compassError={azResult.error}
                     deviation={azResult.deviation}
