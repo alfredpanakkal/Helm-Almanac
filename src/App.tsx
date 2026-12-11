@@ -215,9 +215,14 @@ export default function App() {
 
         {/* APPLICATION STATUS FOOTER */}
         <footer className="bg-[var(--paper-dim)] border-t border-[var(--line)] px-4 py-2 flex flex-col sm:flex-row items-center justify-between text-[10px] font-mono text-[var(--ink-soft)] gap-1.5">
-          <div className="flex items-center gap-1">
-            <Info className="w-3.5 h-3.5 text-[var(--brass)]" />
-            <span>Astronomical Epoch: J2000.0 Propagator Active</span>
+          <div className="flex flex-col items-center sm:items-start gap-1">
+            <div className="flex items-center gap-1">
+              <Info className="w-3.5 h-3.5 text-[var(--brass)]" />
+              <span>Astronomical Epoch: J2000.0 Propagator Active</span>
+            </div>
+            <p className="max-w-xl text-center sm:text-left text-[10px] leading-relaxed text-[var(--ink-soft)]">
+              Free browser-based nautical almanac and celestial navigation calculator. Explore celestial data, plan navigational star sights and study practical maritime navigation methods. Calculations run locally in your browser; verify results against official publications and vessel procedures.
+            </p>
           </div>
           <div>
             <span>UTC Clock: {utcClock} UTC</span>
@@ -230,6 +235,7 @@ export default function App() {
             <a className="underline underline-offset-2 hover:text-[var(--brass)]" href="/celestial-navigation/">Celestial Navigation</a>
             <a className="underline underline-offset-2 hover:text-[var(--brass)]" href="/star-chart/">Navigational Star Chart</a>
             <a className="underline underline-offset-2 hover:text-[var(--brass)]" href="/compass-error/">Compass Error Guide</a>
+            <a className="underline underline-offset-2 hover:text-[var(--brass)]" href="/guides/">Maritime Navigation Guides</a>
             <a className="underline underline-offset-2 hover:text-[var(--brass)]" href="/about/">About Helm Almanac</a>
           </nav>
         </footer>
