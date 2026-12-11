@@ -203,7 +203,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
       const geometry = calculateTrueAmplitude(observer.lat, declination, ampRiseSet);
       const error = signedAngleDifference(geometry.trueAzimuth, obsBearing);
       const signedVariation = variation * (ampVarDir === 'E' ? 1 : -1);
-      const deviation = error - signedVariation;
+      const deviation = signedAngleDifference(error, signedVariation);
       const errorDirection = error >= 0 ? 'E' : 'W';
       const deviationDirection = deviation >= 0 ? 'E' : 'W';
       const prefix = ampRiseSet === 'rising' ? 'E' : 'W';
@@ -267,7 +267,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
       const geometry = calculateAzimuthABC(observer.lat, observer.lon, ghaVal, declination);
       const error = signedAngleDifference(geometry.trueAzimuth, obsBearing);
       const signedVariation = variation * (azVarDir === 'E' ? 1 : -1);
-      const deviation = error - signedVariation;
+      const deviation = signedAngleDifference(error, signedVariation);
       const errorDirection = error >= 0 ? 'E' : 'W';
       const deviationDirection = deviation >= 0 ? 'E' : 'W';
 

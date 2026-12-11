@@ -39,6 +39,19 @@ describe('quick compass error calculations', () => {
     assert.equal(Number(signedAngleDifference(359, 1).toFixed(1)), -2);
   });
 
+  it('wraps deviation into the signed ±180° range', () => {
+    const result = calculateCompassError({
+      trueBearing: 190,
+      gyroBearing: 0,
+      gyroHeading: 0,
+      compassHeading: 0,
+      variation: 20,
+      variationDirection: 'E'
+    });
+    assert.equal(result.compassError, -170);
+    assert.equal(result.deviation, 170);
+  });
+
   it('uses the documented negative sign at the exact 180-degree boundary', () => {
     assert.equal(signedAngleDifference(180, 0), -180);
     assert.equal(signedAngleDifference(0, 180), -180);
