@@ -5,7 +5,6 @@ import {
   Anchor,
   BookOpen,
   Clock,
-  Code,
   Compass,
   ExternalLink,
   Heart,
@@ -85,7 +84,7 @@ export const AboutTab: React.FC<AboutTabProps> = ({ observer, onChangeObserver }
           Work through quick, amplitude and azimuth methods. Enter gyro and compass observations, variation and deviation data, then save a calculation to My Helm.
         </FeatureCard>
         <FeatureCard icon={MapPin} title="My Helm">
-          Keep saved positions, vessel details, calculations and recent history in this browser. You can also adjust preferences and export or restore a local backup.
+          Keep saved positions, vessel details, calculations and recent history in this browser. Export a backup before clearing browser data or changing devices.
         </FeatureCard>
       </div>
     </section>
@@ -100,21 +99,19 @@ export const AboutTab: React.FC<AboutTabProps> = ({ observer, onChangeObserver }
       </p>
     </section>
 
-    <section className="instrument-panel p-5 shadow-none" aria-labelledby="technical-heading">
+    <section className="instrument-panel p-5 shadow-none" aria-labelledby="offline-heading">
       <div className="flex items-center gap-2 pb-3 mb-3 border-b border-[var(--line)]">
-        <Code className="w-4 h-4 text-[var(--brass)]" />
-        <h3 id="technical-heading" className="font-serif font-semibold text-sm text-[var(--ink)]">How it is built</h3>
+        <Compass className="w-4 h-4 text-[var(--brass)]" />
+        <h3 id="offline-heading" className="font-serif font-semibold text-sm text-[var(--ink)]">Use Helm Almanac offline</h3>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-xs font-mono text-[var(--ink-soft)]">
-        <div className="flex justify-between gap-3 border-b border-[var(--line)]/50 py-1"><span className="text-[var(--ink)]">Astronomy Engine</span><span>v2.1.19</span></div>
-        <div className="flex justify-between gap-3 border-b border-[var(--line)]/50 py-1"><span className="text-[var(--ink)]">Application</span><span>React 19 + TypeScript</span></div>
-        <div className="flex justify-between gap-3 border-b border-[var(--line)]/50 py-1"><span className="text-[var(--ink)]">Build tool</span><span>Vite</span></div>
-        <div className="flex justify-between gap-3 border-b border-[var(--line)]/50 py-1"><span className="text-[var(--ink)]">Styles</span><span>Tailwind CSS</span></div>
-        <div className="flex justify-between gap-3 border-b border-[var(--line)]/50 py-1"><span className="text-[var(--ink)]">Saved settings</span><span>Browser storage</span></div>
-      </div>
-      <p className="mt-3 text-xs text-[var(--ink-soft)] leading-relaxed">
-        Observer settings and My Helm records stay in the browser's local storage. They are not an account-based cloud sync, so export a backup before clearing browser data or moving to another device.
+      <p className="text-xs sm:text-sm text-[var(--ink-soft)] leading-relaxed">
+        Open Helm Almanac once while connected and allow the page to finish loading. The browser then caches the application and its same-origin files for later visits. After that, the cached app and its local calculations can be used without an internet connection.
       </p>
+      <p className="mt-2 text-xs sm:text-sm text-[var(--ink-soft)] leading-relaxed">
+        The first visit needs internet. Saved settings and My Helm records remain in this browser. Do not clear the site's stored data if you want to keep the offline copy. Browser-based location and external links may still need a connection; manual coordinates are available.
+      </p>
+    </section>
+
     </section>
 
     <section className="instrument-panel p-5 shadow-none" aria-labelledby="safety-heading">
