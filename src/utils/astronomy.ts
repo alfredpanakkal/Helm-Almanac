@@ -174,13 +174,13 @@ export function calculateRiseSetTwilight(lat: number, lon: number, dateStr: stri
     throw new RangeError(`Invalid UTC offset: ${timezone}`);
   }
 
-  const safeLon = ((lon + 180) % 360 + 360) % 360 - 180;
-  if (!isValidObserverCoordinates(lat, safeLon)) {
+  const normalizedLon = ((lon + 180) % 360 + 360) % 360 - 180;
+  if (!isValidObserverCoordinates(lat, normalizedLon)) {
     throw new RangeError('Observer latitude and longitude must be finite and within navigational bounds.');
   }
 
   // Preserve the exact supplied latitude, including ±90°; never substitute a nearby location.
-  const obs = new Observer(lat, safeLon, 0);
+  const obs = new Observer(lat, normalizedLon, 0);
   const startOfDayUTC = parseUtcDateTime(dateStr, '00:00:00');
   startOfDayUTC.setTime(startOfDayUTC.getTime() - timezone * 3600000);
   const time = MakeTime(startOfDayUTC);
