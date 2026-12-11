@@ -46,6 +46,7 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
   const [riseSetResult, setRiseSetResult] = useState<{
     key: string;
     value: AlmanacResults;
+    error?: boolean;
   } | null>(null);
 
   const calculationKey = `${observer.lat}|${observer.lon}|${observer.date}|${observer.timezone}`;
@@ -122,7 +123,7 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
       } catch (error) {
         if (!cancelled) {
           console.error('Failed to calculate rise/set and twilight times:', error);
-          setRiseSetResult({ key: calculationKey, value: EMPTY_ALMANAC_RESULTS });
+          setRiseSetResult({ key: calculationKey, value: EMPTY_ALMANAC_RESULTS, error: true });
         }
       }
     };
@@ -144,9 +145,10 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
     ? riseSetResult.value
     : EMPTY_ALMANAC_RESULTS;
   const isRiseSetLoading = riseSetResult?.key !== calculationKey;
+  const isRiseSetError = riseSetResult?.key === calculationKey && riseSetResult.error === true;
 
   const handleSaveAlmanac = () => {
-    if (isRiseSetLoading) return;
+    if (isRiseSetLoading || isRiseSetError) return;
     saveCalculation(
       `Almanac Snapshot (${observer.date})`,
       'almanac',
@@ -191,9 +193,9 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
           </h2>
           <button
             onClick={handleSaveAlmanac}
-            disabled={isRiseSetLoading}
+            disabled={isRiseSetLoading || isRiseSetError}
             className="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--line)] bg-[var(--card)] hover:border-[var(--brass)] text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer flex items-center gap-1 transition-all"
-            title={isRiseSetLoading ? "Waiting for rise/set calculation" : "Save this ephemeris calculation to My Helm"}
+            title={isRiseSetLoading ? "Waiting for rise/set calculation" : isRiseSetError ? "Rise/set calculation failed" : "Save this ephemeris calculation to My Helm"}
           >
             {savedFeedback ? (
               <>
@@ -203,7 +205,7 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
             ) : (
               <>
                 <Save className="w-3 h-3 text-[var(--brass)]" />
-                <span>{isRiseSetLoading ? "Calculating…" : "Save to My Helm"}</span>
+                <span>{isRiseSetLoading ? "Calculating…" : isRiseSetError ? "Unavailable" : "Save to My Helm"}</span>
               </>
             )}
           </button>
