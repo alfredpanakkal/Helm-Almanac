@@ -232,12 +232,10 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
   const allResults = BENCHMARK_CASES.flatMap(c => getLiveCaseValues(c));
   const ghaErrors = allResults.flatMap(r => r.unit === "′" && r.label.includes('GHA') && r.error !== null ? [r.error] : []);
   const decErrors = allResults.flatMap(r => r.unit === "′" && r.label.includes('Declination') && r.error !== null ? [r.error] : []);
-  const timeErrors = allResults.flatMap(r => r.unit === " min" && r.error !== null ? [r.error] : []);
   const angularErrors = allResults.flatMap(r => r.unit === "′" && r.error !== null ? [r.error] : []);
 
   const avgGhaErr = averageOrNull(ghaErrors);
   const avgDecErr = averageOrNull(decErrors);
-  const avgTimeErr = averageOrNull(timeErrors);
   const maxErr = maximumOrNull(angularErrors);
 
   const applyCaseToObserver = () => {
@@ -327,7 +325,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
               <span className="text-xs font-mono font-bold text-[var(--accent-green)]">{avgDecErr === null ? '—' : `±${avgDecErr.toFixed(2)}′`}</span>
             </div>
             <div className="bg-[var(--paper-dim)] border border-[var(--line)] rounded-lg px-3 py-2 text-center">
-              <span className="block text-[8px] font-mono text-[var(--ink-soft)] uppercase tracking-wider">Peak Dev</span>
+              <span className="block text-[8px] font-mono text-[var(--ink-soft)] uppercase tracking-wider">Peak Angular Error</span>
               <span className="text-xs font-mono font-bold text-[var(--brass)]">{maxErr === null ? '—' : `${maxErr.toFixed(1)}′`}</span>
             </div>
           </div>
