@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { calculateTrueAmplitude, calculateAzimuthABC, calculatePzxZenithDistance } from '../utils/celestialNavigation';
+import { calculateTrueAmplitude, calculateAzimuthABC, calculatePzxZenithDistance, slerpUnitVectors } from '../utils/celestialNavigation';
 
 interface SharedProps {
   latitude: number;
@@ -29,38 +29,7 @@ const dms = (value: number) => {
   return `${Math.floor(abs)}° ${((abs - Math.floor(abs)) * 60).toFixed(1)}′ ${value >= 0 ? 'N' : 'S'}`;
 };
 type Vec3 = [number, number, number];
-const dot = (a: Vec3, b: Vec3) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
-const cross = (a: Vec3, b: Vec3): Vec3 => [
-  a[1]*b[2] - a[2]*b[1],
-  a[2]*b[0] - a[0]*b[2],
-  a[0]*b[1] - a[1]*b[0]
-];
-const normalize = (v: Vec3): Vec3 => {
-  const n = Math.hypot(...v);
-  if (n < 1e-12) throw new RangeError('Cannot normalize a zero-length PZX vector.');
-  return [v[0]/n, v[1]/n, v[2]/n];
-};
-const slerp = (a: Vec3, b: Vec3, t: number): Vec3 => {
-  const omega = Math.acos(Math.max(-1, Math.min(1, dot(a,b))));
-  if (omega < 1e-8) return normalize([
-    a[0]*(1-t)+b[0]*t, a[1]*(1-t)+b[1]*t, a[2]*(1-t)+b[2]*t
-  ]);
-  if (Math.PI - omega < 1e-8) {
-    // Antipodal endpoints have no unique great-circle arc; choose a stable perpendicular plane.
-    const reference: Vec3 = Math.abs(a[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
-    const axis = normalize(cross(a, reference));
-    const angle = Math.PI * t;
-    return normalize([
-      a[0]*Math.cos(angle)+axis[0]*Math.sin(angle),
-      a[1]*Math.cos(angle)+axis[1]*Math.sin(angle),
-      a[2]*Math.cos(angle)+axis[2]*Math.sin(angle)
-    ]);
-  }
-  const sine = Math.sin(omega);
-  const x = Math.sin((1-t)*omega)/sine, y = Math.sin(t*omega)/sine;
-  return normalize([a[0]*x+b[0]*y, a[1]*x+b[1]*y, a[2]*x+b[2]*y]);
-};
-
+const slerp = slerpUnitVectors;
 
 const PZXDiagram: React.FC<{ latitude: number; declination: number; zenithDistance: number; pAngle: number; azimuth: number; mode: 'azimuth' | 'amplitude' }> = ({ latitude, declination, zenithDistance, pAngle, azimuth, mode }) => {
   const [rotation, setRotation] = useState({ yaw: -0.55, pitch: 0.35 });
