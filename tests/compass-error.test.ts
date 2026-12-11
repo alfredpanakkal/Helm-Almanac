@@ -39,6 +39,11 @@ describe('quick compass error calculations', () => {
     assert.equal(Number(signedAngleDifference(359, 1).toFixed(1)), -2);
   });
 
+  it('uses the documented negative sign at the exact 180-degree boundary', () => {
+    assert.equal(signedAngleDifference(180, 0), -180);
+    assert.equal(signedAngleDifference(0, 180), -180);
+  });
+
   it('applies east and west variation with the correct sign', () => {
     const base = { trueBearing: 193.1, gyroBearing: 86, gyroHeading: 229, compassHeading: 237, variation: 7.5 };
     const east = calculateCompassError({ ...base, variationDirection: 'E' });
