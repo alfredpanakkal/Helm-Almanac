@@ -134,29 +134,29 @@ describe('nautical almanac benchmarks', () => {
   it('matches USNO references for the J2000.0 epoch', () => {
     const jd = getJulianDate('2000-01-01', '12:00:00');
     const sun = getSunCoordinates(jd);
-    assert.ok(arcminDelta(sun.gha, 359.179) < 1.5, `Sun GHA off by ${arcminDelta(sun.gha, 359.179)}'`);
-    assert.ok(arcminDelta(sun.dec, -23.032) < 1.5, `Sun Dec off by ${arcminDelta(sun.dec, -23.032)}'`);
-    assert.ok(arcminDelta(getGHAAries(jd), 280.457) < 1.5);
+    assert.ok(arcminDelta(sun.gha, 359.178715) < 1.5, `Sun GHA off by ${arcminDelta(sun.gha, 359.178715)}'`);
+    assert.ok(arcminDelta(sun.dec, -23.032432) < 1.5, `Sun Dec off by ${arcminDelta(sun.dec, -23.032432)}'`);
+    assert.ok(arcminDelta(getGHAAries(jd), 280.457072) < 1.5);
   });
 
   it('matches USNO references for the 2026 summer solstice', () => {
     const jd = getJulianDate('2026-06-21', '12:00:00');
     const sun = getSunCoordinates(jd);
-    assert.ok(arcminDelta(sun.gha, 359.546) < 1.5, `Sun GHA off by ${arcminDelta(sun.gha, 359.546)}'`);
-    assert.ok(arcminDelta(sun.dec, 23.438) < 1.5, `Sun Dec off by ${arcminDelta(sun.dec, 23.438)}'`);
-    assert.ok(arcminDelta(getGHAAries(jd), 89.701) < 1.5);
+    assert.ok(arcminDelta(sun.gha, 359.545561) < 1.5, `Sun GHA off by ${arcminDelta(sun.gha, 359.545561)}'`);
+    assert.ok(arcminDelta(sun.dec, 23.437851) < 1.5, `Sun Dec off by ${arcminDelta(sun.dec, 23.437851)}'`);
+    assert.ok(arcminDelta(getGHAAries(jd), 89.701353) < 1.5);
   });
 
   it('matches USNO references for the Moon', () => {
     const moon = getMoonCoordinates(getJulianDate('2026-07-19', '07:30:00'));
-    assert.ok(arcminDelta(moon.gha, 229.405) < 1.5, `Moon GHA off by ${arcminDelta(moon.gha, 229.405)}'`);
+    assert.ok(arcminDelta(moon.gha, 229.404669) < 1.5, `Moon GHA off by ${arcminDelta(moon.gha, 229.404669)}'`);
     assert.ok(arcminDelta(moon.dec, -3.033) < 1.5, `Moon Dec off by ${arcminDelta(moon.dec, -3.033)}'`);
   });
 
   it('matches USNO references for Venus', () => {
     const venus = getPlanetCoordinates('venus', getJulianDate('2026-10-15', '06:00:00'));
-    assert.ok(arcminDelta(venus.gha, 263.042) < 1.5, `Venus GHA off by ${arcminDelta(venus.gha, 263.042)}'`);
-    assert.ok(arcminDelta(venus.dec, -20.466) < 1.5, `Venus Dec off by ${arcminDelta(venus.dec, -20.466)}'`);
+    assert.ok(arcminDelta(venus.gha, 263.042236) < 1.5, `Venus GHA off by ${arcminDelta(venus.gha, 263.042236)}'`);
+    assert.ok(arcminDelta(venus.dec, -20.465857) < 1.5, `Venus Dec off by ${arcminDelta(venus.dec, -20.465857)}'`);
   });
 
 
