@@ -223,5 +223,3 @@ export function calculateRiseSetTwilight(lat: number, lon: number, dateStr: stri
   };
 }
 
-
-
