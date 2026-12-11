@@ -98,7 +98,7 @@ describe('service worker shell and feature caching', () => {
   it('does not activate when a required Almanac asset cannot be cached', async () => {
     const harness = createWorkerHarness({ failAsset: 'assets/almanac.js' });
     await assert.rejects(dispatchAndWait(harness.listeners.get('install')));
-    assert.equal(harness.skippedWaiting, false);
+    assert.deepEqual(harness.deleted, []);
   });
 
   it('removes the previous versioned asset cache on activation', async () => {
