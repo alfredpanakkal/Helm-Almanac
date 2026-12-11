@@ -34,7 +34,7 @@ interface BenchmarkCase {
   // Official References
   references: {
     label: string;
-    type: 'gha' | 'dec' | 'time' | 'sha';
+    type: 'gha' | 'dec' | 'time';
     officialValue: number; // degrees or minutes from midnight
     officialStr: string;
   }[];
@@ -74,7 +74,7 @@ const BENCHMARK_CASES: BenchmarkCase[] = [
     ]
   },
   {
-    id: 'case-4',
+    id: 'case-3',
     title: 'Moon Position Comparison',
     category: 'Moon',
     description: 'Example lunar-coordinate comparison. Confirm the stored values and reference epoch before interpreting the difference.',
@@ -89,7 +89,7 @@ const BENCHMARK_CASES: BenchmarkCase[] = [
     ]
   },
   {
-    id: 'case-5',
+    id: 'case-4',
     title: 'Venus Position Comparison',
     category: 'Planet',
     description: 'Example Venus-coordinate comparison. The displayed result is geocentric; this case does not validate a heliocentric orbit.',
@@ -104,7 +104,7 @@ const BENCHMARK_CASES: BenchmarkCase[] = [
     ]
   },
   {
-    id: 'case-6',
+    id: 'case-5',
     title: 'Cochin Twilight & Sunrise',
     category: 'Times',
     description: 'Example comparison of rise, set and civil-twilight times for the selected location and UTC offset.',
