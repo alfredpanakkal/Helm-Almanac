@@ -2,6 +2,7 @@ import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import { shouldPrefetchFeatureAssets } from './utils/networkPolicy';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -17,10 +18,7 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator && window.loca
       const connection = (navigator as Navigator & {
         connection?: { effectiveType?: string; saveData?: boolean };
       }).connection;
-      const fastConnection = connection
-        && !connection.saveData
-        && ['3g', '4g', '5g'].includes(connection.effectiveType || '');
-      if (!fastConnection || !navigator.onLine) return;
+      if (!shouldPrefetchFeatureAssets(connection, navigator.onLine)) return;
 
       const prefetch = () => {
         navigator.serviceWorker.ready
