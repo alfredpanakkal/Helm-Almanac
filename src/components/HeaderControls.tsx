@@ -18,12 +18,12 @@ import {
   Loader2,
   Bookmark
 } from 'lucide-react';
-import { 
-  formatNautical, 
-  getDeviceTimeAndOffset, 
-  getExpectedTimezoneOffsetFromCoords, 
-  formatUTCOffset 
-} from '../utils/astronomy';
+import { formatNautical } from '../utils/formatNautical';
+import {
+  getDeviceTimeAndOffset,
+  getExpectedTimezoneOffsetFromCoords,
+  formatUTCOffset
+} from '../utils/deviceTime';
 import { loadCachedWaypoints, saveWaypointToCache, deleteWaypointFromCache, SavedWaypoint } from '../utils/storage';
 import { subscribeToDataChanges } from '../utils/localStore';
 
