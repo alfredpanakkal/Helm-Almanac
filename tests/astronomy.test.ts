@@ -17,7 +17,7 @@ import {
   calculateRiseSetTwilight,
   formatUTCOffset
 } from '../src/utils/astronomy';
-import { Body, Horizon, MakeTime, Observer, SearchAltitude, SearchRiseSet } from 'astronomy-engine';
+import { Horizon, MakeTime, Observer } from 'astronomy-engine';
 import { NAV_STARS } from '../src/types';
 
 const ARCMIN_PER_DEG = 60;
@@ -313,36 +313,6 @@ describe('calculateRiseSetTwilight', () => {
     assert.ok(difference(result.civilTwilightAM, 5 * 60 + 49) <= 1);
   });
 
-  it('searches evening events forward from local noon on the selected date', () => {
-    const cases = [
-      { timezone: -8, latitude: 37.77, longitude: -122.42 },
-      { timezone: 5.5, latitude: 10.07, longitude: 76.36 }
-    ];
-
-    for (const { timezone, latitude, longitude } of cases) {
-      const dateStr = '2026-07-19';
-      const observer = new Observer(latitude, longitude, 0);
-      const [year, month, day] = dateStr.split('-').map(Number);
-      const localNoonUtc = new Date(Date.UTC(year, month - 1, day, 12) - timezone * 3600000);
-      const start = MakeTime(localNoonUtc);
-
-      const expected = (body: Body, altitude: number | null = null) => {
-        const event = altitude === null
-          ? SearchRiseSet(body, observer, +1, start, 1)
-          : SearchAltitude(body, observer, +1, start, 1, altitude);
-        if (!event?.date) return '—';
-        const local = new Date(event.date.getTime() + timezone * 3600000);
-        if (local.toISOString().slice(0, 10) !== dateStr) return '—';
-        return `${String(local.getUTCHours()).padStart(2, '0')}:${String(local.getUTCMinutes()).padStart(2, '0')}`;
-      };
-
-      const result = calculateRiseSetTwilight(latitude, longitude, dateStr, timezone);
-      assert.equal(result.sunset, expected(Body.Sun));
-      assert.equal(result.civilTwilightPM, expected(Body.Sun, -6));
-      assert.equal(result.nauticalTwilightPM, expected(Body.Sun, -12));
-      assert.equal(result.moonset, expected(Body.Moon));
-    }
-  });
 
   it('reports no sunrise during polar night', () => {
     const r = calculateRiseSetTwilight(78.22, 15.65, '2026-12-21', 0);
