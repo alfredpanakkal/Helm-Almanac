@@ -18,6 +18,7 @@ import {
   formatUTCOffset
 } from '../src/utils/astronomy';
 import { Horizon, MakeTime, Observer } from 'astronomy-engine';
+import { NAV_STARS } from '../src/types';
 
 const ARCMIN_PER_DEG = 60;
 
@@ -150,7 +151,7 @@ describe('nautical almanac benchmarks', () => {
   it('matches USNO references for the Moon', () => {
     const moon = getMoonCoordinates(getJulianDate('2026-07-19', '07:30:00'));
     assert.ok(arcminDelta(moon.gha, 229.404669) < 1.5, `Moon GHA off by ${arcminDelta(moon.gha, 229.404669)}'`);
-    assert.ok(arcminDelta(moon.dec, -3.033) < 1.5, `Moon Dec off by ${arcminDelta(moon.dec, -3.033)}'`);
+    assert.ok(arcminDelta(moon.dec, -3.033258) < 1.5, `Moon Dec off by ${arcminDelta(moon.dec, -3.033)}'`);
   });
 
   it('matches USNO references for Venus', () => {
@@ -181,6 +182,17 @@ describe('nautical almanac benchmarks', () => {
     const venusDate = getJulianDate('2026-10-15', '06:00:00');
     assert.ok(arcminDelta(getGHAAries(moonDate), 49.614997) < 1.5);
     assert.ok(arcminDelta(getGHAAries(venusDate), 113.790096) < 1.5);
+  });
+
+  it('checks the rounded static Sirius catalogue against an independent USNO value', () => {
+    // USNO CelNav API v4.0.1, 2026-06-21 12:00 UT1 at 51.48° N, 0° E.
+    // This is an approximate catalogue sanity check only, not a precision benchmark.
+    const sirius = NAV_STARS.find(star => star.name === 'Sirius');
+    assert.ok(sirius, 'Sirius must exist in the navigation-star catalogue');
+    const ariesGha = 89.7013528806279;
+    const catalogueGha = norm360(ariesGha + sirius.sha);
+    assert.ok(arcminDelta(catalogueGha, 348.126829) < 6);
+    assert.ok(arcminDelta(sirius.dec, -16.752652) < 6);
   });});
 
 describe('USNO celestial-navigation altitude and azimuth benchmark', () => {
