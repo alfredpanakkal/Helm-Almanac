@@ -67,17 +67,20 @@ async function precacheApplicationShell() {
   const requiredAssets = new Set();
   const optionalAssets = new Set();
   const manifest = await readBuildManifest();
-  if (manifest) {
-    const entryKey = findEntryKey(manifest);
-    if (entryKey) collectStaticAssets(entryKey, manifest, requiredAssets, optionalAssets, new Set());
+  if (!manifest) throw new Error('Build manifest is required to cache the offline application core.');
 
-    // The Almanac is the core offline feature; cache it on the first visit.
-    // Other lazy features remain deferred unless a faster connection opts into prefetch.
-    const almanacKey = Object.keys(manifest).find(key =>
-      key === 'AlmanacTab.tsx' || key.endsWith('/AlmanacTab.tsx')
-    );
-    if (almanacKey) collectStaticAssets(almanacKey, manifest, requiredAssets, optionalAssets, new Set());
-  }
+  const entryKey = findEntryKey(manifest);
+  if (!entryKey) throw new Error('Build manifest does not contain an application entry.');
+  collectStaticAssets(entryKey, manifest, requiredAssets, optionalAssets, new Set());
+
+  // The Almanac is the core offline feature; cache it on the first visit.
+  // Other lazy features remain deferred unless a faster connection opts into prefetch.
+  const almanacKey = Object.keys(manifest).find(key =>
+    key === 'AlmanacTab.tsx' || key.endsWith('/AlmanacTab.tsx')
+  );
+  if (!almanacKey) throw new Error('Build manifest does not contain the core Almanac feature.');
+  collectStaticAssets(almanacKey, manifest, requiredAssets, optionalAssets, new Set());
+  if (!requiredAssets.size) throw new Error('Build manifest did not resolve any required offline assets.');
 
   // Cache executable shell assets and icons, not canonical URLs or guide links.
   const htmlAssets = new Set();
