@@ -112,6 +112,10 @@ export interface UserPreferences {
   updatedAt: string;
 }
 
+/**
+ * Rounded static SHA/declination values. The source epoch and proper-motion metadata are not stored,
+ * so these are approximate chart/selection values, not date-specific almanac coordinates or benchmarks.
+ */
 export const NAV_STARS: Star[] = [
   { name: "Alpheratz", sha: 357.6, dec: 29.1, mag: 2.1 },
   { name: "Ankaa", sha: 353.2, dec: -42.3, mag: 2.4 },

@@ -75,7 +75,7 @@ export function getGHAAries(jd: number): number {
   return norm360(SiderealTime(time) * 15);
 }
 
-function getGeoCoords(bodyId: Body, jd: number): { gha: number; dec: number; ra: number } {
+function getGeoCoords(bodyId: Body, jd: number): { gha: number; dec: number } {
   const time = MakeTime(jd - J2000_JD);
   const ghaAries = SiderealTime(time) * 15;
   const gc = GeoVector(bodyId, time, true);
@@ -87,12 +87,11 @@ function getGeoCoords(bodyId: Body, jd: number): { gha: number; dec: number; ra:
   const dec = Math.asin(vec.z / dist) * 180 / Math.PI;
   let gha = ghaAries - ra;
   gha = norm360(gha);
-  return { gha, dec, ra };
+  return { gha, dec };
 }
 
-export function getSunCoordinates(jd: number): { gha: number; dec: number; eqOfTime: number } {
-  const coords = getGeoCoords(Body.Sun, jd);
-  return { ...coords, eqOfTime: 0 };
+export function getSunCoordinates(jd: number): { gha: number; dec: number } {
+  return getGeoCoords(Body.Sun, jd);
 }
 
 export function getMoonCoordinates(jd: number): { gha: number; dec: number; phase: string; phasePct: number; mag: number } {
