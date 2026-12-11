@@ -67,9 +67,15 @@ async function precacheApplicationShell() {
     if (entryKey) collectStaticAssets(entryKey, manifest, assets, new Set());
   }
 
-  // Include same-origin assets directly referenced by the shell HTML.
-  for (const match of html.matchAll(/(?:src|href)=["']([^"']+)["']/g)) {
+  // Cache executable shell assets and icons, not canonical URLs or guide links.
+  for (const match of html.matchAll(/<script\\b[^>]*\\bsrc=["']([^"']+)["']/gi)) {
     addAsset(assets, match[1]);
+  }
+  for (const match of html.matchAll(/<link\\b[^>]*>/gi)) {
+    const tag = match[0];
+    if (!/\\brel=["'](?:stylesheet|icon|shortcut icon|manifest|modulepreload)["']/i.test(tag)) continue;
+    const href = tag.match(/\\bhref=["']([^"']+)["']/i)?.[1];
+    addAsset(assets, href);
   }
 
   await Promise.all([...assets].map(url => cache.add(url).catch(error => {
