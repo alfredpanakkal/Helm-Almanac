@@ -235,7 +235,7 @@ export const AzimuthCalculationDetails: React.FC<AzimuthDetailsProps> = (props) 
     <DetailToggle>
       <div className="font-sans text-[var(--ink-soft)] mb-2">Scientific-calculator working from the book's Azimuth formula. GHA and declination are treated as the supplied Almanac values; chronometer and Almanac interpolation are not part of this form.</div>
       <DetailStep title="1. Calculate local hour angle" formula="LHA = GHA + longitude East / GHA − longitude West; reduce to 000°–360°" substitution={`GHA = ${gha.toFixed(1)}° · Longitude = ${Math.abs(longitude).toFixed(4)}° ${longitude >= 0 ? 'E' : 'W'}`} result={`LHA = ${lha.toFixed(1)}°`} />
-      <PZXDiagram latitude={latitude} declination={declination} zenithDistance={Math.acos(Math.max(-1, Math.min(1, Math.sin(latRad) * Math.sin(decRad) + Math.cos(latRad) * Math.cos(decRad) * Math.cos(pRad)))) * 180 / Math.PI} pAngle={p} azimuth={trueAzimuth} mode="azimuth" />
+      <PZXDiagram latitude={latitude} declination={declination} zenithDistance={zenithDistance} pAngle={p} azimuth={trueAzimuth} mode="azimuth" />
       <DetailStep title="2. Obtain P" formula="If LHA is 000°–180°, P = LHA. If LHA is 180°–360°, P = 360° − LHA." substitution={`P = ${lha > 180 ? `360° − ${lha.toFixed(4)}°` : lha.toFixed(4) + '°'}`} result={`P = ${p.toFixed(4)}°`} />
       <DetailStep title="3. Calculate A" formula="A = Tan lat / Tan P" substitution={`A = Tan(${Math.abs(latitude).toFixed(4)}°) / Tan(${p.toFixed(4)}°)`} result={`A = ${fmt(aMagnitude)} ${aName}`} />
       <DetailStep title="4. Calculate B" formula="B = Tan dec / Sin P" substitution={`B = Tan(${Math.abs(declination).toFixed(4)}°) / Sin(${p.toFixed(4)}°)`} result={`B = ${fmt(bMagnitude)} ${bName}`} />
