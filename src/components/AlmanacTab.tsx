@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ObserverPosition, NAV_STARS, Star, CelestialBody } from '../types';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ObserverPosition, NAV_STARS, Star, CelestialBody, AlmanacResults } from '../types';
 import {
   getJulianDate,
   getGHAAries,
@@ -14,6 +14,19 @@ import {
 import { formatNautical } from '../utils/formatNautical';
 import { Sun, Moon, Sparkles, Star as StarIcon, Compass, BookOpen, Clock, Save, Check } from 'lucide-react';
 import { saveCalculation } from '../utils/localStore';
+
+const EMPTY_ALMANAC_RESULTS: AlmanacResults = {
+  sunrise: '—',
+  sunset: '—',
+  merpass: '—',
+  civilTwilightAM: '—',
+  civilTwilightPM: '—',
+  nauticalTwilightAM: '—',
+  nauticalTwilightPM: '—',
+  moonrise: '—',
+  moonset: '—',
+  moonPhase: '—'
+};
 
 interface AlmanacTabProps {
   observer: ObserverPosition;
@@ -30,12 +43,110 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
 }) => {
   const [starSearch, setStarSearch] = useState("");
   const [savedFeedback, setSavedFeedback] = useState(false);
+  const [riseSetResult, setRiseSetResult] = useState<{
+    key: string;
+    value: AlmanacResults;
+  } | null>(null);
+
+  const calculationKey = `${observer.lat}|${observer.lon}|${observer.date}|${observer.timezone}`;
 
   const handleUseAzimuth = (body: string, azimuth: number | null) => {
     if (azimuth !== null) onUseAzimuth(body, azimuth);
   };
 
+  // Keep the first-render astronomy work together and avoid repeating it for
+  // unrelated UI updates such as star-search input.
+  const {
+    ghaAries,
+    sunCoords,
+    moonCoords,
+    venusCoords,
+    marsCoords,
+    jupiterCoords,
+    saturnCoords,
+    sunAltAz,
+    moonAltAz,
+    venusAltAz,
+    marsAltAz,
+    jupiterAltAz,
+    saturnAltAz
+  } = useMemo(() => {
+    const jdLocal = getJulianDate(observer.date, observer.time);
+    const jdUTC = jdLocal - observer.timezone / 24;
+
+    const ghaAries = getGHAAries(jdUTC);
+    const sunCoords = getSunCoordinates(jdUTC);
+    const moonCoords = getMoonCoordinates(jdUTC);
+    const venusCoords = getPlanetCoordinates('venus', jdUTC);
+    const marsCoords = getPlanetCoordinates('mars', jdUTC);
+    const jupiterCoords = getPlanetCoordinates('jupiter', jdUTC);
+    const saturnCoords = getPlanetCoordinates('saturn', jdUTC);
+
+    return {
+      ghaAries,
+      sunCoords,
+      moonCoords,
+      venusCoords,
+      marsCoords,
+      jupiterCoords,
+      saturnCoords,
+      sunAltAz: getAltAz(sunCoords.gha, sunCoords.dec, observer.lat, observer.lon),
+      moonAltAz: getAltAz(moonCoords.gha, moonCoords.dec, observer.lat, observer.lon),
+      venusAltAz: getAltAz(venusCoords.gha, venusCoords.dec, observer.lat, observer.lon),
+      marsAltAz: getAltAz(marsCoords.gha, marsCoords.dec, observer.lat, observer.lon),
+      jupiterAltAz: getAltAz(jupiterCoords.gha, jupiterCoords.dec, observer.lat, observer.lon),
+      saturnAltAz: getAltAz(saturnCoords.gha, saturnCoords.dec, observer.lat, observer.lon)
+    };
+  }, [observer.date, observer.time, observer.timezone, observer.lat, observer.lon]);
+
+  // Rise/set and twilight searches are independent of the instant-by-instant
+  // celestial readout. Run them when the browser is idle, with a bounded delay.
+  useEffect(() => {
+    let cancelled = false;
+    let timeoutId: number | undefined;
+    let idleId: number | undefined;
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+      cancelIdleCallback?: (handle: number) => void;
+    };
+
+    const calculate = () => {
+      try {
+        const value = calculateRiseSetTwilight(
+          observer.lat,
+          observer.lon,
+          observer.date,
+          observer.timezone
+        );
+        if (!cancelled) setRiseSetResult({ key: calculationKey, value });
+      } catch (error) {
+        if (!cancelled) {
+          console.error('Failed to calculate rise/set and twilight times:', error);
+          setRiseSetResult({ key: calculationKey, value: EMPTY_ALMANAC_RESULTS });
+        }
+      }
+    };
+
+    if (idleWindow.requestIdleCallback) {
+      idleId = idleWindow.requestIdleCallback(calculate, { timeout: 1000 });
+    } else {
+      timeoutId = window.setTimeout(calculate, 0);
+    }
+
+    return () => {
+      cancelled = true;
+      if (idleId !== undefined) idleWindow.cancelIdleCallback?.(idleId);
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+    };
+  }, [calculationKey]);
+
+  const times = riseSetResult?.key === calculationKey
+    ? riseSetResult.value
+    : EMPTY_ALMANAC_RESULTS;
+  const isRiseSetLoading = riseSetResult?.key !== calculationKey;
+
   const handleSaveAlmanac = () => {
+    if (isRiseSetLoading) return;
     saveCalculation(
       `Almanac Snapshot (${observer.date})`,
       'almanac',
@@ -57,46 +168,18 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
     setTimeout(() => setSavedFeedback(false), 2500);
   };
 
-  // Convert observer date & time to UTC Julian Date
-  const jdLocal = getJulianDate(observer.date, observer.time);
-  const tzOffsetDays = observer.timezone / 24;
-  const jdUTC = jdLocal - tzOffsetDays;
-
-  // Almanac calculations
-  const ghaAries = getGHAAries(jdUTC);
-  const sunCoords = getSunCoordinates(jdUTC);
-  const moonCoords = getMoonCoordinates(jdUTC);
-
-  const venusCoords = getPlanetCoordinates('venus', jdUTC);
-  const marsCoords = getPlanetCoordinates('mars', jdUTC);
-  const jupiterCoords = getPlanetCoordinates('jupiter', jdUTC);
-  const saturnCoords = getPlanetCoordinates('saturn', jdUTC);
-
-  // Compute Alt/Az for bodies
-  const sunAltAz = getAltAz(sunCoords.gha, sunCoords.dec, observer.lat, observer.lon);
-  const moonAltAz = getAltAz(moonCoords.gha, moonCoords.dec, observer.lat, observer.lon);
-  const venusAltAz = getAltAz(venusCoords.gha, venusCoords.dec, observer.lat, observer.lon);
-  const marsAltAz = getAltAz(marsCoords.gha, marsCoords.dec, observer.lat, observer.lon);
-  const jupiterAltAz = getAltAz(jupiterCoords.gha, jupiterCoords.dec, observer.lat, observer.lon);
-  const saturnAltAz = getAltAz(saturnCoords.gha, saturnCoords.dec, observer.lat, observer.lon);
-
-  // Calculate rising, setting, and twilight times
-  const times = calculateRiseSetTwilight(
-    observer.lat,
-    observer.lon,
-    observer.date,
-    observer.timezone
+  const activeStar = useMemo(
+    () => NAV_STARS.find((star) => star.name === selectedStarName) || NAV_STARS[0],
+    [selectedStarName]
   );
+  const starAltAz = useMemo(() => {
+    const starGHA = norm360(ghaAries + activeStar.sha);
+    return getAltAz(starGHA, activeStar.dec, observer.lat, observer.lon);
+  }, [ghaAries, activeStar, observer.lat, observer.lon]);
 
-  // Selected star details
-  const activeStar = NAV_STARS.find((s) => s.name === selectedStarName) || NAV_STARS[0];
-  const starGHA = norm360(ghaAries + activeStar.sha);
-  const starAltAz = getAltAz(starGHA, activeStar.dec, observer.lat, observer.lon);
-
-  // Filter stars for search
-  const filteredStars = NAV_STARS.filter((s) =>
-    s.name.toLowerCase().includes(starSearch.toLowerCase())
-  ).slice(0, 5);
+  const filteredStars = useMemo(() => NAV_STARS.filter((star) =>
+    star.name.toLowerCase().includes(starSearch.toLowerCase())
+  ).slice(0, 5), [starSearch]);
 
   return (
     <div className="space-y-5 animate-fadeIn">
@@ -108,8 +191,9 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
           </h2>
           <button
             onClick={handleSaveAlmanac}
+            disabled={isRiseSetLoading}
             className="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--line)] bg-[var(--card)] hover:border-[var(--brass)] text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer flex items-center gap-1 transition-all"
-            title="Save this ephemeris calculation to My Helm"
+            title={isRiseSetLoading ? "Waiting for rise/set calculation" : "Save this ephemeris calculation to My Helm"}
           >
             {savedFeedback ? (
               <>
@@ -119,7 +203,7 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
             ) : (
               <>
                 <Save className="w-3 h-3 text-[var(--brass)]" />
-                <span>Save to My Helm</span>
+                <span>{isRiseSetLoading ? "Calculating…" : "Save to My Helm"}</span>
               </>
             )}
           </button>
