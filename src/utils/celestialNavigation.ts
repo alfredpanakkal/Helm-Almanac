@@ -144,3 +144,57 @@ export function calculatePzxZenithDistance(
 
   return Math.acos(clampUnit(cosZenithDistance)) * RAD_TO_DEG;
 }
+
+export type Vector3 = [number, number, number];
+
+function normalizeVector(vector: Vector3): Vector3 {
+  const length = Math.hypot(...vector);
+  if (length < 1e-12) throw new RangeError('Cannot normalize a zero-length vector.');
+  return [vector[0] / length, vector[1] / length, vector[2] / length];
+}
+
+/** Spherical interpolation for unit vectors, including stable handling of antipodal endpoints. */
+export function slerpUnitVectors(start: Vector3, end: Vector3, fraction: number): Vector3 {
+  if (!Number.isFinite(fraction) || fraction < 0 || fraction > 1 ||
+      !start.every(Number.isFinite) || !end.every(Number.isFinite)) {
+    throw new RangeError('Spherical interpolation requires finite vectors and a fraction from 0 to 1.');
+  }
+
+  const a = normalizeVector(start);
+  const b = normalizeVector(end);
+  const cosine = Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
+  const angle = Math.acos(cosine);
+
+  if (angle < 1e-8) {
+    return normalizeVector([
+      a[0] * (1 - fraction) + b[0] * fraction,
+      a[1] * (1 - fraction) + b[1] * fraction,
+      a[2] * (1 - fraction) + b[2] * fraction
+    ]);
+  }
+
+  if (Math.PI - angle < 1e-8) {
+    // Antipodal endpoints have no unique great-circle arc; choose a stable perpendicular plane.
+    const reference: Vector3 = Math.abs(a[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+    const axis = normalizeVector([
+      a[1] * reference[2] - a[2] * reference[1],
+      a[2] * reference[0] - a[0] * reference[2],
+      a[0] * reference[1] - a[1] * reference[0]
+    ]);
+    const theta = Math.PI * fraction;
+    return normalizeVector([
+      a[0] * Math.cos(theta) + axis[0] * Math.sin(theta),
+      a[1] * Math.cos(theta) + axis[1] * Math.sin(theta),
+      a[2] * Math.cos(theta) + axis[2] * Math.sin(theta)
+    ]);
+  }
+
+  const sine = Math.sin(angle);
+  const startWeight = Math.sin((1 - fraction) * angle) / sine;
+  const endWeight = Math.sin(fraction * angle) / sine;
+  return normalizeVector([
+    a[0] * startWeight + b[0] * endWeight,
+    a[1] * startWeight + b[1] * endWeight,
+    a[2] * startWeight + b[2] * endWeight
+  ]);
+}
