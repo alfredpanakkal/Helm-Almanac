@@ -135,7 +135,7 @@ describe('nautical almanac benchmarks', () => {
     const jd = getJulianDate('2000-01-01', '12:00:00');
     const sun = getSunCoordinates(jd);
     assert.ok(arcminDelta(sun.gha, 359.179) < 1.5, `Sun GHA off by ${arcminDelta(sun.gha, 359.179)}'`);
-    assert.ok(arcminDelta(sun.dec, -23.033) < 1.5, `Sun Dec off by ${arcminDelta(sun.dec, -23.033)}'`);
+    assert.ok(arcminDelta(sun.dec, -23.032) < 1.5, `Sun Dec off by ${arcminDelta(sun.dec, -23.032)}'`);
     assert.ok(arcminDelta(getGHAAries(jd), 280.457) < 1.5);
   });
 
@@ -149,16 +149,39 @@ describe('nautical almanac benchmarks', () => {
 
   it('matches USNO references for the Moon', () => {
     const moon = getMoonCoordinates(getJulianDate('2026-07-19', '07:30:00'));
-    assert.ok(arcminDelta(moon.gha, 229.406) < 1.5, `Moon GHA off by ${arcminDelta(moon.gha, 229.406)}'`);
+    assert.ok(arcminDelta(moon.gha, 229.405) < 1.5, `Moon GHA off by ${arcminDelta(moon.gha, 229.405)}'`);
     assert.ok(arcminDelta(moon.dec, -3.033) < 1.5, `Moon Dec off by ${arcminDelta(moon.dec, -3.033)}'`);
   });
 
   it('matches USNO references for Venus', () => {
     const venus = getPlanetCoordinates('venus', getJulianDate('2026-10-15', '06:00:00'));
-    assert.ok(arcminDelta(venus.gha, 263.043) < 1.5, `Venus GHA off by ${arcminDelta(venus.gha, 263.043)}'`);
-    assert.ok(arcminDelta(venus.dec, -20.469) < 1.5, `Venus Dec off by ${arcminDelta(venus.dec, -20.469)}'`);
+    assert.ok(arcminDelta(venus.gha, 263.042) < 1.5, `Venus GHA off by ${arcminDelta(venus.gha, 263.042)}'`);
+    assert.ok(arcminDelta(venus.dec, -20.466) < 1.5, `Venus Dec off by ${arcminDelta(venus.dec, -20.466)}'`);
   });
-});
+
+
+  it('matches USNO references for all four major planets', () => {
+    const jd = getJulianDate('2026-06-21', '12:00:00');
+    const references = [
+      ['venus', 317.376373, 19.82964],
+      ['mars', 37.197428, 18.55859],
+      ['jupiter', 329.35519, 20.950716],
+      ['saturn', 76.175582, 3.250983]
+    ] as const;
+
+    for (const [planet, gha, dec] of references) {
+      const computed = getPlanetCoordinates(planet, jd);
+      assert.ok(arcminDelta(computed.gha, gha) < 1.5, `${planet} GHA differs from USNO`);
+      assert.ok(arcminDelta(computed.dec, dec) < 1.5, `${planet} declination differs from USNO`);
+    }
+  });
+
+  it('matches USNO Aries GHA for the lunar and Venus reference epochs', () => {
+    const moonDate = getJulianDate('2026-07-19', '07:30:00');
+    const venusDate = getJulianDate('2026-10-15', '06:00:00');
+    assert.ok(arcminDelta(getGHAAries(moonDate), 49.614997) < 1.5);
+    assert.ok(arcminDelta(getGHAAries(venusDate), 113.790096) < 1.5);
+  });});
 
 describe('USNO celestial-navigation altitude and azimuth benchmark', () => {
   it('matches the USNO Sun Hc and Zn at the equator on the 2026 solstice', () => {
@@ -173,7 +196,18 @@ describe('USNO celestial-navigation altitude and azimuth benchmark', () => {
     const azDelta = Math.abs(((result.az - 1.048118 + 540) % 360) - 180) * 60;
     assert.ok(azDelta < 1.5, `Sun Zn differs by ${azDelta}′`);
   });
-});
+
+
+  it('matches USNO Hc and Zn at Greenwich', () => {
+    // USNO Celestial Navigation Data API v4.0.1, 2026-06-21 12:00 UT1, 51.48° N, 0° E.
+    // Sun: Hc 61.955660°, Zn 179.113151°.
+    const sun = getSunCoordinates(getJulianDate('2026-06-21', '12:00:00'));
+    const result = getAltAz(sun.gha, sun.dec, 51.48, 0);
+    assert.ok(arcminDelta(result.alt, 61.955660) < 1.5);
+    assert.ok(result.az !== null);
+    const azDelta = Math.abs(((result.az - 179.113151 + 540) % 360) - 180) * 60;
+    assert.ok(azDelta < 1.5);
+  });});
 
 describe('getAltAz', () => {
   const jd = getJulianDate('2026-07-22', '14:00:00');
@@ -236,6 +270,24 @@ describe('calculateRiseSetTwilight', () => {
     for (let i = 1; i < events.length; i++) {
       assert.ok(events[i - 1] <= events[i], `${events[i - 1]} should not follow ${events[i]}`);
     }
+  });
+
+  it('matches USNO rise, set and civil-twilight references at Cochin', () => {
+    // USNO RSTT API v4.0.1: https://aa.usno.navy.mil/api/rstt/oneday?date=2026-7-19&coords=10.07,76.36&tz=5.5
+    // Sunrise 06:12, sunset 18:50, civil twilight AM 05:49 (local UTC+05:30).
+    const result = calculateRiseSetTwilight(10.07, 76.36, '2026-07-19', 5.5);
+    const toMinutes = (value: string) => {
+      const [hours, minutes] = value.split(':').map(Number);
+      return hours * 60 + minutes;
+    };
+    const difference = (actual: string, expected: number) => {
+      const delta = Math.abs(toMinutes(actual) - expected);
+      return Math.min(delta, 1440 - delta);
+    };
+
+    assert.ok(difference(result.sunrise, 6 * 60 + 12) <= 1);
+    assert.ok(difference(result.sunset, 18 * 60 + 50) <= 1);
+    assert.ok(difference(result.civilTwilightAM, 5 * 60 + 49) <= 1);
   });
 
   it('reports no sunrise during polar night', () => {
