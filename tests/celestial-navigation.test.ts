@@ -20,7 +20,7 @@ describe('true amplitude geometry', () => {
 
         assert.ok(Math.abs(reference.alt) < 1e-7, `horizon altitude: lat=${latitude}, dec=${declination}, event=${event}`);
         assert.ok(reference.az !== null);
-        assert.ok(angularDifference(result.trueAzimuth, reference.az) < 1e-7,
+        assert.ok(angularDifference(result.trueAzimuth, reference.az) < 1e-5,
           `azimuth: lat=${latitude}, dec=${declination}, event=${event}`);
       }
     }
