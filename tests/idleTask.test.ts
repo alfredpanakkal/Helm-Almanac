@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { IdleTaskScheduler, scheduleIdleTask } from '../src/utils/idleTask';
+import { scheduleIdleTask } from '../src/utils/idleTask';
+import type { IdleTaskScheduler } from '../src/utils/idleTask';
 
 describe('scheduleIdleTask', () => {
   it('uses requestIdleCallback with a bounded timeout when available', () => {
