@@ -230,8 +230,12 @@ export default function App() {
             <a className="underline underline-offset-2 hover:text-[var(--brass)]" href="/celestial-navigation/">Celestial Navigation</a>
             <a className="underline underline-offset-2 hover:text-[var(--brass)]" href="/star-chart/">Navigational Star Chart</a>
             <a className="underline underline-offset-2 hover:text-[var(--brass)]" href="/compass-error/">Compass Error Guide</a>
+            <a className="underline underline-offset-2 hover:text-[var(--brass)]" href="/guides/">Maritime Navigation Guides</a>
             <a className="underline underline-offset-2 hover:text-[var(--brass)]" href="/about/">About Helm Almanac</a>
           </nav>
+          <p className="w-full text-center text-[10px] leading-relaxed text-[var(--ink-soft)]">
+            Free browser-based nautical almanac and celestial navigation calculator. Explore celestial data, plan navigational star sights and study practical maritime navigation methods. Calculations run locally in your browser; verify results against official publications and vessel procedures.
+          </p>
         </footer>
 
       </div>
