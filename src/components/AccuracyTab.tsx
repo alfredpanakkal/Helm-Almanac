@@ -45,7 +45,7 @@ const BENCHMARK_CASES: BenchmarkCase[] = [
     id: 'case-1',
     title: 'J2000.0 Standard Epoch (Sun)',
     category: 'Sun',
-    description: 'Example comparison at J2000.0 (2000-01-01 12:00 UTC). Check the stored values against a traceable source before treating this as a benchmark.',
+    description: 'USNO CelNav API v4.0.1 reference for 2000-01-01 12:00 UT1 at 0°, 0°. Values are rounded to 0.001°.',
     date: '2000-01-01',
     time: '12:00:00',
     timezone: 0,
@@ -53,7 +53,7 @@ const BENCHMARK_CASES: BenchmarkCase[] = [
     lon: 0.0,
     references: [
       { label: 'Sun GHA', type: 'gha', officialValue: 359.179, officialStr: '359° 10.7′' },
-      { label: 'Sun Declination', type: 'dec', officialValue: -23.033, officialStr: '23° 02.0′ S' },
+      { label: 'Sun Declination', type: 'dec', officialValue: -23.032, officialStr: '23° 01.9′ S' },
       { label: 'Aries GHA', type: 'gha', officialValue: 280.457, officialStr: '280° 27.4′' }
     ]
   },
@@ -77,14 +77,14 @@ const BENCHMARK_CASES: BenchmarkCase[] = [
     id: 'case-3',
     title: 'Moon Position Comparison',
     category: 'Moon',
-    description: 'Example lunar-coordinate comparison. Confirm the stored values and reference epoch before interpreting the difference.',
+    description: 'USNO CelNav API v4.0.1 geocentric Moon reference for 2026-07-19 07:30 UT1 at 10.07° N, 76.36° E.',
     date: '2026-07-19',
     time: '07:30:00',
     timezone: 0,
     lat: 10.07,
     lon: 76.36,
     references: [
-      { label: 'Moon GHA', type: 'gha', officialValue: 229.406, officialStr: '229° 24.4′' },
+      { label: 'Moon GHA', type: 'gha', officialValue: 229.405, officialStr: '229° 24.3′' },
       { label: 'Moon Declination', type: 'dec', officialValue: -3.033, officialStr: '3° 02.0′ S' }
     ]
   },
@@ -92,30 +92,30 @@ const BENCHMARK_CASES: BenchmarkCase[] = [
     id: 'case-4',
     title: 'Venus Position Comparison',
     category: 'Planet',
-    description: 'Example Venus-coordinate comparison. The displayed result is geocentric; this case does not validate a heliocentric orbit.',
+    description: 'USNO CelNav API v4.0.1 geocentric Venus reference for 2026-10-15 06:00 UT1 at 20° N, 45° E.',
     date: '2026-10-15',
     time: '06:00:00',
     timezone: 0,
     lat: 20.0,
     lon: 45.0,
     references: [
-      { label: 'Venus GHA', type: 'gha', officialValue: 263.043, officialStr: '263° 02.6′' },
-      { label: 'Venus Declination', type: 'dec', officialValue: -20.469, officialStr: '20° 28.1′ S' }
+      { label: 'Venus GHA', type: 'gha', officialValue: 263.042, officialStr: '263° 02.5′' },
+      { label: 'Venus Declination', type: 'dec', officialValue: -20.466, officialStr: '20° 28.0′ S' }
     ]
   },
   {
     id: 'case-5',
     title: 'Cochin Twilight & Sunrise',
     category: 'Times',
-    description: 'Example comparison of rise, set and civil-twilight times for the selected location and UTC offset.',
+    description: 'USNO RSTT API v4.0.1 local-time reference for 2026-07-19 at 10.07° N, 76.36° E, UTC+05:30.',
     date: '2026-07-19',
     time: '13:00:00', // Reference time for the day
     timezone: 5.5,
     lat: 10.07,
     lon: 76.36,
     references: [
-      { label: 'Sunrise', type: 'time', officialValue: 6 * 60 + 11, officialStr: '06:11' },
-      { label: 'Sunset', type: 'time', officialValue: 18 * 60 + 49, officialStr: '18:49' },
+      { label: 'Sunrise', type: 'time', officialValue: 6 * 60 + 12, officialStr: '06:12' },
+      { label: 'Sunset', type: 'time', officialValue: 18 * 60 + 50, officialStr: '18:50' },
       { label: 'Civil Twilight AM', type: 'time', officialValue: 5 * 60 + 49, officialStr: '05:49' }
     ]
   }
@@ -302,7 +302,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
               Example Calculation Comparisons
             </h3>
             <p className="text-xs text-[var(--ink-soft)] leading-relaxed">
-              The Sun, Moon, Venus and Aries examples use rounded values checked against the <a href="https://aa.usno.navy.mil/data/celnav" target="_blank" rel="noopener noreferrer" className="underline">USNO Celestial Navigation Data service</a>. Star comparisons are omitted until an independent, epoch-identified reference dataset is available. Match the date, UT1 time and observer coordinates when reproducing a comparison. These checks are diagnostic, not a certification or a navigational accuracy rating.
+              The Sun, Moon, planets and Aries examples use rounded values from the <a href="https://aa.usno.navy.mil/data/celnav" target="_blank" rel="noopener noreferrer" className="underline">USNO Celestial Navigation API</a>; rise, set and twilight references use the <a href="https://aa.usno.navy.mil/data/RS_OneDay" target="_blank" rel="noopener noreferrer" className="underline">USNO One-Day Sun and Moon API</a>. The API reports celestial-navigation coordinates for UT1 and event times in the requested local time zone. Star comparisons remain omitted because the app's static catalogue has no encoded epoch or proper-motion data. Match the date, time scale and observer coordinates when reproducing a comparison. These checks are diagnostic, not a certification or a navigational accuracy rating.
             </p>
           </div>
           <div className="flex gap-3 shrink-0">
