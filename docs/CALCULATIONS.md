@@ -26,9 +26,9 @@ GHA = GHA Aries - right ascension
 
 The result is normalised to the range 0° inclusive to 360° exclusive. GHA Aries comes from `SiderealTime` multiplied by 15 degrees per hour.
 
-The Sun, Moon, Venus, Mars, Jupiter and Saturn use the astronomy library. Moon and planet magnitude/illumination values come from `Illumination`. Navigational stars use the fixed SHA and declination entries in `NAV_STARS`; the star catalogue is not propagated from a live proper-motion dataset.
+The Sun, Moon, Venus, Mars, Jupiter and Saturn use the astronomy library. Moon and planet magnitude/illumination values come from `Illumination`. Navigational stars use rounded, static SHA and declination entries in `NAV_STARS`. The entries have no stored source epoch or proper-motion metadata and are not propagated to the requested date. Treat them as approximate chart/selection values, not date-specific almanac coordinates or precision benchmarks.
 
-The Sun helper currently returns `eqOfTime: 0`. Do not describe that field as a calculated equation of time.
+The Sun helper currently returns `eqOfTime: 0`. This is a placeholder, not a calculated equation of time; do not use it as a navigational correction.
 
 ## Local hour angle, altitude and azimuth
 
@@ -117,12 +117,27 @@ A is normally named opposite to latitude when LHA is between 270° and 090°, an
 
 The detailed view shows A, B and C to seven decimal places and the final azimuth to one decimal place, matching the book's scientific-calculator worked example. It uses the GHA and declination entered in the form; it does not show chronometer correction or Almanac interpolation.
 
-Both methods calculate compass error from true azimuth and observed compass bearing, then calculate deviation using signed variation. East is positive and West is negative.
+Both methods calculate compass error from true azimuth and observed compass bearing, then calculate deviation using signed variation. East is positive and West is negative. Differences are shortest signed angular differences, so results wrap across 000°/360° rather than producing values outside the signed half-circle.
 
 ## Validation and limits
 
 The input helpers reject coordinates outside latitude ±90° and longitude ±180°, UTC offsets outside -14 to +14 hours, invalid calendar dates and invalid clock times. Compass inputs have method-specific bounds and reject undefined or impossible geometry before showing a result.
 
-The Accuracy view contains a small set of fixed comparison cases. Automated tests also compare selected outputs with reference values and compare altitude/azimuth with `astronomy-engine`'s Horizon calculation. Those checks cover tested cases; they do not establish a universal error bound for every date, body or observation.
+The Accuracy view contains a small set of fixed comparison cases, including selected USNO Celestial Navigation API values. Automated tests also compare selected outputs with reference values and compare altitude/azimuth with `astronomy-engine`'s Horizon calculation. The static star catalogue is checked only as an approximate sanity check because its epoch and proper motions are not stored. These checks cover tested cases; they do not establish a universal error bound for every date, body or observation.
+
+## Audited worked examples
+
+The Sun-sight example in `public/guides/sun-sights/` uses the following illustrative correction values. The arithmetic is:
+
+```
++2.0′ − 5.3′ − 1.0′ + 0.1′ + 15.8′ = +11.6′
+Hs 45°12.6′ + 11.6′ = Ho 45°24.2′
+```
+
+The 5.3′ dip is rounded from `1.76 × √9 m = 5.28′`. Refraction, parallax and semidiameter are example values, not universal constants; use the applicable Nautical Almanac corrections for the actual observed altitude, date, limb and conditions.
+
+The intercept guide's example is internally consistent with spherical sight-reduction geometry: GHA 064°01.0′, east longitude 016°00.0′, declination 22°51.5′ N and AP 40°00.0′ N give LHA 080°01.0′, Hc approximately 21°50.6′ and Zn approximately 282.1°. With Ho 21°42.5′, `Ho − Hc = −8.1′`, so the intercept is 8.1 NM away from the body's azimuth (102.1°). Values are rounded for the worked plot.
+
+The compass guide's examples use signed variation/deviation consistently. For example, true 095°, variation 7° W and deviation 2° E give magnetic 102° and compass 100°. In the azimuth example, 253.7° true minus 250.0° compass gives 3.7° E compass error; subtracting 6° W variation (−6°) gives 9.7° E deviation. These are arithmetic examples, not observations from a specified vessel or date.
 
 Use the app for learning and independent calculation checks. It is not a certified replacement for approved nautical publications, correction tables, bridge procedures or a second calculation method. Check the source and assumptions before relying on a result.
