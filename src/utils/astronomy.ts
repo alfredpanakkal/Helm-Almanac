@@ -30,22 +30,7 @@ export function degToDMS(v: number): { d: number; m: number; s: number; sign: nu
   return { d, m, s, sign };
 }
 
-export function formatNautical(v: number, isLat: boolean): string {
-  const { d, m, s, sign } = degToDMS(v);
-  let degrees = d;
-  let minutes = (m + s / 60).toFixed(1);
-  if (minutes === "60.0") {
-    degrees += 1;
-    minutes = "0.0";
-  }
-  let direction = "";
-  if (isLat) {
-    direction = sign >= 0 ? "N" : "S";
-  } else {
-    direction = sign >= 0 ? "E" : "W";
-  }
-  return `${degrees}° ${minutes}′ ${direction}`;
-}
+export { formatNautical } from './formatNautical';
 
 const J2000_JD = 2451545.0;
 
