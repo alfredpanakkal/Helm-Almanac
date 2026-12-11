@@ -117,4 +117,29 @@ describe('service worker shell and feature caching', () => {
     assert.equal(response.status, 200);
     assert.ok(harness.stored.has(url));
   });
+
+  it('does not runtime-cache JSON or API responses', async () => {
+    const harness = createWorkerHarness();
+    const url = origin + '/api/current-data.json';
+    const request = new Request(url, { method: 'GET' });
+    let responded = false;
+    harness.listeners.get('fetch')({
+      request,
+      respondWith() { responded = true; }
+    });
+    assert.equal(responded, false);
+    assert.equal(harness.stored.has(url), false);
+  });
+
+  it('does not cache non-root navigation documents', async () => {
+    const harness = createWorkerHarness();
+    const request = new Request(origin + '/guides/', { method: 'GET' });
+    let responded = false;
+    harness.listeners.get('fetch')({
+      request,
+      respondWith() { responded = true; }
+    });
+    assert.equal(responded, false);
+    assert.equal(harness.stored.has(origin + '/guides/'), false);
+  });
 });
