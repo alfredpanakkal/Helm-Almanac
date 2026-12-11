@@ -6,7 +6,7 @@
   "packageManager": "bun@1.4.4",
   "scripts": {
     "dev": "vite --port 3000 --host 0.0.0.0",
-    "build": "node scripts/seo-check.mjs && tsc --noEmit && vite build",
+    "build": "bun run test && node scripts/seo-check.mjs && tsc --noEmit && vite build",
     "start": "vite preview --port 3000 --host 0.0.0.0",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
