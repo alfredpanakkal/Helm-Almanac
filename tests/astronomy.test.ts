@@ -151,7 +151,7 @@ describe('nautical almanac benchmarks', () => {
   it('matches USNO references for the Moon', () => {
     const moon = getMoonCoordinates(getJulianDate('2026-07-19', '07:30:00'));
     assert.ok(arcminDelta(moon.gha, 229.404669) < 1.5, `Moon GHA off by ${arcminDelta(moon.gha, 229.404669)}'`);
-    assert.ok(arcminDelta(moon.dec, -3.033258) < 1.5, `Moon Dec off by ${arcminDelta(moon.dec, -3.033)}'`);
+    assert.ok(arcminDelta(moon.dec, -3.033258) < 1.5, `Moon Dec off by ${arcminDelta(moon.dec, -3.033258)}'`);
   });
 
   it('matches USNO references for Venus', () => {

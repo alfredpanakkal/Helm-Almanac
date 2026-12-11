@@ -39,6 +39,7 @@ describe('true amplitude geometry', () => {
     assert.throws(() => calculateTrueAmplitude(90, 10, 'rising'), RangeError);
     assert.throws(() => calculateTrueAmplitude(0, 90, 'rising'), RangeError);
     assert.throws(() => calculateTrueAmplitude(80, 20, 'setting'), RangeError);
+    assert.throws(() => calculateTrueAmplitude(20, 10, 'noon' as 'rising'), RangeError);
   });
 });
 
