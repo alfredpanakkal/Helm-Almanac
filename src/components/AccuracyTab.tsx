@@ -45,7 +45,7 @@ const BENCHMARK_CASES: BenchmarkCase[] = [
     id: 'case-1',
     title: 'J2000.0 Standard Epoch (Sun)',
     category: 'Sun',
-    description: 'USNO CelNav API v4.0.1 reference for 2000-01-01 12:00 UT1 at 0°, 0°. Values are rounded to 0.001°.',
+    description: 'USNO CelNav API v4.0.1 reference for 2000-01-01 12:00 UT1 at 0°, 0°. Numeric values retain API precision; display values are rounded to 0.1′.',
     date: '2000-01-01',
     time: '12:00:00',
     timezone: 0,
@@ -302,7 +302,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
               Example Calculation Comparisons
             </h3>
             <p className="text-xs text-[var(--ink-soft)] leading-relaxed">
-              The Sun, Moon, planets and Aries examples use rounded values from the <a href="https://aa.usno.navy.mil/data/celnav" target="_blank" rel="noopener noreferrer" className="underline">USNO Celestial Navigation API</a>; rise, set and twilight references use the <a href="https://aa.usno.navy.mil/data/RS_OneDay" target="_blank" rel="noopener noreferrer" className="underline">USNO One-Day Sun and Moon API</a>. The API reports celestial-navigation coordinates for UT1 and event times in the requested local time zone. Star comparisons remain omitted because the app's static catalogue has no encoded epoch or proper-motion data. Match the date, time scale and observer coordinates when reproducing a comparison. These checks are diagnostic, not a certification or a navigational accuracy rating.
+              The Sun, Moon, planets and Aries examples use reference values from the <a href="https://aa.usno.navy.mil/data/celnav" target="_blank" rel="noopener noreferrer" className="underline">USNO Celestial Navigation API</a>; rise, set and twilight references use the <a href="https://aa.usno.navy.mil/data/RS_OneDay" target="_blank" rel="noopener noreferrer" className="underline">USNO One-Day Sun and Moon API</a>. Numeric celestial-navigation references retain API precision and are displayed to 0.1′. The API reports celestial-navigation coordinates for UT1 and event times in the requested local time zone. Star comparisons remain omitted because the app's static catalogue has no encoded epoch or proper-motion data. Match the date, time scale and observer coordinates when reproducing a comparison. These checks are diagnostic, not a certification or a navigational accuracy rating.
             </p>
           </div>
           <div className="flex gap-3 shrink-0">
