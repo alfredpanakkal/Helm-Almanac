@@ -275,6 +275,8 @@ describe('formatUTCOffset', () => {
     assert.equal(formatUTCOffset(-0.5), 'UTC-0:30');
     assert.equal(formatUTCOffset(-3.5), 'UTC-3:30');
     assert.equal(formatUTCOffset(-9.75), 'UTC-9:45');
+    assert.equal(formatUTCOffset(14), 'UTC+14');
+    assert.equal(formatUTCOffset(-14), 'UTC-14');
   });
 
   it('rejects offsets outside the supported UTC range', () => {
