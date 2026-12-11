@@ -14,6 +14,7 @@ import {
 import { formatNautical } from '../utils/formatNautical';
 import { Sun, Moon, Sparkles, Star as StarIcon, Compass, BookOpen, Clock, Save, Check } from 'lucide-react';
 import { saveCalculation } from '../utils/localStore';
+import { scheduleIdleTask } from '../utils/idleTask';
 
 const EMPTY_ALMANAC_RESULTS: AlmanacResults = {
   sunrise: '—',
@@ -103,14 +104,6 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
   // Rise/set and twilight searches are independent of the instant-by-instant
   // celestial readout. Run them when the browser is idle, with a bounded delay.
   useEffect(() => {
-    let cancelled = false;
-    let timeoutId: number | undefined;
-    let idleId: number | undefined;
-    const idleWindow = window as Window & {
-      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
-      cancelIdleCallback?: (handle: number) => void;
-    };
-
     const calculate = () => {
       try {
         const value = calculateRiseSetTwilight(
@@ -119,26 +112,14 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
           observer.date,
           observer.timezone
         );
-        if (!cancelled) setRiseSetResult({ key: calculationKey, value });
+        setRiseSetResult({ key: calculationKey, value });
       } catch (error) {
-        if (!cancelled) {
-          console.error('Failed to calculate rise/set and twilight times:', error);
-          setRiseSetResult({ key: calculationKey, value: EMPTY_ALMANAC_RESULTS, error: true });
-        }
+        console.error('Failed to calculate rise/set and twilight times:', error);
+        setRiseSetResult({ key: calculationKey, value: EMPTY_ALMANAC_RESULTS, error: true });
       }
     };
 
-    if (idleWindow.requestIdleCallback) {
-      idleId = idleWindow.requestIdleCallback(calculate, { timeout: 1000 });
-    } else {
-      timeoutId = window.setTimeout(calculate, 0);
-    }
-
-    return () => {
-      cancelled = true;
-      if (idleId !== undefined) idleWindow.cancelIdleCallback?.(idleId);
-      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
-    };
+    return scheduleIdleTask(calculate, window);
   }, [calculationKey]);
 
   const times = riseSetResult?.key === calculationKey
