@@ -210,13 +210,11 @@ describe('getAltAz', () => {
     assert.ok(nearNadir.az !== null && Number.isFinite(nearNadir.az));
   });
 
-  it('keeps the documented azimuth convention at the geographic poles', () => {
+  it('reports azimuth as undefined at either geographic pole', () => {
     const northPole = getAltAz(sun.gha, sun.dec, 90, 0);
     const southPole = getAltAz(sun.gha, sun.dec, -90, 0);
-    assert.ok(Number.isFinite(northPole.az));
-    assert.ok(Number.isFinite(southPole.az));
-    assert.equal(northPole.az, 180);
-    assert.equal(southPole.az, 0);
+    assert.equal(northPole.az, null);
+    assert.equal(southPole.az, null);
   });
 });
 

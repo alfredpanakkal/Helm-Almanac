@@ -163,8 +163,8 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
 
               {/* 1. Plot Celestial Bodies (Sun, Moon, Planets) */}
               {processedBodies.map((b) => {
-                if (b.alt === undefined || b.alt < -5) return null; // hide significantly below horizon
-                const { x, y } = getProjectionCoords(b.alt, b.az ?? 0);
+                if (b.alt === undefined || b.alt < -5 || b.az === null) return null; // hide significantly below horizon
+                const { x, y } = getProjectionCoords(b.alt, b.az);
                 const isSelected = selectedStarName === b.name;
 
                 let color = "fill-amber-500";
@@ -199,8 +199,8 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
 
               {/* 2. Plot Navigational Stars */}
               {processedStars.map((star) => {
-                if (star.alt <= 0) return null; // hide stars below horizon
-                const { x, y } = getProjectionCoords(star.alt, star.az ?? 0);
+                if (star.alt <= 0 || star.az === null) return null; // hide stars below horizon
+                const { x, y } = getProjectionCoords(star.alt, star.az);
                 const isSelected = selectedStarName === star.name;
 
                 // Magnitude based scaling

@@ -130,6 +130,11 @@ export function getAltAz(gha: number, dec: number, lat: number, lon: number): { 
   const sinAlt = Math.sin(decRad) * Math.sin(latRad) + Math.cos(decRad) * Math.cos(latRad) * Math.cos(lhaRad);
   const alt = Math.asin(Math.max(-1, Math.min(1, sinAlt)));
 
+  // At either geographic pole there is no unique local north reference for azimuth.
+  if (Math.abs(lat) >= 90 - 1e-9) {
+    return { alt: toDeg(alt), az: null, lha };
+  }
+
   if (Math.abs(alt - PI / 2) < 1e-10) {
     return { alt: 90, az: 0, lha };
   }
@@ -137,10 +142,6 @@ export function getAltAz(gha: number, dec: number, lat: number, lon: number): { 
   // At the nadir every horizontal direction is equivalent, so azimuth is undefined.
   if (Math.abs(alt + PI / 2) < 1e-10) {
     return { alt: -90, az: null, lha };
-  }
-
-  if (Math.abs(lat) >= 90 - 1e-9) {
-    return { alt: toDeg(alt), az: lat >= 0 ? 180 : 0, lha };
   }
 
   const cosAz = (Math.sin(decRad) - Math.sin(latRad) * Math.sin(alt)) / (Math.cos(latRad) * Math.cos(alt));
