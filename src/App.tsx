@@ -1,9 +1,11 @@
 import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { ObserverPosition } from './types';
 import { HeaderControls } from './components/HeaderControls';
-import { AlmanacTab } from './components/AlmanacTab';
+const AlmanacTab = lazy(() =>
+  import('./components/AlmanacTab').then(({ AlmanacTab }) => ({ default: AlmanacTab }))
+);
 
-import { formatNautical } from './utils/astronomy';
+import { formatNautical } from './utils/formatNautical';
 import { Compass, MapPin, Calendar, Clock, Info, Navigation, Bookmark } from 'lucide-react';
 import { 
   loadCachedObserver, 
