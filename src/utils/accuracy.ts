@@ -11,10 +11,13 @@ export function circularMinuteDifference(actual: number | null, reference: numbe
   return Math.min(difference, 1440 - difference);
 }
 
+/** Aggregate only finite measurements; invalid outputs must not poison summaries. */
 export function averageOrNull(values: number[]): number | null {
-  return values.length === 0 ? null : values.reduce((sum, value) => sum + value, 0) / values.length;
+  const validValues = values.filter(Number.isFinite);
+  return validValues.length === 0 ? null : validValues.reduce((sum, value) => sum + value, 0) / validValues.length;
 }
 
 export function maximumOrNull(values: number[]): number | null {
-  return values.length === 0 ? null : Math.max(...values);
+  const validValues = values.filter(Number.isFinite);
+  return validValues.length === 0 ? null : Math.max(...validValues);
 }

@@ -34,5 +34,9 @@ describe('accuracy benchmark event handling', () => {
     assert.equal(maximumOrNull([]), null);
     assert.equal(averageOrNull([1, 2, 3]), 2);
     assert.equal(maximumOrNull([1, 2, 3]), 3);
+    assert.equal(averageOrNull([1, Number.NaN, 3]), 2);
+    assert.equal(maximumOrNull([1, Number.POSITIVE_INFINITY, 3]), 3);
+    assert.equal(averageOrNull([Number.NaN, Number.POSITIVE_INFINITY]), null);
+    assert.equal(maximumOrNull([Number.NaN, Number.NEGATIVE_INFINITY]), null);
   });
 });

@@ -149,39 +149,31 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
     const times = calculateRiseSetTwilight(c.lat, c.lon, c.date, c.timezone);
 
     return c.references.map(ref => {
-      let computedVal = 0;
       let computedStr = "";
-      let delta: number | null = 0;
+      let delta: number | null = null;
       let unit = "′";
 
       if (ref.label === 'Sun GHA') {
-        computedVal = sun.gha;
         computedStr = formatNautical(sun.gha, false);
-        delta = getAngleDiff(computedVal, ref.officialValue) * 60; // in arcminutes
+        delta = getAngleDiff(sun.gha, ref.officialValue) * 60; // in arcminutes
       } else if (ref.label === 'Sun Declination') {
-        computedVal = sun.dec;
         computedStr = formatNautical(sun.dec, true);
-        delta = Math.abs(computedVal - ref.officialValue) * 60; // in arcminutes
+        delta = Math.abs(sun.dec - ref.officialValue) * 60; // in arcminutes
       } else if (ref.label === 'Aries GHA') {
-        computedVal = ghaAries;
         computedStr = formatNautical(ghaAries, false);
-        delta = getAngleDiff(computedVal, ref.officialValue) * 60; // in arcminutes
+        delta = getAngleDiff(sun.gha, ref.officialValue) * 60; // in arcminutes
       } else if (ref.label === 'Moon GHA') {
-        computedVal = moon.gha;
         computedStr = formatNautical(moon.gha, false);
-        delta = getAngleDiff(computedVal, ref.officialValue) * 60;
+        delta = getAngleDiff(sun.gha, ref.officialValue) * 60;
       } else if (ref.label === 'Moon Declination') {
-        computedVal = moon.dec;
         computedStr = formatNautical(moon.dec, true);
-        delta = Math.abs(computedVal - ref.officialValue) * 60;
+        delta = Math.abs(moon.dec - ref.officialValue) * 60;
       } else if (ref.label === 'Venus GHA') {
-        computedVal = venus.gha;
         computedStr = formatNautical(venus.gha, false);
-        delta = getAngleDiff(computedVal, ref.officialValue) * 60;
+        delta = getAngleDiff(venus.gha, ref.officialValue) * 60;
       } else if (ref.label === 'Venus Declination') {
-        computedVal = venus.dec;
         computedStr = formatNautical(venus.dec, true);
-        delta = Math.abs(computedVal - ref.officialValue) * 60;
+        delta = Math.abs(venus.dec - ref.officialValue) * 60;
       } else if (ref.label === 'Sunrise') {
         const eventMinutes = parseLocalTimeToMinutes(times.sunrise);
         computedStr = times.sunrise;
