@@ -16,17 +16,17 @@ function findEntryKey(manifest) {
     || (manifest['index.html'] ? 'index.html' : null);
 }
 
-function collectStaticAssets(key, manifest, assets, visited) {
+function collectStaticAssets(key, manifest, requiredAssets, optionalAssets, visited) {
   if (!key || visited.has(key)) return;
   visited.add(key);
   const entry = manifest[key];
   if (!entry) return;
 
-  addAsset(assets, entry.file);
-  (entry.css || []).forEach(value => addAsset(assets, value));
-  (entry.assets || []).forEach(value => addAsset(assets, value));
+  addAsset(requiredAssets, entry.file);
+  (entry.css || []).forEach(value => addAsset(requiredAssets, value));
+  (entry.assets || []).forEach(value => addAsset(optionalAssets, value));
   (entry.imports || []).forEach(importKey =>
-    collectStaticAssets(importKey, manifest, assets, visited)
+    collectStaticAssets(importKey, manifest, requiredAssets, optionalAssets, visited)
   );
 }
 
@@ -37,7 +37,7 @@ function collectDynamicAssets(key, manifest, assets, visitedDynamic, visitedStat
   if (!entry) return;
 
   for (const dynamicKey of entry.dynamicImports || []) {
-    collectStaticAssets(dynamicKey, manifest, assets, visitedStatic);
+    collectStaticAssets(dynamicKey, manifest, assets, assets, visitedStatic);
     collectDynamicAssets(dynamicKey, manifest, assets, visitedDynamic, visitedStatic);
   }
   // A static dependency may itself declare dynamic imports.
@@ -64,33 +64,38 @@ async function precacheApplicationShell() {
   const html = await shellResponse.clone().text();
   await cache.put(APP_SHELL, shellResponse);
 
-  const assets = new Set();
+  const requiredAssets = new Set();
+  const optionalAssets = new Set();
   const manifest = await readBuildManifest();
   if (manifest) {
     const entryKey = findEntryKey(manifest);
-    if (entryKey) collectStaticAssets(entryKey, manifest, assets, new Set());
+    if (entryKey) collectStaticAssets(entryKey, manifest, requiredAssets, optionalAssets, new Set());
 
     // The Almanac is the core offline feature; cache it on the first visit.
     // Other lazy features remain deferred unless a faster connection opts into prefetch.
     const almanacKey = Object.keys(manifest).find(key =>
       key === 'AlmanacTab.tsx' || key.endsWith('/AlmanacTab.tsx')
     );
-    if (almanacKey) collectStaticAssets(almanacKey, manifest, assets, new Set());
+    if (almanacKey) collectStaticAssets(almanacKey, manifest, requiredAssets, optionalAssets, new Set());
   }
 
   // Cache executable shell assets and icons, not canonical URLs or guide links.
+  const htmlAssets = new Set();
   for (const match of html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)) {
-    addAsset(assets, match[1]);
+    addAsset(htmlAssets, match[1]);
   }
   for (const match of html.matchAll(/<link\b[^>]*>/gi)) {
     const tag = match[0];
     if (!/\brel=["'](?:stylesheet|icon|shortcut icon|manifest|modulepreload)["']/i.test(tag)) continue;
     const href = tag.match(/\bhref=["']([^"']+)["']/i)?.[1];
-    addAsset(assets, href);
+    addAsset(htmlAssets, href);
   }
 
-  await Promise.all([...assets].map(url => cache.add(url).catch(error => {
-    console.warn('[Offline] Could not cache shell asset:', url, error);
+  // Entry scripts, styles and the core Almanac graph are required for offline use.
+  await Promise.all([...requiredAssets].map(url => cache.add(url)));
+  const optional = new Set([...optionalAssets, ...htmlAssets]);
+  await Promise.all([...optional].filter(url => !requiredAssets.has(url)).map(url => cache.add(url).catch(error => {
+    console.warn('[Offline] Could not cache optional shell asset:', url, error);
   })));
 }
 
