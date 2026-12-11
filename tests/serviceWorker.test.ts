@@ -7,11 +7,12 @@ const workerSource = await readFile(new URL('../public/sw.js', import.meta.url),
 const origin = 'https://example.test';
 const manifest = {
   'src/main.tsx': { isEntry: true, file: 'assets/main.js', css: ['assets/main.css'], imports: ['vendor.js'], dynamicImports: ['AlmanacTab.tsx'] },
-  'vendor.js': { file: 'assets/vendor.js' },
+  'vendor.js': { file: 'assets/vendor.js', dynamicImports: ['TelemetryPanel.tsx'] },
   'AlmanacTab.tsx': { file: 'assets/almanac.js', css: ['assets/almanac.css'], imports: ['astronomy.js'], dynamicImports: ['StarChartTab.tsx'] },
   'astronomy.js': { file: 'assets/astronomy.js' },
   'StarChartTab.tsx': { file: 'assets/star-chart.js', imports: ['chart-vendor.js'] },
-  'chart-vendor.js': { file: 'assets/chart-vendor.js' }
+  'chart-vendor.js': { file: 'assets/chart-vendor.js' },
+  'TelemetryPanel.tsx': { file: 'assets/telemetry.js' }
 };
 
 function createWorkerHarness() {
@@ -71,7 +72,9 @@ describe('service worker shell and feature caching', () => {
     assert.ok(urls.includes(origin + '/assets/vendor.js'));
     assert.ok(urls.includes(origin + '/assets/main.css'));
     assert.ok(urls.includes(origin + '/favicon.svg'));
-    assert.ok(!urls.some(url => /almanac|astronomy|star-chart|chart-vendor/.test(url)));
+    assert.ok(urls.includes(origin + '/assets/almanac.js'));
+    assert.ok(urls.includes(origin + '/assets/astronomy.js'));
+    assert.ok(!urls.some(url => /star-chart|chart-vendor|telemetry/.test(url)));
     assert.ok(!urls.includes(origin + '/guides/'));
   });
 
@@ -80,7 +83,7 @@ describe('service worker shell and feature caching', () => {
     await dispatchAndWait(harness.listeners.get('install'));
     await dispatchAndWait(harness.listeners.get('message'), { data: { type: 'PREFETCH_FEATURES' } });
     const urls = [...harness.stored.keys()];
-    for (const asset of ['almanac.js', 'almanac.css', 'astronomy.js', 'star-chart.js', 'chart-vendor.js']) {
+    for (const asset of ['almanac.js', 'almanac.css', 'astronomy.js', 'star-chart.js', 'chart-vendor.js', 'telemetry.js']) {
       assert.ok(urls.includes(origin + '/assets/' + asset), `expected ${asset} to be cached`);
     }
   });
