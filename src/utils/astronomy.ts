@@ -135,7 +135,8 @@ export function getAltAz(gha: number, dec: number, lat: number, lon: number): { 
   }
 
   if (Math.abs(alt - PI / 2) < 1e-10) {
-    return { alt: 90, az: 0, lha };
+    // At the zenith, every horizontal direction is equivalent.
+    return { alt: 90, az: null, lha };
   }
 
   // At the nadir every horizontal direction is equivalent, so azimuth is undefined.
@@ -182,27 +183,48 @@ export function calculateRiseSetTwilight(lat: number, lon: number, dateStr: stri
   const obs = new Observer(lat, normalizedLon, 0);
   const startOfDayUTC = parseUtcDateTime(dateStr, '00:00:00');
   startOfDayUTC.setTime(startOfDayUTC.getTime() - timezone * 3600000);
-  const time = MakeTime(startOfDayUTC);
+  const startOfEveningUTC = new Date(startOfDayUTC.getTime() + 12 * 3600000);
+  const morningTime = MakeTime(startOfDayUTC);
+  const eveningTime = MakeTime(startOfEveningUTC);
 
-  const getEvent = (body: Body, dir: number, limit: number, alt: number | null = null) => {
+  const getEvent = (
+    body: Body,
+    direction: number,
+    limit: number,
+    startTime: ReturnType<typeof MakeTime>,
+    alt: number | null = null
+  ) => {
     try {
-      const evt = alt !== null ? SearchAltitude(body, obs, dir, time, limit, alt) : SearchRiseSet(body, obs, dir, time, limit);
-      if (evt && evt.date) {
-        return toLocalHourStr(evt.date, timezone);
+      const evt = alt !== null
+        ? SearchAltitude(body, obs, direction, startTime, limit, alt)
+        : SearchRiseSet(body, obs, direction, startTime, limit);
+      if (evt?.date) {
+        // Searches may find the next day's event near polar transitions. Never
+        // display an event as belonging to a different selected local date.
+        const localDate = new Date(evt.date.getTime() + timezone * 3600000)
+          .toISOString()
+          .slice(0, 10);
+        if (localDate === dateStr) {
+          return toLocalHourStr(evt.date, timezone);
+        }
       }
-    } catch(e) {}
+    } catch (e) {
+      // Astronomy Engine can report that an event does not occur in the search window.
+    }
     return "—";
   };
 
-  const sunrise = getEvent(Body.Sun, +1, 1);
-  const sunset = getEvent(Body.Sun, -1, 1);
-  const civilTwilightAM = getEvent(Body.Sun, +1, 1, -6);
-  const civilTwilightPM = getEvent(Body.Sun, -1, 1, -6);
-  const nauticalTwilightAM = getEvent(Body.Sun, +1, 1, -12);
-  const nauticalTwilightPM = getEvent(Body.Sun, -1, 1, -12);
-  
-  const moonrise = getEvent(Body.Moon, +1, 1);
-  const moonset = getEvent(Body.Moon, -1, 1);
+  // Search forward from local midnight for morning events and local noon for
+  // evening events. Searching backwards from midnight returns the prior day.
+  const sunrise = getEvent(Body.Sun, +1, 1, morningTime);
+  const sunset = getEvent(Body.Sun, +1, 1, eveningTime);
+  const civilTwilightAM = getEvent(Body.Sun, +1, 1, morningTime, -6);
+  const civilTwilightPM = getEvent(Body.Sun, +1, 1, eveningTime, -6);
+  const nauticalTwilightAM = getEvent(Body.Sun, +1, 1, morningTime, -12);
+  const nauticalTwilightPM = getEvent(Body.Sun, +1, 1, eveningTime, -12);
+
+  const moonrise = getEvent(Body.Moon, +1, 1, morningTime);
+  const moonset = getEvent(Body.Moon, +1, 1, eveningTime);
 
   let merpass = "—";
   try {
