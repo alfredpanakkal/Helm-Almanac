@@ -1,4 +1,5 @@
 import { Star, AlmanacResults } from '../types';
+import { isValidDateString, isValidTimeString, isValidObserverCoordinates, isValidUtcOffset } from './inputValidation';
 import { Body, GeoVector, MakeTime, Observer, RotateVector, Rotation_EQJ_EQD, SearchAltitude, SearchRiseSet, SiderealTime, Illumination, SearchHourAngle } from 'astronomy-engine';
 
 export const PI = Math.PI;
@@ -48,11 +49,25 @@ export function formatNautical(v: number, isLat: boolean): string {
 
 const J2000_JD = 2451545.0;
 
-export function getJulianDate(dateStr: string, timeStr: string): number {
+/** Parse a validated UTC date/time without Date.UTC's special handling of years 0–99. */
+function parseUtcDateTime(dateStr: string, timeStr: string): Date {
+  if (!isValidDateString(dateStr)) {
+    throw new RangeError(`Invalid calendar date: ${dateStr}`);
+  }
+  if (!isValidTimeString(timeStr)) {
+    throw new RangeError(`Invalid UTC time: ${timeStr}`);
+  }
+
   const [year, month, day] = dateStr.split('-').map(Number);
-  const [hour, min, sec] = timeStr.split(':').map(Number);
-  const d = new Date(Date.UTC(year, month - 1, day, hour, min, sec || 0));
-  return MakeTime(d).ut + J2000_JD;
+  const [hour, minute, second = 0] = timeStr.split(':').map(Number);
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  date.setUTCHours(hour, minute, second, 0);
+  return date;
+}
+
+export function getJulianDate(dateStr: string, timeStr: string): number {
+  return MakeTime(parseUtcDateTime(dateStr, timeStr)).ut + J2000_JD;
 }
 
 export function getGHAAries(jd: number): number {
@@ -106,7 +121,7 @@ export function getPlanetCoordinates(planet: 'venus' | 'mars' | 'jupiter' | 'sat
   return { ...coords, mag: illum.mag };
 }
 
-export function getAltAz(gha: number, dec: number, lat: number, lon: number): { alt: number; az: number; lha: number } {
+export function getAltAz(gha: number, dec: number, lat: number, lon: number): { alt: number; az: number | null; lha: number } {
   const lha = norm360(gha + lon);
   const lhaRad = toRad(lha);
   const decRad = toRad(dec);
@@ -117,6 +132,11 @@ export function getAltAz(gha: number, dec: number, lat: number, lon: number): { 
 
   if (Math.abs(alt - PI / 2) < 1e-10) {
     return { alt: 90, az: 0, lha };
+  }
+
+  // At the nadir every horizontal direction is equivalent, so azimuth is undefined.
+  if (Math.abs(alt + PI / 2) < 1e-10) {
+    return { alt: -90, az: null, lha };
   }
 
   if (Math.abs(lat) >= 90 - 1e-9) {
@@ -146,12 +166,22 @@ function toLocalHourStr(date: Date, timezone: number): string {
 }
 
 export function calculateRiseSetTwilight(lat: number, lon: number, dateStr: string, timezone: number): AlmanacResults {
-  const safeLat = Math.max(-89.9999, Math.min(89.9999, lat));
+  if (!isValidDateString(dateStr)) {
+    throw new RangeError(`Invalid calendar date: ${dateStr}`);
+  }
+  if (!isValidUtcOffset(timezone)) {
+    throw new RangeError(`Invalid UTC offset: ${timezone}`);
+  }
+
   const safeLon = ((lon + 180) % 360 + 360) % 360 - 180;
-  const obs = new Observer(safeLat, safeLon, 0);
-  const [year, month, day] = dateStr.split('-').map(Number);
-  
-  const startOfDayUTC = new Date(Date.UTC(year, month - 1, day) - timezone * 3600000);
+  if (!isValidObserverCoordinates(lat, safeLon)) {
+    throw new RangeError('Observer latitude and longitude must be finite and within navigational bounds.');
+  }
+
+  // Preserve the exact supplied latitude, including ±90°; never substitute a nearby location.
+  const obs = new Observer(lat, safeLon, 0);
+  const startOfDayUTC = parseUtcDateTime(dateStr, '00:00:00');
+  startOfDayUTC.setTime(startOfDayUTC.getTime() - timezone * 3600000);
   const time = MakeTime(startOfDayUTC);
 
   const getEvent = (body: Body, dir: number, limit: number, alt: number | null = null) => {
@@ -259,14 +289,17 @@ export function getExpectedTimezoneOffsetFromCoords(lat: number, lon: number): n
 }
 
 export function formatUTCOffset(offset: number): string {
-  if (offset === 0) return 'UTC+0';
-  const sign = offset > 0 ? '+' : '';
-  const absOffset = Math.abs(offset);
-  const hours = Math.floor(absOffset);
-  const mins = Math.round((absOffset - hours) * 60);
-  if (mins === 0) {
-    return `UTC${sign}${offset}`;
+  if (!isValidUtcOffset(offset)) {
+    throw new RangeError('UTC offset must be between −14 and +14 hours.');
   }
-  const minStr = mins < 10 ? `0${mins}` : `${mins}`;
-  return `UTC${sign}${offset > 0 ? hours : -hours}:${minStr}`;
+
+  const totalMinutes = Math.round(offset * 60);
+  const sign = totalMinutes < 0 ? '-' : '+';
+  const absoluteMinutes = Math.abs(totalMinutes);
+  const hours = Math.floor(absoluteMinutes / 60);
+  const minutes = absoluteMinutes % 60;
+
+  return minutes === 0
+    ? `UTC${sign}${hours}`
+    : `UTC${sign}${hours}:${String(minutes).padStart(2, '0')}`;
 }
