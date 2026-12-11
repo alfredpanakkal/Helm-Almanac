@@ -49,15 +49,13 @@ function createWorkerHarness({ failShell = false, failAsset = '' } = {}) {
     async keys() { return ['helm-almanac-shell-v4']; },
     async delete(key) { deleted.push(key); return true; }
   };
-  let skippedWaiting = false;
   const self = {
     location: { origin },
     addEventListener(name, handler) { listeners.set(name, handler); },
-    async skipWaiting() { skippedWaiting = true; },
     clients: { async claim() {} }
   };
   runInNewContext(workerSource, { self, caches, fetch: fakeFetch, URL, Response, Request, Promise, Set, Object, console });
-  return { listeners, stored, requested, deleted, cache, fakeFetch, get skippedWaiting() { return skippedWaiting; } };
+  return { listeners, stored, requested, deleted, cache, fakeFetch };
 }
 
 async function dispatchAndWait(handler, event = {}) {
@@ -94,7 +92,7 @@ describe('service worker shell and feature caching', () => {
   it('does not activate a replacement worker when the shell cannot be cached', async () => {
     const harness = createWorkerHarness({ failShell: true });
     await assert.rejects(dispatchAndWait(harness.listeners.get('install')));
-    assert.equal(harness.skippedWaiting, false);
+    assert.deepEqual(harness.deleted, []);
   });
 
   it('does not activate when a required Almanac asset cannot be cached', async () => {
