@@ -148,8 +148,6 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
     const ghaAries = getGHAAries(jdUTC);
     const times = calculateRiseSetTwilight(c.lat, c.lon, c.date, c.timezone);
 
-
-
     return c.references.map(ref => {
       let computedVal = 0;
       let computedStr = "";

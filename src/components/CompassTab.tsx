@@ -15,7 +15,7 @@ import { Compass, Calculator, Info, Save, Check } from 'lucide-react';
 import { AmplitudeCalculationDetails, AzimuthCalculationDetails } from './CompassCalculationDetails';
 import { saveCalculation } from '../utils/localStore';
 import { parseBoundedNumber, isValidObserverCoordinates } from '../utils/inputValidation';
-import { calculateCompassError, calculateRequiredCompassHeading, interpolateDeviationCard } from '../utils/compassError';
+import { calculateCompassError, calculateRequiredCompassHeading, formatOptionalVariation, interpolateDeviationCard } from '../utils/compassError';
 
 interface CompassTabProps {
   observer: ObserverPosition;
@@ -152,7 +152,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
       GyroBearing: `${gyroBearingValue!.toFixed(1)}°`,
       GyroHeading: `${gyroHeadingValue!.toFixed(1)}°`,
       CompassHeading: `${compassHeadingValue!.toFixed(1)}°`,
-      Variation: variationValue === null ? 'Not entered' : `${variationValue.toFixed(1)}° ${quickVariationDirection}`,
+      Variation: formatOptionalVariation(variationValue, quickVariationDirection),
       GyroError: formatError(quickGyroError),
       TrueHeading: `${quickTrueHeading.toFixed(1)}°`,
       CompassError: formatError(quickCompassError),

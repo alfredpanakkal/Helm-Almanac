@@ -1,6 +1,22 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateCompassError, calculateRequiredCompassHeading, interpolateDeviationCard, signedAngleDifference } from '../src/utils/compassError';
+import { calculateCompassError, calculateRequiredCompassHeading, formatOptionalVariation, interpolateDeviationCard, signedAngleDifference } from '../src/utils/compassError';
+
+describe('optional variation formatting', () => {
+  it('saves an omitted variation without throwing', () => {
+    assert.equal(formatOptionalVariation(null, 'W'), 'Not entered');
+  });
+
+  it('formats an entered variation with its direction', () => {
+    assert.equal(formatOptionalVariation(7.5, 'W'), '7.5° W');
+    assert.equal(formatOptionalVariation(0, 'E'), '0.0° E');
+  });
+
+  it('rejects invalid variation values', () => {
+    assert.throws(() => formatOptionalVariation(181, 'E'), RangeError);
+    assert.throws(() => formatOptionalVariation(Number.NaN, 'E'), RangeError);
+  });
+});
 
 describe('quick compass error calculations', () => {
   it('reproduces the supplied bridge observation example', () => {

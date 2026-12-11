@@ -18,6 +18,9 @@ describe('accuracy benchmark event handling', () => {
 
   it('marks missing events as unavailable rather than zero error', () => {
     assert.equal(circularMinuteDifference(null, 371), null);
+    assert.equal(circularMinuteDifference(-1, 371), null);
+    assert.equal(circularMinuteDifference(1440, 371), null);
+    assert.equal(circularMinuteDifference(5, 1440), null);
   });
 
   it('uses the shortest clock-time difference across midnight', () => {
