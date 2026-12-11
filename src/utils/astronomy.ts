@@ -213,7 +213,7 @@ export function calculateRiseSetTwilight(lat: number, lon: number, dateStr: stri
   let merpass = "—";
   try {
     // transit is SearchHourAngle with hour angle 0
-    const transit = SearchHourAngle(Body.Sun, obs, 0, morningTime);
+    const transit = SearchHourAngle(Body.Sun, obs, 0, time);
     if (transit && transit.time && transit.time.date) {
       merpass = toLocalHourStr(transit.time.date, timezone);
     }
