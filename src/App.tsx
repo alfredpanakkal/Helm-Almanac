@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { ObserverPosition } from './types';
 import { HeaderControls } from './components/HeaderControls';
+import { FeatureLoadErrorBoundary } from './components/FeatureLoadErrorBoundary';
 import { formatNautical } from './utils/formatNautical';
 import { Compass, MapPin, Calendar, Clock, Info, Navigation, Bookmark } from 'lucide-react';
 import { 
@@ -181,8 +182,9 @@ export default function App() {
 
           {/* RENDER ACTIVE SCREEN */}
           <div className="flex-1">
-            <Suspense fallback={<TabLoadingFallback />}>
-              {activeTab === 'almanac' && (
+            <FeatureLoadErrorBoundary key={activeTab}>
+              <Suspense fallback={<TabLoadingFallback />}>
+                {activeTab === 'almanac' && (
                 <AlmanacTab
                   observer={observer}
                   selectedStarName={selectedStar}
@@ -209,8 +211,9 @@ export default function App() {
               {activeTab === 'myhelm' && (
                 <MyHelmTab observer={observer} onChangeObserver={setObserver} />
               )}
-              {activeTab === 'about' && <AboutTab observer={observer} onChangeObserver={setObserver} />}
-            </Suspense>
+                {activeTab === 'about' && <AboutTab observer={observer} onChangeObserver={setObserver} />}
+              </Suspense>
+            </FeatureLoadErrorBoundary>
           </div>
 
         </article>
