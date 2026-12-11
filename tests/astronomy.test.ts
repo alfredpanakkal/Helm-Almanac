@@ -287,7 +287,7 @@ describe('calculateRiseSetTwilight', () => {
 
   it('matches USNO rise, set and civil-twilight references at Cochin', () => {
     // USNO RSTT API v4.0.1: https://aa.usno.navy.mil/api/rstt/oneday?date=2026-7-19&coords=10.07,76.36&tz=5.5
-    // Sunrise 06:12, sunset 18:50, civil twilight AM 05:49 (local UTC+05:30).
+    // Sunrise 06:12, upper transit 12:31, sunset 18:50, civil twilight AM 05:49 (local UTC+05:30).
     const result = calculateRiseSetTwilight(10.07, 76.36, '2026-07-19', 5.5);
     const toMinutes = (value: string) => {
       const [hours, minutes] = value.split(':').map(Number);
@@ -299,6 +299,7 @@ describe('calculateRiseSetTwilight', () => {
     };
 
     assert.ok(difference(result.sunrise, 6 * 60 + 12) <= 1);
+    assert.ok(difference(result.merpass, 12 * 60 + 31) <= 1);
     assert.ok(difference(result.sunset, 18 * 60 + 50) <= 1);
     assert.ok(difference(result.civilTwilightAM, 5 * 60 + 49) <= 1);
   });
