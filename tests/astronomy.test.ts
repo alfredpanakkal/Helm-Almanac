@@ -313,7 +313,6 @@ describe('calculateRiseSetTwilight', () => {
     assert.ok(difference(result.civilTwilightAM, 5 * 60 + 49) <= 1);
   });
 
-
   it('reports no sunrise during polar night', () => {
     const r = calculateRiseSetTwilight(78.22, 15.65, '2026-12-21', 0);
     assert.equal(r.sunrise, '—');
