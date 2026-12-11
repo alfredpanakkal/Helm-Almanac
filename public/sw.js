@@ -117,11 +117,12 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     try {
       await precacheApplicationShell();
+      await self.skipWaiting();
     } catch (error) {
-      // A failed shell download must not block installation. The next visit retries.
-      console.warn('[Offline] Shell precache incomplete:', error);
+      // Keep the previous worker and its cache active if the replacement shell is incomplete.
+      console.warn('[Offline] Shell precache failed; retaining the previous worker:', error);
+      throw error;
     }
-    await self.skipWaiting();
   })());
 });
 
