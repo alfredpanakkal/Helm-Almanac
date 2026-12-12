@@ -56,6 +56,12 @@ Never encode a hemisphere only in a formatted string. Keep signed numeric values
       limb: Limb;
       pressureHpa?: number;
       temperatureCelsius?: number;
+      horizontalParallaxMinutes?: number;
+      horizontalParallaxSource?: 'nautical-almanac' | 'manual';
+      refractionCorrection?: SuppliedAltitudeCorrection;
+      parallaxCorrection?: SuppliedAltitudeCorrection;
+      semidiameter?: SuppliedSemidiameter;
+      additionalCorrections?: AdditionalAltitudeCorrection[];
     }
 
 Time parsing and chronometer correction must validate calendar rollover. Never apply the observer's display UTC offset to a time that is already UTC. The current shared observer time is local-clock plus offset; the sight form must explicitly identify whether entered time is UTC or chronometer time.
@@ -176,6 +182,21 @@ Later phases should implement pure calculation functions with no React, storage,
 - solveReverseSight(input): ReverseSolutionSet
 
 Function names may change to match repository naming, but preserve separation of concerns and typed branch results.
+
+
+## Implemented Phase 2 correction types
+
+The production TypeScript definitions are in src/utils/sightCalculations/types.ts. The correction engine accepts signed index correction and supplied manual/Nautical Almanac values, plus optional pressure, temperature and horizontal parallax.
+
+- Horizontal parallax input requires provenance (manual or Nautical Almanac).
+- Direct parallax-in-altitude correction and horizontal parallax cannot both be supplied.
+- Moon sights require parallax data and a semidiameter for lower/upper limb observations.
+- Moon semidiameter is an unsigned magnitude; the selected limb applies its sign.
+- Star sights cannot accept parallax or semidiameter.
+- Bennett refraction is marked computed/approximate; manually supplied or Nautical Almanac refraction retains its source.
+- The engine returns a signed correction ledger and warnings, including missing atmospheric defaults and omitted solar-system parallax.
+
+The executable result includes Ha and Ho separately. This is necessary because refraction and parallax are calculated from apparent altitude Ha, not from Hs.
 
 ## Validation rules
 
