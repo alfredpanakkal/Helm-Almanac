@@ -30,6 +30,11 @@ async function readAppCachePaths(page: import('@playwright/test').Page) {
 test('first visit caches the shell and Almanac, not untouched lazy features', async ({ page }) => {
   await openFreshApp(page);
 
+  const timezoneOptions = await page.locator('#observer-timezone option').allTextContents();
+  expect(timezoneOptions).toHaveLength(57);
+  expect(timezoneOptions[0]).toBe('UTC-14');
+  expect(timezoneOptions.at(-1)).toBe('UTC+14');
+
   const manifest = await page.evaluate(async () => (await fetch('/manifest.json')).json()) as Record<string, { file?: string }>;
   const almanacEntry = Object.entries(manifest).find(([key]) => key.endsWith('/AlmanacTab.tsx'));
   const starEntry = Object.entries(manifest).find(([key]) => key.endsWith('/StarChartTab.tsx'));
