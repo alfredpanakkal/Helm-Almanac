@@ -253,6 +253,10 @@ test('clears tabular refraction override when the sight inputs or convention cha
   await expect(refraction).toHaveValue('');
 
   await refraction.fill('-1.1');
+  await page.getByLabel('Sextant altitude (Hs)').fill('31.5');
+  await expect(refraction).toHaveValue('');
+
+  await refraction.fill('-1.0');
   await page.getByTestId('sight-convention-uk').click();
   await expect(refraction).toHaveValue('');
 });
