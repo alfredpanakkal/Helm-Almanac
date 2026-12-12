@@ -97,6 +97,7 @@ describe('body-specific limb and correction rules', () => {
       ...base, body: 'sun', limb: 'upper',
       semidiameter: { magnitudeMinutes: 16, source: 'nautical-almanac' },
       horizontalParallaxMinutes: 0.15,
+      horizontalParallaxSource: 'nautical-almanac',
     });
     const lowerSd = lower.corrections.find(c => c.kind === 'semidiameter')!.valueMinutes;
     const upperSd = upper.corrections.find(c => c.kind === 'semidiameter')!.valueMinutes;
@@ -112,6 +113,7 @@ describe('body-specific limb and correction rules', () => {
     }), /horizontal parallax/);
     assert.throws(() => correctSextantAltitude({
       ...base, body: 'moon', limb: 'upper', horizontalParallaxMinutes: 58,
+      horizontalParallaxSource: 'nautical-almanac',
     }), /semidiameter/);
   });
 
@@ -141,8 +143,6 @@ describe('body-specific limb and correction rules', () => {
   it('keeps manual and Nautical Almanac correction provenance', () => {
     const result = correctSextantAltitude({
       ...base, body: 'moon', limb: 'center',
-      horizontalParallaxMinutes: 58,
-      horizontalParallaxSource: 'nautical-almanac',
       refractionCorrection: { valueMinutes: -3.2, source: 'nautical-almanac', note: 'Table value' },
       parallaxCorrection: { valueMinutes: 25, source: 'manual' },
       additionalCorrections: [{ label: 'Additional correction', valueMinutes: 0.2, source: 'manual' }],
@@ -165,7 +165,7 @@ describe('body-specific limb and correction rules', () => {
       horizontalParallaxSource: 'nautical-almanac',
       semidiameter: { magnitudeMinutes: 16, source: 'manual' },
     });
-    assert.ok(result.warnings.some(w => w.code === 'MOON_SEMIDiameter_AUGMENTATION_CHECK'.toUpperCase()));
+    assert.ok(result.warnings.some(w => w.code === 'MOON_SEMIDIAMETER_AUGMENTATION_CHECK'));
   });
 
   it('marks computed refraction and missing atmosphere inputs as approximate', () => {
