@@ -1,0 +1,41 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { getJulianDate, getSunCoordinates, getMoonCoordinates } from '../src/utils/astronomy';
+import {
+  calculateGeocentricSemidiameterMinutes,
+  calculateHorizontalParallaxMinutes,
+  getAutomaticSightCorrections,
+} from '../src/utils/sightCalculations/automaticCorrections';
+
+describe('automatic geocentric sight corrections', () => {
+  it('matches the USNO Sun semidiameter reference for 2026-07-19 07:30 UTC', () => {
+    // USNO Celestial Navigation API, sea-level lower-limb fixture in REFERENCE-CASES.md.
+    // USNO SD 0.262320 degrees = 15.7392 arcminutes.
+    const sun = getSunCoordinates(getJulianDate('2026-07-19', '07:30:00'));
+    const sd = calculateGeocentricSemidiameterMinutes('sun', sun.distanceAu);
+    assert.ok(Math.abs(sd - 15.7392) < 0.01, 'computed Sun SD was ' + sd + '′');
+  });
+
+  it('derives lunar semidiameter and horizontal parallax within physical bounds', () => {
+    const moon = getMoonCoordinates(getJulianDate('2026-07-19', '07:30:00'));
+    const values = getAutomaticSightCorrections('moon', moon.distanceAu);
+    assert.ok(values.semidiameterMinutes! > 14 && values.semidiameterMinutes! < 17);
+    assert.ok(values.horizontalParallaxMinutes > 53 && values.horizontalParallaxMinutes < 62);
+  });
+
+  it('derives solar horizontal parallax and planetary parallax', () => {
+    const sun = getSunCoordinates(getJulianDate('2026-07-19', '07:30:00'));
+    const solarHp = calculateHorizontalParallaxMinutes(sun.distanceAu);
+    assert.ok(solarHp > 0.14 && solarHp < 0.16);
+    const venus = getAutomaticSightCorrections('venus', 0.3);
+    assert.ok(venus.horizontalParallaxMinutes > 1.4 && venus.horizontalParallaxMinutes < 1.6);
+    assert.equal(venus.semidiameterMinutes, undefined);
+  });
+
+  it('rejects invalid distances', () => {
+    for (const distance of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      assert.throws(() => calculateHorizontalParallaxMinutes(distance), RangeError);
+      assert.throws(() => calculateGeocentricSemidiameterMinutes('sun', distance), RangeError);
+    }
+  });
+});
