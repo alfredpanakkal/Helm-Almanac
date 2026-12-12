@@ -217,6 +217,58 @@ describe('body-specific limb and correction rules', () => {
     assert.ok(Math.abs(lowerAugmentation.valueMinutes + upperAugmentation.valueMinutes) < 1e-12);
   });
 
+  it('preserves default US outputs, correction order and net altitude across body types', () => {
+    const cases = [
+      {
+        body: 'sun' as const, limb: 'lower' as const, hsDegrees: 42,
+        indexCorrectionMinutes: 1.2, heightOfEyeMeters: 12,
+        horizontalParallaxMinutes: 0.15, horizontalParallaxSource: 'computed' as const,
+        semidiameter: { magnitudeMinutes: 16.1, source: 'computed' as const },
+      },
+      {
+        body: 'sun' as const, limb: 'upper' as const, hsDegrees: 42,
+        indexCorrectionMinutes: -0.8, heightOfEyeMeters: 8,
+        horizontalParallaxMinutes: 0.15, horizontalParallaxSource: 'computed' as const,
+        semidiameter: { magnitudeMinutes: 16.1, source: 'computed' as const },
+      },
+      {
+        body: 'moon' as const, limb: 'lower' as const, hsDegrees: 31,
+        indexCorrectionMinutes: 0.4, heightOfEyeMeters: 10,
+        horizontalParallaxMinutes: 57.5, horizontalParallaxSource: 'computed' as const,
+        semidiameter: { magnitudeMinutes: 15.7, source: 'computed' as const },
+      },
+      {
+        body: 'moon' as const, limb: 'upper' as const, hsDegrees: 31,
+        indexCorrectionMinutes: 0.4, heightOfEyeMeters: 10,
+        horizontalParallaxMinutes: 57.5, horizontalParallaxSource: 'computed' as const,
+        semidiameter: { magnitudeMinutes: 15.7, source: 'computed' as const },
+      },
+      {
+        body: 'star' as const, limb: 'not-applicable' as const, hsDegrees: 35,
+        indexCorrectionMinutes: 1, heightOfEyeMeters: 12,
+      },
+      {
+        body: 'planet' as const, limb: 'center' as const, hsDegrees: 28,
+        indexCorrectionMinutes: -0.5, heightOfEyeMeters: 7,
+        horizontalParallaxMinutes: 0.02, horizontalParallaxSource: 'computed' as const,
+      },
+    ];
+
+    for (const input of cases) {
+      const defaultUs = correctSextantAltitude(input);
+      const explicitUs = correctSextantAltitude({ ...input, correctionConvention: 'us' });
+      assert.deepEqual(defaultUs, explicitUs, input.body + ' default US output changed');
+
+      const mainCorrection = defaultUs.corrections
+        .filter(item => item.kind !== 'index' && item.kind !== 'dip')
+        .reduce((sum, item) => sum + item.valueMinutes, 0);
+      assert.ok(Math.abs(defaultUs.mainCorrectionMinutes - mainCorrection) < 1e-12);
+      assert.ok(Math.abs(
+        defaultUs.hoDegrees - (input.hsDegrees + defaultUs.totalCorrectionMinutes / 60)
+      ) < 1e-12);
+    }
+  });
+
   it('marks computed refraction and missing atmosphere inputs as approximate', () => {
     const result = correctSextantAltitude({
       body: 'star', limb: 'not-applicable', hsDegrees: 30,
