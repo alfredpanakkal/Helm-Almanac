@@ -289,6 +289,7 @@ Reverse methods are implemented in src/utils/sightCalculations/reverseCalculatio
 
 - reverseExpectedAltitude accepts GHA, declination and position and returns Hc, azimuth and LHA.
 - reverseAltitudeFromIntercept accepts Hc and a signed intercept and returns Ho.
+- reverseSextantReading accepts the forward correction inputs (excluding Hs) plus target Ho and returns the matching Hs and full correction ledger.
 - reverseObservedAltitudeFromExMeridian inverts the upper/lower ex-meridian reduction.
 - reverseObservationTimeFromAltitude accepts a UTC date, body, corrected target altitude and position. It returns every rising, setting or tangent solution.
 - reverseMeridianPassageTime delegates to the body ephemeris or star GHA Aries/SHA transit engine.
