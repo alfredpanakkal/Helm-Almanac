@@ -262,6 +262,22 @@ Implemented in src/utils/sightCalculations/reverseCalculations.ts.
 
 Reverse time accepts corrected altitude (Ho), not raw sextant altitude (Hs). Sextant corrections must be applied first using the shared correction engine.
 
+
+## Phase 7 interface and operating notes
+
+The workspace is integrated as a lazy-loaded Sight Calculation tab in the main application.
+
+- Forward reduction exposes Longitude by Chronometer, Meridian Passage, Ex-Meridian and Intercept.
+- Reverse mode exposes expected altitude, longitude, latitude, reverse intercept, reverse sextant reading, reverse ex-meridian altitude, observation time and meridian passage time.
+- The observation clock is entered as UTC. Positive chronometer error is treated as fast and subtracted from the reading.
+- DR latitude and longitude come from the existing observer controls.
+- Sun/Moon limb sights require user-supplied semidiameter. Moon sights require horizontal parallax. Parallax can also be supplied for Sun and planets.
+- Star SHA and declination can be entered from the Nautical Almanac. If both overrides are blank, the rounded built-in catalogue is used and the result is marked approximate.
+- Results expose the altitude correction ledger, calculation rows, warnings, a two-view PZX/position-line schematic and local save to the existing sight history.
+- The feature performs no network requests. Its lazy-loaded code is cached by the existing service worker after the tab is visited.
+
+The PZX display is a two-dimensional teaching schematic, not a navigational plotting chart or a 3D spherical model. The user must verify all results against the applicable Nautical Almanac, tables and vessel procedures.
+
 ## Open research items before formula implementation
 
 - Confirm the exact edition in use and verify worked examples for Sections 14.4–14.6, 15.3–15.5, 16.3–16.5 and 17.4–17.6.
