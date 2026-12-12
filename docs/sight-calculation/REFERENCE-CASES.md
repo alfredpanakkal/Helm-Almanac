@@ -135,7 +135,7 @@ Assumed position: 00°00.0′ N, 000°00.0′ E.
 
 | Quantity | USNO value |
 |---|---:|
-| GHA | 304.702310° |
+| GHA | 335.782637° |
 | Declination | 29.007336° S |
 | Hc | 52.900854° |
 | Zn | 143.506115° |

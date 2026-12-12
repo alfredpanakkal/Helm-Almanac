@@ -71,9 +71,9 @@ describe('USNO independent celestial-navigation API references', () => {
 
   it('matches the USNO Adhara southern-declination star sight and longitude branch', () => {
     // 2026-05-05 18:05:49 UT1, 0°00.0'N 0°00.0'E.
-    // Current USNO API: GHA 304.702310°, Dec 29.007336°S,
+    // Current USNO API: GHA 335.782637°, Dec 29.007336°S,
     // Hc 52.900854°, Zn 143.506115°, refraction -0.012532°.
-    const gha = 304.702310;
+    const gha = 335.782637;
     const declination = -29.007336;
     const expectedAltitude = 52.900854;
     const expectedAzimuth = 143.506115;
