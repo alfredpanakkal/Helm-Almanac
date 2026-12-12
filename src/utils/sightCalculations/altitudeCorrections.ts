@@ -89,6 +89,9 @@ function validateBodyAndLimb(input: CorrectSextantAltitudeInput): void {
   if (input.horizontalParallaxMinutes !== undefined && input.horizontalParallaxSource === undefined) {
     throw new RangeError('Horizontal parallax source must be identified as manual or Nautical Almanac.');
   }
+  if (input.horizontalParallaxMinutes !== undefined) {
+    correctionSource(input.horizontalParallaxSource!);
+  }
   if (input.horizontalParallaxMinutes === undefined && input.horizontalParallaxSource !== undefined) {
     throw new RangeError('Horizontal parallax source cannot be supplied without a horizontal parallax value.');
   }
@@ -245,7 +248,7 @@ export function correctSextantAltitude(
       warnings.push({
         code: 'STANDARD_ATMOSPHERE_ASSUMED',
         severity: 'warning',
-        message: 'Pressure or temperature was not supplied; standard values of 1010 hPa and 10°C were used.',
+        message: 'Missing ' + [input.pressureHpa === undefined ? 'pressure' : '', input.temperatureCelsius === undefined ? 'temperature' : ''].filter(Boolean).join(' and ') + ' was defaulted to ' + (input.pressureHpa === undefined ? '1010 hPa' : 'the supplied pressure') + ' and ' + (input.temperatureCelsius === undefined ? '10°C' : 'the supplied temperature') + '.',
       });
     }
   }
@@ -288,7 +291,7 @@ export function correctSextantAltitude(
         semidiameter.note ?? 'Lower limb is added; upper limb is subtracted.');
       if (input.body === 'moon' && semidiameter.source === 'manual' && !semidiameter.note) {
         warnings.push({
-          code: 'MOON_SEMIDiameter_AUGMENTATION_CHECK',
+          code: 'MOON_SEMIDIAMETER_AUGMENTATION_CHECK',
           severity: 'warning',
           message: 'Confirm that the manually entered Moon semidiameter includes the applicable augmentation.',
         });
