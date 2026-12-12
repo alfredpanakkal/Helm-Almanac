@@ -10,7 +10,8 @@ import {
 } from '../src/utils/sightCalculations/reverseCalculations';
 import { calculateExMeridian } from '../src/utils/sightCalculations/exMeridian';
 import { calculateIntercept } from '../src/utils/sightCalculations/interceptMethod';
-import { getSunCoordinates, getAltAz, norm360 } from '../src/utils/astronomy';
+import { getSunCoordinates, getAltAz } from '../src/utils/astronomy';
+import { findStarMeridianPassageUtc } from '../src/utils/sightCalculations/meridianPassage';
 
 const toRad = (degrees: number) => degrees * Math.PI / 180;
 
@@ -144,6 +145,31 @@ describe('reverse observation time', () => {
     });
     assert.ok(result.solutions.length >= 1);
     assert.ok(result.solutions.every(solution => solution.direction !== 'tangent'));
+  });
+
+
+  it('finds two close branches around a near-zenith star transit', () => {
+    const transit = findStarMeridianPassageUtc({
+      dateUtc: '2026-06-21',
+      longitudeDegrees: 10,
+      shaDegrees: 100,
+      shaSource: 'nautical-almanac',
+    });
+    const result = reverseObservationTimeFromAltitude({
+      dateUtc: '2026-06-21',
+      body: 'star',
+      targetAltitudeDegrees: 89.99,
+      latitudeDegrees: 20,
+      longitudeDegrees: 10,
+      shaDegrees: 100,
+      declinationDegrees: 20,
+      shaSource: 'nautical-almanac',
+      scanStepMinutes: 15,
+    });
+    assert.equal(result.solutions.length, 2);
+    assert.deepEqual(result.solutions.map(solution => solution.direction), ['rising', 'setting']);
+    assert.ok(result.solutions.every(solution =>
+      Math.abs(new Date(solution.utc).getTime() - new Date(transit.transitUtc).getTime()) < 60000));
   });
 
   it('returns no-solution warning when the target altitude is never reached', () => {
