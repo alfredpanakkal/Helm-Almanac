@@ -261,6 +261,9 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
 
   const bodyKind = getBodyKind(body);
   const bodyLabel = getBodyLabel(body, starName);
+  const calculatedSemidiameterMinutes = correctionConvention === 'uk' && body === 'moon' && automaticCorrections
+    ? calculateUkMoonSemidiameterMinutes(automaticCorrections.horizontalParallaxMinutes)
+    : automaticCorrections?.semidiameterMinutes;
   const isSunOrMoon = body === 'sun' || body === 'moon';
   const isLimbSight = isSunOrMoon && (limb === 'lower' || limb === 'upper');
   const needsParallaxInput = body !== 'star';
@@ -884,8 +887,8 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                 <div><span className="block text-[10px] text-[var(--ink-soft)]">Declination</span><strong className="font-mono">{formatDegrees(bodyData.dec, 3)}</strong></div>
                 <div><span className="block text-[10px] text-[var(--ink-soft)]">Corrected UTC</span><strong className="font-mono">{correctedUtc?.slice(11, 19) ?? '—'}</strong></div>
                 {bodyData.distanceAu !== undefined && <div><span className="block text-[10px] text-[var(--ink-soft)]">Geocentric distance</span><strong className="font-mono">{bodyData.distanceAu.toFixed(6)} AU</strong></div>}
-                {automaticCorrections?.semidiameterMinutes !== undefined && <div><span className="block text-[10px] text-[var(--ink-soft)]">Automatic SD</span><strong className="font-mono">{automaticCorrections.semidiameterMinutes.toFixed(2)}′</strong></div>}
-                {automaticCorrections && <div><span className="block text-[10px] text-[var(--ink-soft)]">Automatic HP</span><strong className="font-mono">{automaticCorrections.horizontalParallaxMinutes.toFixed(3)}′</strong></div>}
+                {calculatedSemidiameterMinutes !== undefined && <div><span className="block text-[10px] text-[var(--ink-soft)]">Calculated SD</span><strong className="font-mono">{calculatedSemidiameterMinutes.toFixed(2)}′</strong></div>}
+                {automaticCorrections && <div><span className="block text-[10px] text-[var(--ink-soft)]">Calculated HP</span><strong className="font-mono">{automaticCorrections.horizontalParallaxMinutes.toFixed(3)}′</strong></div>}
               </div>
             )}
           </section>
@@ -967,7 +970,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                     )}
                   </>
                 )}
-                <button type="button" onClick={() => setShowAdvancedCorrections(value => !value)} aria-expanded={showAdvancedCorrections}
+                <button type="button" data-testid="sight-advanced-toggle" onClick={() => setShowAdvancedCorrections(value => !value)} aria-expanded={showAdvancedCorrections}
                   className="text-xs text-[var(--primary)] underline underline-offset-2">
                   {showAdvancedCorrections ? 'Hide' : 'Show'} atmospheric and tabular corrections
                 </button>
@@ -1136,7 +1139,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                         )}
                       </>
                     )}
-                    <button type="button" onClick={() => setShowAdvancedCorrections(value => !value)} aria-expanded={showAdvancedCorrections}
+                    <button type="button" data-testid="sight-advanced-toggle" onClick={() => setShowAdvancedCorrections(value => !value)} aria-expanded={showAdvancedCorrections}
                       className="col-span-2 justify-self-start text-xs text-[var(--primary)] underline underline-offset-2">
                       {showAdvancedCorrections ? 'Hide' : 'Show'} atmospheric and tabular corrections
                     </button>
