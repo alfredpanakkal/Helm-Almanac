@@ -49,6 +49,22 @@ Never encode a hemisphere only in a formatted string. Keep signed numeric values
       longitude: number; // east positive, signed decimal degrees
     }
 
+    interface SuppliedAltitudeCorrection {
+      valueMinutes: number; // signed arcminutes
+      source: 'nautical-almanac' | 'manual';
+      note?: string;
+    }
+
+    interface SuppliedSemidiameter {
+      magnitudeMinutes: number; // unsigned arcminutes; limb applies the sign
+      source: 'nautical-almanac' | 'manual';
+      note?: string;
+    }
+
+    interface AdditionalAltitudeCorrection extends SuppliedAltitudeCorrection {
+      label: string;
+    }
+
     interface SextantObservation {
       hsDegrees: number;
       indexCorrectionMinutes: number;
