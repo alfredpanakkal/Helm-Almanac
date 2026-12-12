@@ -112,7 +112,7 @@ export function calculateExMeridian(input: ExMeridianInput): ExMeridianResult {
     trueZenithDistanceDegrees - meridianZenithDistanceDegrees;
   const reductionToMeridianMinutes = reductionToMeridianDegrees * 60;
 
-  // Subramaniam's approximate EML rule rounds meridian zenith distance
+  // Subramaniam's approximate EML rule rounds |DR latitude - declination|
   // (degrees) to a limit in minutes of time. Exact Nautical Tables values take
   // precedence. Lower-transit limits are not inferred from the upper rule.
   const actualHourAngleMinutes = polarAngleDegrees * 4;
