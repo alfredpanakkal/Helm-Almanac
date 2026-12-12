@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateAzimuthABC, calculatePzxZenithDistance } from '../src/utils/celestialNavigation';
 import { calculateIntercept } from '../src/utils/sightCalculations/interceptMethod';
+import { solveLongitudeByChronometer } from '../src/utils/sightCalculations/longitudeByChron';
 import {
   calculateRefractionMagnitudeMinutes,
   correctSextantAltitude,
@@ -31,6 +32,16 @@ describe('USNO independent celestial-navigation references', () => {
 
     const azimuth = calculateAzimuthABC(0, 0, gha, declination);
     assert.ok(Math.abs(azimuth.trueAzimuth - 67.8) < 0.11);
+
+    const longitude = solveLongitudeByChronometer({
+      observedAltitudeDegrees: expectedAltitude,
+      latitudeDegrees: 0,
+      ghaDegrees: gha,
+      declinationDegrees: declination,
+      bodyMeridianSide: 'east',
+    });
+    assert.equal(longitude.solutions.length, 1);
+    assert.ok(Math.abs(longitude.selectedLongitudeDegrees!) < 0.01);
 
     const zenithDistance = calculatePzxZenithDistance(0, declination, 360 - gha);
     assert.ok(Math.abs(zenithDistance - (90 - expectedAltitude)) < 0.01);
