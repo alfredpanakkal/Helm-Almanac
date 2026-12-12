@@ -1,11 +1,11 @@
 # Simplified sight calculation — Phase 1 audit
 
-**Status:** Phases 1–4 implemented. Phase 4 adds a separate UK body-specific formula workflow; independent validation and US regression protection remain in the later phases.
+**Status:** Phases 1–6 implemented. Phase 7 full regression and independent validation are in progress.
 **Base:** `main` at `407aa1bb0181ec03525e9d0b3b5fa4448adef45e`.
 
 ## Objective
 
-Reduce manual entry in Sight Calculation while preserving the existing US correction workflow and adding a separately validated UK Total Correction workflow in later phases.
+Reduce manual entry in Sight Calculation while preserving the existing US correction workflow and providing a separate UK body-specific correction calculation.
 
 ## Existing implementation
 
@@ -26,16 +26,16 @@ Reduce manual entry in Sight Calculation while preserving the existing US correc
 - Refraction uses Bennett's approximation when no tabular correction is supplied; the engine emits approximation and low-altitude warnings.
 - Parallax in altitude can be calculated from horizontal parallax and apparent altitude.
 - Sun and Moon limb sights calculate geocentric semidiameter automatically; manual and Nautical Almanac overrides remain available.
-- Horizontal parallax is calculated automatically for the Sun, Moon and supported planets. Moon limb sights use this HP in the existing geometric augmentation path.
+- Horizontal parallax is calculated automatically for the Sun, Moon and supported planets. US Moon limb sights use this HP in the geometric augmentation path; UK Moon limb sights derive SD as 0.2724 × HP and do not also apply US augmentation.
 - Phase 4 adds an explicit US/UK convention selector. The UK profile calculates the main Ha-to-Ho correction from the visible signed components; it does not reproduce printed correction-table lookups or embed table data.
 
 ### User interface
 
-- `src/components/SightCalculationTab.tsx` asks for index correction, height of eye, limb and optional SD/HP overrides. Geocentric distance and computed SD/HP are displayed when ephemeris data is available.
+- `src/components/SightCalculationTab.tsx` asks for index correction, height of eye and limb. SD/HP overrides are optional and collapsed by default. Computed values remain visible; the Moon SD follows the selected convention.
 - Pressure and temperature are populated with standard defaults; the advanced panel can expose manual/tabular refraction.
 - Height of eye and index correction load from device-local saved defaults; first-use fallbacks remain 15 m and 0′. The user can save updated values on the device.
 - The correction worksheet already displays signed components, sources and the total.
-- SD/HP fields are optional overrides; blank fields use computed values. When an override is entered, its source selector defaults to Manual and can be changed to Nautical Almanac.
+- SD/HP fields are optional overrides; blank fields use computed values. Their source selectors are shown only when the override panel is expanded and default to Manual.
 - Refraction source also defaults to Manual, avoiding an unsupported Nautical Almanac provenance claim. Blank refraction still uses the explicitly labelled Bennett approximation.
 
 ### Existing manual-input inventory
@@ -60,8 +60,8 @@ The correction engine's input contract is defined in `src/utils/sightCalculation
 
 - `tests/sight-altitude-corrections.test.ts` covers correction signs, dip, Bennett refraction, parallax, limb rules, source provenance, lunar augmentation and input validation.
 - `tests/astronomy.test.ts` and the recent USNO reference tests validate selected coordinate and sight-reduction cases.
-- `docs/sight-calculation/REFERENCE-CASES.md` records USNO fixtures and a Bowditch ex-meridian case.
-- The reference document explicitly identifies a complete date-specific Moon SD/HP worked-example comparison as outstanding.
+- `docs/sight-calculation/REFERENCE-CASES.md` records existing astronomy/navigation fixtures and a single-epoch independent Moon range/HP/SD geometry check.
+- A single-epoch Moon distance/HP/SD comparison is now included. A complete independent Moon altitude-correction worked example remains outstanding.
 - Existing reference cases do not yet validate a complete UKHO Total Correction workflow.
 
 ## Phase 2 implementation record
@@ -84,12 +84,11 @@ The correction engine's input contract is defined in `src/utils/sightCalculation
 
 ## Gaps to address in later phases
 
-1. **Moon validation:** compare the geometric SD/HP/augmentation path against a complete independent, date-specific worked example.
-2. **UK lunar validation:** verify the UK geometric HP/SD path against independent worked cases; do not combine a table-based lunar correction with the geometric HP/SD path.
-3. **UK formula validation:** independently verify body applicability, correction signs, refraction assumptions, and rounding before treating the calculated UK profile as a navigationally validated result.
-4. **Refraction disclosure:** preserve the distinction between computed approximation and tabular correction; never label the approximation as an official table value.
-5. **Regression protection:** keep existing US behaviour and reference cases passing. Add explicit tests for automatic corrections and local defaults.
-6. **Planet phase:** Venus phase correction remains unsupported and is disclosed in the UI/result warning.
+1. **Complete Moon correction validation:** compare a complete date-specific Moon altitude-correction worked example, including the US augmentation path, against an independent result. The new fixture validates range/HP/SD only.
+2. **UK worked example:** the UK body applicability, signs and lunar relation have formula tests, but a complete independent UK Total Correction worked example remains outstanding. No table lookups are embedded.
+3. **Refraction precision:** Bennett remains an approximation using default 1010 hPa and 10°C unless adjusted or replaced by a tabular correction.
+4. **Planet phase:** Venus/Mars phase and centre-of-light corrections remain unsupported and are disclosed in the UI/result warning.
+5. **Spherical assumptions:** adopted nominal Earth/Sun/Moon radii are suitable for automatic estimates, not a replacement for date-specific almanac values when higher precision is required.
 
 ## Phase 1 conclusion
 
@@ -111,6 +110,29 @@ Phase 2 was accepted after CI run #435 passed unit tests, type-check, build, off
 - Height of eye and index correction can be saved as device-local defaults. Initial defaults remain 15 m and 0′; stored values are range-checked and do not leave the device.
 - Reverse sextant calculations now expose UTC date/time because automatic ephemeris corrections depend on the observation epoch.
 - Tests cover the Sun SD against the existing independent Sun fixture, physical-range checks for Moon SD/HP, computed provenance, invalid-distance rejection and local-default persistence.
-- The complete independent Moon SD/HP worked-example comparison remains a Phase 5 acceptance item. These calculations are spherical-radius estimates, not a substitute for date-specific almanac values when the highest available precision is required.
+- Phase 7 adds a single-epoch independent Moon range/HP/SD geometry check. A complete Moon altitude-correction worked example remains outstanding. These calculations are spherical-radius estimates, not a substitute for date-specific almanac values when the highest available precision is required.
 - Bennett refraction remains an explicitly labelled approximation. UK Total Correction and the UK lunar table workflow are not implemented in this phase.
 
+
+
+## Phase 5 regression record
+
+- Preserved the existing US correction tests and assertions.
+- Added a six-case default-US versus explicit-US comparison across Sun lower/upper limb, Moon lower/upper limb, star and planet sights.
+- Confirmed that the correction ledger order, signed entries, net Hs-to-Ho arithmetic and US lunar augmentation remain unchanged.
+- Added browser coverage confirming US corrections remain the default.
+
+## Phase 6 interface record
+
+- Collapsed SD/HP overrides and advanced atmospheric/tabular inputs in both forward and reverse workflows.
+- Computed SD/HP remain visible; manual overrides remain available with provenance selectors.
+- The displayed UK lunar SD follows the effective HP, including a manual HP override.
+- SD overrides clear when the convention changes. Date/body changes clear date-specific SD/HP overrides. Tabular refraction overrides clear when the body, epoch, apparent-altitude inputs or correction convention changes.
+- Saved calculations now retain the selected correction convention.
+
+## Phase 7 validation record
+
+- Added a single-epoch independent Moon geometry fixture for geocentric range, HP and SD. The implementation differs by about 21.9 km in range, 0.0038′ in HP and 0.0001′ in geocentric SD; all are within the documented tolerances.
+- Added a separate check of the UK 0.2724 × HP lunar SD relation and corrected the UK lunar ledger label.
+- Reviewed local defaults, saved calculation provenance, convention-specific overrides, refraction override invalidation, UI help text, and correction applicability.
+- Final unit, type-check, production-build, offline/browser and Lighthouse results are tracked by the current PR CI run.
