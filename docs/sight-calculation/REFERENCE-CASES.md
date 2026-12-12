@@ -187,3 +187,5 @@ The code's analytic spherical reduction is checked against the published table r
 | Semidiameter | 937.65″ (15.6275′) |
 
 The test compares the ephemeris distance within 30 km, derived geocentric HP and spherical-radius SD within 0.01′ with this single-point reference. The UK lunar semidiameter relation is checked separately against the same HP. This is a one-epoch geometry check, not a full Moon correction-table or complete observed-altitude worked example.
+
+Observed implementation output for this epoch: range 382,197.094 km (−21.906 km); HP 57.3721′ (+0.0038′); geocentric SD 15.6274′ (−0.0001′); UK relation SD 15.6282′ (+0.0011′). Differences are within the stated tolerances and reflect differences between ephemeris models and adopted geometric assumptions.
