@@ -273,6 +273,78 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
       if (!isValidObserverCoordinates(observer.lat, observer.lon)) {
         throw new RangeError('Set a valid DR latitude and longitude in the observer controls.');
       }
+
+      // Time searches and meridian-passage predictions need a UTC date, not
+      // a chronometer reading. They deliberately do not depend on the time field.
+      if (mode === 'reverse' && (reverseMethod === 'time' || reverseMethod === 'meridian')) {
+        const selectedStar = body === 'star' ? NAV_STARS.find(item => item.name === starName) : undefined;
+        if (body === 'star' && !selectedStar) throw new RangeError('Select a valid navigational star.');
+        const dateTime = utcDate + 'T00:00:00.000Z';
+        const baseRows: ResultRow[] = [
+          { label: 'Celestial body', value: bodyLabel },
+          { label: 'UTC date', value: utcDate },
+        ];
+        const warnings: string[] = selectedStar
+          ? ['Star SHA and declination use rounded static catalogue values. Use date-specific Nautical Almanac data for precise work.']
+          : [];
+        let rows = baseRows;
+        let raw: Record<string, unknown>;
+
+        if (reverseMethod === 'time') {
+          const value = reverseObservationTimeFromAltitude({
+            dateUtc: utcDate,
+            body,
+            targetAltitudeDegrees: parseNumber('Target observed altitude (Ho)', targetHoDegrees, 0, 90),
+            latitudeDegrees: observer.lat,
+            longitudeDegrees: observer.lon,
+            shaDegrees: selectedStar?.sha,
+            declinationDegrees: selectedStar?.dec,
+            shaSource: selectedStar ? 'rounded-catalogue' : undefined,
+            scanStepMinutes: parseNumber('Time search interval', timeScanStepMinutes, 1, 15),
+          });
+          rows = rows.concat(value.solutions.map((solution, index) => ({
+            label: 'Time solution ' + (index + 1) + ' · ' + solution.direction,
+            value: solution.utc.replace('T', ' ').replace('Z', ' UTC') + ' · Ho ' + formatDegrees(solution.altitudeDegrees),
+          })));
+          if (value.solutions.length === 0) rows.push({ label: 'Time solutions', value: 'No solution on this UTC date' });
+          warnings.push(...value.warnings.map(item => item.message));
+          raw = { result: value };
+        } else {
+          const value = reverseMeridianPassageTime(selectedStar
+            ? {
+                kind: 'star',
+                dateUtc: utcDate,
+                longitudeDegrees: observer.lon,
+                shaDegrees: selectedStar.sha,
+                shaSource: 'rounded-catalogue',
+              }
+            : {
+                kind: 'body',
+                body,
+                dateUtc: utcDate,
+                latitudeDegrees: observer.lat,
+                longitudeDegrees: observer.lon,
+              });
+          rows = rows.concat([
+            { label: 'Meridian passage UTC', value: value.transitUtc.replace('T', ' ').replace('Z', ' UTC') },
+            { label: 'On requested UTC date', value: value.fallsOnRequestedUtcDate ? 'Yes' : 'No — adjacent date' },
+            { label: 'Precision', value: value.precision },
+          ]);
+          warnings.push(...value.warnings.map(item => item.message));
+          raw = { result: value };
+        }
+
+        setResult({
+          mode: 'reverse',
+          title: reverseMethodLabel(reverseMethod),
+          dateTime,
+          rows,
+          warnings,
+          raw,
+        });
+        return;
+      }
+
       if (!bodyData || !correctedUtc) {
         throw new RangeError('Enter a valid UTC date, time and chronometer error.');
       }
