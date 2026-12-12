@@ -72,6 +72,16 @@ The correction engine's input contract is defined in `src/utils/sightCalculation
 - Added tests comparing the returned value with the Astronomy Engine `GeoVector` magnitude, checking plausible Sun/Moon ranges, and checking a published Sun-distance sanity reference.
 - Existing GHA/declination calculations and correction ordering/sign conventions are unchanged. Phase 3 now uses the exposed distance for geocentric SD/HP.
 
+## Phase 4 implementation record
+
+- Added an explicit US/UK correction-convention selector. US remains the default and retains the existing correction sequence.
+- The UK profile reports the main correction from apparent altitude (Ha) to observed altitude (Ho) separately from index correction and dip.
+- The UK main correction applies refraction to all bodies; semidiameter and parallax are applied only where applicable. Sun and Moon limb signs are handled independently. Venus and Mars receive horizontal parallax; Jupiter and Saturn do not.
+- The UK lunar path uses the geocentric semidiameter and parallax-in-altitude components without also applying the US lunar augmentation step. This prevents combining two different lunar correction conventions.
+- The correction ledger continues to show each signed component and its provenance. The net Hs-to-Ho correction remains available separately from the UK main correction.
+- No correction-table values or reference tables are embedded. The UK profile is calculated from the existing ephemeris and correction formulas; it must not be represented as a lookup of printed table values.
+- Venus and Mars phase / centre-of-light corrections remain a disclosed limitation and require independent verification or a supplied correction before a result is treated as complete.
+
 ## Gaps to address in later phases
 
 1. **Moon validation:** compare the geometric SD/HP/augmentation path against a complete independent, date-specific worked example.
