@@ -4,8 +4,9 @@ import { ObserverPosition, NAV_STARS } from '../types';
 import { getGHAAries, getSunCoordinates, getMoonCoordinates, getPlanetCoordinates, getAltAz, norm360 } from '../utils/astronomy';
 import { formatNautical } from '../utils/formatNautical';
 import { isValidDateString, isValidTimeString, isValidObserverCoordinates } from '../utils/inputValidation';
-import { saveCalculation } from '../utils/localStore';
+import { loadSightCalculationDefaults, saveCalculation, saveSightCalculationDefaults } from '../utils/localStore';
 import { correctSextantAltitude } from '../utils/sightCalculations/altitudeCorrections';
+import { getAutomaticSightCorrections } from '../utils/sightCalculations/automaticCorrections';
 import { calculateExMeridian } from '../utils/sightCalculations/exMeridian';
 import { calculateIntercept } from '../utils/sightCalculations/interceptMethod';
 import { solveLongitudeByChronometer } from '../utils/sightCalculations/longitudeByChron';
@@ -169,6 +170,7 @@ function reverseMethodLabel(method: ReverseMethod): string {
 
 export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ observer }) => {
   const [initialUtc] = useState(() => initialUtcFromObserver(observer));
+  const [initialSightDefaults] = useState(() => loadSightCalculationDefaults());
   const [mode, setMode] = useState<'reduction' | 'reverse'>('reduction');
   const [reductionMethod, setReductionMethod] = useState<ReductionMethod>('intercept');
   const [reverseMethod, setReverseMethod] = useState<ReverseMethod>('expected-altitude');
@@ -180,17 +182,17 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
   const [utcTime, setUtcTime] = useState(initialUtc.time);
   const [chronometerErrorSeconds, setChronometerErrorSeconds] = useState('0');
   const [hsDegrees, setHsDegrees] = useState('30');
-  const [indexCorrectionMinutes, setIndexCorrectionMinutes] = useState('0');
-  const [heightOfEyeMeters, setHeightOfEyeMeters] = useState('15');
+  const [indexCorrectionMinutes, setIndexCorrectionMinutes] = useState(() => String(initialSightDefaults.indexCorrectionMinutes));
+  const [heightOfEyeMeters, setHeightOfEyeMeters] = useState(() => String(initialSightDefaults.heightOfEyeMeters));
   const [pressureHpa, setPressureHpa] = useState('1010');
   const [temperatureCelsius, setTemperatureCelsius] = useState('10');
   const [limb, setLimb] = useState<Limb>('lower');
   const [semidiameterMinutes, setSemidiameterMinutes] = useState('');
-  const [semidiameterSource, setSemidiameterSource] = useState<'nautical-almanac' | 'manual'>('nautical-almanac');
+  const [semidiameterSource, setSemidiameterSource] = useState<'nautical-almanac' | 'manual'>('manual');
   const [horizontalParallaxMinutes, setHorizontalParallaxMinutes] = useState('');
-  const [horizontalParallaxSource, setHorizontalParallaxSource] = useState<'nautical-almanac' | 'manual'>('nautical-almanac');
+  const [horizontalParallaxSource, setHorizontalParallaxSource] = useState<'nautical-almanac' | 'manual'>('manual');
   const [refractionMinutes, setRefractionMinutes] = useState('');
-  const [refractionSource, setRefractionSource] = useState<'nautical-almanac' | 'manual'>('nautical-almanac');
+  const [refractionSource, setRefractionSource] = useState<'nautical-almanac' | 'manual'>('manual');
   const [bodyMeridianSide, setBodyMeridianSide] = useState<MeridianSide>('unknown');
   const [transit, setTransit] = useState<MeridianTransit>('upper');
   const [bodyBearing, setBodyBearing] = useState<BearingSide>('unknown');
@@ -205,6 +207,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
   const [result, setResult] = useState<SightDisplayResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [savedFeedback, setSavedFeedback] = useState(false);
+  const [defaultsSaved, setDefaultsSaved] = useState(false);
 
   useEffect(() => {
     setResult(null);
@@ -213,8 +216,8 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
   }, [
     mode, reductionMethod, reverseMethod, body, starName, utcDate, utcTime,
     chronometerErrorSeconds, hsDegrees, indexCorrectionMinutes, heightOfEyeMeters,
-    pressureHpa, temperatureCelsius, limb, semidiameterMinutes, horizontalParallaxMinutes,
-    refractionMinutes, bodyMeridianSide, transit, bodyBearing, exMeridianLimitMinutes,
+    pressureHpa, temperatureCelsius, limb, semidiameterMinutes, semidiameterSource, horizontalParallaxMinutes, horizontalParallaxSource,
+    refractionMinutes, refractionSource, bodyMeridianSide, transit, bodyBearing, exMeridianLimitMinutes,
     targetHoDegrees, reverseHcDegrees, reverseInterceptNm, meridianAltitudeDegrees, starShaOverride, starDeclinationOverride,
     timeScanStepMinutes, observer.lat, observer.lon, observer.date, observer.time, observer.timezone,
   ]);
@@ -239,13 +242,19 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
     }
   }, [correctedUtc, body, starName, starShaOverride, starDeclinationOverride]);
 
+  const automaticCorrections = useMemo(() => {
+    if (!bodyData?.distanceAu) return null;
+    try { return getAutomaticSightCorrections(body, bodyData.distanceAu); }
+    catch { return null; }
+  }, [body, bodyData]);
+
   const bodyKind = getBodyKind(body);
   const bodyLabel = getBodyLabel(body, starName);
   const isSunOrMoon = body === 'sun' || body === 'moon';
   const isLimbSight = isSunOrMoon && (limb === 'lower' || limb === 'upper');
   const needsParallaxInput = body !== 'star';
-  const needsUtcDate = mode === 'reduction' || (mode === 'reverse' && reverseMethod !== 'intercept' && reverseMethod !== 'sextant');
-  const needsChronometerTime = mode === 'reduction' || (mode === 'reverse' && ['expected-altitude', 'longitude', 'latitude', 'exmeridian'].includes(reverseMethod));
+  const needsUtcDate = mode === 'reduction' || (mode === 'reverse' && reverseMethod !== 'intercept');
+  const needsChronometerTime = mode === 'reduction' || (mode === 'reverse' && ['expected-altitude', 'longitude', 'latitude', 'exmeridian', 'sextant'].includes(reverseMethod));
 
   const buildCorrectionInput = (includeHs = true): CorrectSextantAltitudeInput | Omit<CorrectSextantAltitudeInput, 'hsDegrees'> => {
     const input: Omit<CorrectSextantAltitudeInput, 'hsDegrees'> = {
@@ -257,15 +266,22 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
       temperatureCelsius: parseNumber('Temperature', temperatureCelsius, -80, 60),
     };
     if (isLimbSight) {
+      const manualSd = parseOptionalNumber('Semidiameter override', semidiameterMinutes, 0.0001, 60);
+      const sd = manualSd ?? automaticCorrections?.semidiameterMinutes;
+      if (sd === undefined) throw new RangeError('Automatic semidiameter is unavailable. Enter a valid manual value.');
       input.semidiameter = {
-        magnitudeMinutes: parseNumber('Semidiameter', semidiameterMinutes, 0.0001, 60),
-        source: semidiameterSource,
+        magnitudeMinutes: sd,
+        source: manualSd === undefined ? 'computed' : semidiameterSource,
+        note: manualSd === undefined ? 'Derived from geocentric ephemeris distance and the adopted nominal body radius.' : 'User-supplied override.',
       };
     }
-    const hp = parseOptionalNumber('Horizontal parallax', horizontalParallaxMinutes, 0.0001, 120);
+    const manualHp = parseOptionalNumber('Horizontal parallax override', horizontalParallaxMinutes, 0.0001, 120);
+    const hp = manualHp ?? automaticCorrections?.horizontalParallaxMinutes;
     if (hp !== undefined) {
       input.horizontalParallaxMinutes = hp;
-      input.horizontalParallaxSource = horizontalParallaxSource;
+      input.horizontalParallaxSource = manualHp === undefined ? 'computed' : horizontalParallaxSource;
+    } else if (body !== 'star') {
+      throw new RangeError('Automatic horizontal parallax is unavailable. Enter a valid UTC date and time or a manual value.');
     }
     const refraction = parseOptionalNumber('Refraction correction', refractionMinutes, -60, 0);
     if (refraction !== undefined) {
@@ -278,6 +294,20 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
     return includeHs
       ? { ...input, hsDegrees: parseNumber('Sextant altitude', hsDegrees, 0, 90) }
       : input;
+  };
+
+  const handleSaveSightDefaults = () => {
+    try {
+      saveSightCalculationDefaults({
+        indexCorrectionMinutes: parseNumber('Index correction', indexCorrectionMinutes, -120, 120),
+        heightOfEyeMeters: parseNumber('Height of eye', heightOfEyeMeters, 0, 200),
+      });
+      setDefaultsSaved(true);
+      setError(null);
+    } catch (saveError) {
+      setDefaultsSaved(false);
+      setError(saveError instanceof Error ? saveError.message : 'Could not save sight-calculation defaults.');
+    }
   };
 
   const addDiagram = (
@@ -815,6 +845,9 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                 <div><span className="block text-[10px] text-[var(--ink-soft)]">GHA</span><strong className="font-mono">{formatDegrees(bodyData.gha, 3)}</strong></div>
                 <div><span className="block text-[10px] text-[var(--ink-soft)]">Declination</span><strong className="font-mono">{formatDegrees(bodyData.dec, 3)}</strong></div>
                 <div><span className="block text-[10px] text-[var(--ink-soft)]">Corrected UTC</span><strong className="font-mono">{correctedUtc?.slice(11, 19) ?? '—'}</strong></div>
+                {bodyData.distanceAu !== undefined && <div><span className="block text-[10px] text-[var(--ink-soft)]">Geocentric distance</span><strong className="font-mono">{bodyData.distanceAu.toFixed(6)} AU</strong></div>}
+                {automaticCorrections?.semidiameterMinutes !== undefined && <div><span className="block text-[10px] text-[var(--ink-soft)]">Automatic SD</span><strong className="font-mono">{automaticCorrections.semidiameterMinutes.toFixed(2)}′</strong></div>}
+                {automaticCorrections && <div><span className="block text-[10px] text-[var(--ink-soft)]">Automatic HP</span><strong className="font-mono">{automaticCorrections.horizontalParallaxMinutes.toFixed(3)}′</strong></div>}
               </div>
             )}
           </section>
@@ -856,10 +889,14 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                     </select>
                   </label>
                 </div>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <button type="button" onClick={handleSaveSightDefaults} className="rounded-lg border border-[var(--line)] px-3 py-2 text-[var(--primary)] hover:bg-[var(--paper-dim)]">Save height of eye and index correction as defaults</button>
+                  {defaultsSaved && <span role="status" className="text-[var(--ink-soft)]">Saved on this device.</span>}
+                </div>
                 {isLimbSight && (
                   <div className="grid grid-cols-2 gap-3 rounded-lg bg-[var(--paper-dim)] p-3">
-                    <label className="text-xs text-[var(--ink-soft)]">Geocentric semidiameter (′)
-                      <input type="number" step="0.01" value={semidiameterMinutes} onChange={event => setSemidiameterMinutes(event.target.value)} placeholder="Geocentric Nautical Almanac value" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                    <label className="text-xs text-[var(--ink-soft)]">Geocentric semidiameter (′) · automatic
+                      <input type="number" step="0.01" value={semidiameterMinutes} onChange={event => setSemidiameterMinutes(event.target.value)} placeholder="Automatic value used; enter override" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
                     </label>
                     <label className="text-xs text-[var(--ink-soft)]">SD source
                       <select value={semidiameterSource} onChange={event => setSemidiameterSource(event.target.value as 'nautical-almanac' | 'manual')} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
@@ -870,8 +907,8 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                 )}
                 {needsParallaxInput && (
                   <div className="grid grid-cols-2 gap-3 rounded-lg bg-[var(--paper-dim)] p-3">
-                    <label className="text-xs text-[var(--ink-soft)]">Horizontal parallax (′) · required for Moon
-                      <input type="number" step="0.01" value={horizontalParallaxMinutes} onChange={event => setHorizontalParallaxMinutes(event.target.value)} placeholder="Required from Nautical Almanac" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                    <label className="text-xs text-[var(--ink-soft)]">Horizontal parallax (′) · automatic
+                      <input type="number" step="0.01" value={horizontalParallaxMinutes} onChange={event => setHorizontalParallaxMinutes(event.target.value)} placeholder="Automatic value used; enter override" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
                     </label>
                     <label className="text-xs text-[var(--ink-soft)]">HP source
                       <select value={horizontalParallaxSource} onChange={event => setHorizontalParallaxSource(event.target.value as 'nautical-almanac' | 'manual')} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
@@ -1028,7 +1065,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                     {needsParallaxInput && (
                       <>
                         <label className="text-xs text-[var(--ink-soft)]">Horizontal parallax (′)
-                          <input type="number" step="0.01" value={horizontalParallaxMinutes} onChange={event => setHorizontalParallaxMinutes(event.target.value)} placeholder={body === 'moon' ? 'Required for Moon' : 'Optional'} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                          <input type="number" step="0.01" value={horizontalParallaxMinutes} onChange={event => setHorizontalParallaxMinutes(event.target.value)} placeholder="Automatic value used; enter override" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
                         </label>
                         <label className="text-xs text-[var(--ink-soft)]">HP source
                           <select value={horizontalParallaxSource} onChange={event => setHorizontalParallaxSource(event.target.value as 'nautical-almanac' | 'manual')} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
@@ -1072,8 +1109,8 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
             <ul className="space-y-2 text-xs leading-relaxed text-[var(--ink-soft)]">
               <li>Enter chronometer time in UTC. Positive chronometer error means fast and is subtracted.</li>
               <li>Use the vessel DR position shown above. The sight calculator does not obtain a GPS fix.</li>
-              <li>For Sun and Moon limb sights, enter the semidiameter from the applicable Nautical Almanac.</li>
-              <li>Moon sights require horizontal parallax or a direct tabular parallax-in-altitude correction.</li>
+              <li>Sun and Moon semidiameter, and solar-system body horizontal parallax, are calculated from geocentric ephemeris distance. You may enter an almanac or manual override.</li>
+              <li>Moon limb sights also apply geometric semidiameter augmentation from the calculated horizontal parallax. Do not add a separate augmentation a second time.</li>
               <li>Automatic refraction uses an approximation unless you enter the applicable tabular correction.</li>
               <li>Static star SHA and declination are rounded catalogue values, not a date-specific Nautical Almanac.</li>
             </ul>
