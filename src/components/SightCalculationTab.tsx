@@ -315,6 +315,13 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
           { label: 'Celestial body', value: bodyLabel },
           { label: 'UTC date', value: utcDate },
         ];
+        if (selectedStar) {
+          baseRows.push(
+            { label: 'SHA', value: formatDegrees(selectedStar.sha) },
+            { label: 'Declination', value: formatDegrees(selectedStar.dec) },
+            { label: 'Star data source', value: selectedStar.approximate ? 'Rounded built-in catalogue' : 'Nautical Almanac input' },
+          );
+        }
         const warnings: string[] = selectedStar?.approximate
           ? ['Star SHA and declination use rounded static catalogue values. Enter date-specific Nautical Almanac values for precise work.']
           : [];
@@ -436,6 +443,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
         { label: 'GHA', value: formatDegrees(data.gha) },
         { label: 'Declination', value: formatDegrees(data.dec) },
       ];
+      if (data.sha !== undefined) commonRows.push({ label: 'SHA', value: formatDegrees(data.sha) });
       const starWarnings = data.shaSource
         ? ['Star SHA and declination use rounded static catalogue values. Use date-specific Nautical Almanac data for precise work.']
         : [];
@@ -677,6 +685,28 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
         utcDate,
         utcTime,
         chronometerErrorSeconds,
+        hsDegrees,
+        indexCorrectionMinutes,
+        heightOfEyeMeters,
+        pressureHpa,
+        temperatureCelsius,
+        limb,
+        semidiameterMinutes,
+        semidiameterSource,
+        horizontalParallaxMinutes,
+        horizontalParallaxSource,
+        refractionMinutes,
+        refractionSource,
+        starShaOverride,
+        starDeclinationOverride,
+        bodyMeridianSide,
+        transit,
+        bodyBearing,
+        exMeridianLimitMinutes,
+        targetHoDegrees,
+        reverseHcDegrees,
+        reverseInterceptNm,
+        meridianAltitudeDegrees,
         reductionMethod,
         reverseMethod,
       },
