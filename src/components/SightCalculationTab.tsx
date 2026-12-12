@@ -243,7 +243,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
   }, [correctedUtc, body, starName, starShaOverride, starDeclinationOverride]);
 
   const automaticCorrections = useMemo(() => {
-    if (!bodyData?.distanceAu) return null;
+    if (!bodyData?.distanceAu || body === 'star') return null;
     try { return getAutomaticSightCorrections(body, bodyData.distanceAu); }
     catch { return null; }
   }, [body, bodyData]);
@@ -878,10 +878,10 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                     <input type="number" step="0.0001" value={hsDegrees} onChange={event => setHsDegrees(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
                   </label>
                   <label className="text-xs text-[var(--ink-soft)]">Index correction (′)
-                    <input type="number" step="0.1" value={indexCorrectionMinutes} onChange={event => setIndexCorrectionMinutes(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                    <input type="number" step="0.1" value={indexCorrectionMinutes} onChange={event => { setIndexCorrectionMinutes(event.target.value); setDefaultsSaved(false); }} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
                   </label>
                   <label className="text-xs text-[var(--ink-soft)]">Height of eye (m)
-                    <input type="number" step="0.1" value={heightOfEyeMeters} onChange={event => setHeightOfEyeMeters(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                    <input type="number" step="0.1" value={heightOfEyeMeters} onChange={event => { setHeightOfEyeMeters(event.target.value); setDefaultsSaved(false); }} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
                   </label>
                   <label className="text-xs text-[var(--ink-soft)]">Limb
                     <select value={limb} disabled={body === 'star' || body === 'venus' || body === 'mars' || body === 'jupiter' || body === 'saturn'} onChange={event => setLimb(event.target.value as Limb)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)] disabled:opacity-50">
