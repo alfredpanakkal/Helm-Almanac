@@ -223,3 +223,20 @@ test('UK lunar SD summary follows a manually overridden HP', async ({ page }) =>
   await expect(page.getByText('HP override', { exact: true })).toBeVisible();
   await expect(page.getByText('15.80′')).toBeVisible();
 });
+
+
+test('changing correction convention clears SD override but retains date-specific HP override', async ({ page }) => {
+  await openFreshApp(page);
+  await page.locator('#tab-sight').click();
+  await page.getByTestId('sight-body-select').selectOption('moon');
+  await page.getByTestId('sight-overrides-toggle').click();
+
+  const overrides = page.getByPlaceholder('Automatic value used; enter override');
+  await expect(overrides).toHaveCount(2);
+  await overrides.nth(0).fill('16');
+  await overrides.nth(1).fill('58');
+
+  await page.getByTestId('sight-convention-uk').click();
+  await expect(overrides.nth(0)).toHaveValue('');
+  await expect(overrides.nth(1)).toHaveValue('58');
+});
