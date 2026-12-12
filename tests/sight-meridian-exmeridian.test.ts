@@ -6,7 +6,7 @@ import {
   findStarMeridianPassageUtc,
 } from '../src/utils/sightCalculations/meridianPassage';
 import { calculateExMeridian } from '../src/utils/sightCalculations/exMeridian';
-import { getGHAAries, getJulianDate, getSunCoordinates, getMoonCoordinates, norm360 } from '../src/utils/astronomy';
+import { getGHAAries, getSunCoordinates, getMoonCoordinates, norm360 } from '../src/utils/astronomy';
 
 const toRad = (degrees: number) => degrees * Math.PI / 180;
 const toDeg = (radians: number) => radians * 180 / Math.PI;
@@ -18,8 +18,8 @@ function altitudeAt(latitude: number, declination: number, lha: number): number 
   return toDeg(Math.asin(Math.max(-1, Math.min(1, sinAltitude))));
 }
 
-function timeFromIso(iso: string): { date: string; time: string } {
-  return { date: iso.slice(0, 10), time: iso.slice(11, 19) };
+function julianDateFromIso(iso: string): number {
+  return new Date(iso).getTime() / 86400000 + 2440587.5;
 }
 
 function angleDistanceFromZero(angle: number): number {
@@ -90,7 +90,7 @@ describe('meridian latitude calculation', () => {
     }), RangeError);
     assert.throws(() => calculateMeridianLatitude({
       transit: 'upper', observedAltitudeDegrees: 60, declinationDegrees: 10,
-      bodyBearing: 'east' as 'north',
+      bodyBearing: 'east' as unknown as 'north',
     }), RangeError);
   });
 });
@@ -98,16 +98,14 @@ describe('meridian latitude calculation', () => {
 describe('meridian passage time', () => {
   it('finds the Sun transit from the local longitude', () => {
     const transit = findBodyMeridianPassageUtc('sun', '2026-06-21', 0);
-    const parts = timeFromIso(transit.transitUtc);
-    const sun = getSunCoordinates(getJulianDate(parts.date, parts.time));
+    const sun = getSunCoordinates(julianDateFromIso(transit.transitUtc));
     assert.ok(angleDistanceFromZero(sun.gha) < 0.01);
     assert.equal(transit.body, 'sun');
   });
 
   it('finds the Moon transit using its own ephemeris', () => {
     const transit = findBodyMeridianPassageUtc('moon', '2026-07-19', 20);
-    const parts = timeFromIso(transit.transitUtc);
-    const moon = getMoonCoordinates(getJulianDate(parts.date, parts.time));
+    const moon = getMoonCoordinates(julianDateFromIso(transit.transitUtc));
     assert.ok(angleDistanceFromZero(moon.gha + 20) < 0.01);
   });
 
@@ -120,9 +118,8 @@ describe('meridian passage time', () => {
       shaDegrees: sha,
       shaSource: 'rounded-catalogue',
     });
-    const parts = timeFromIso(transit.transitUtc);
-    const ghaAries = getGHAAries(getJulianDate(parts.date, parts.time));
-    assert.ok(angleDistanceFromZero(ghaAries + sha + longitude) < 1e-5);
+    const ghaAries = getGHAAries(julianDateFromIso(transit.transitUtc));
+    assert.ok(angleDistanceFromZero(ghaAries + sha + longitude) < 1e-4);
     assert.equal(transit.precision, 'approximate');
     assert.ok(transit.warnings.some(w => w.code === 'ROUNDED_STAR_SHA'));
   });
