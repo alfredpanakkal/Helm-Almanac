@@ -122,7 +122,9 @@ export function calculateExMeridian(input: ExMeridianInput): ExMeridianResult {
       ? 'approximate-rule'
       : 'unverified';
   const limitMinutes = input.exMeridianLimitMinutes ??
-    (input.transit === 'upper' ? Math.round(meridianZenithDistanceDegrees) : null);
+    (input.transit === 'upper'
+      ? Math.round(Math.abs(input.estimatedLatitudeDegrees - input.declinationDegrees))
+      : null);
   const withinLimit = limitMinutes === null
     ? null
     : actualHourAngleMinutes <= limitMinutes + 1e-9;
