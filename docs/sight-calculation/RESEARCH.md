@@ -1,0 +1,183 @@
+# Sight calculation: research and calculation specification
+
+## Scope
+
+Add a browser-only Sight Calculation workspace to Helm Almanac. It supports forward sight reduction and reverse problems in the same feature. Initial body scope: Sun, Moon and navigational stars; planets are included where the existing ephemeris and selected method support them.
+
+Primary methods:
+1. Longitude by chronometer (time sight).
+2. Meridian passage (upper and lower transit).
+3. Altitude-intercept method (Marcq St Hilaire).
+4. Ex-meridian latitude.
+
+Reverse calculations are a second mode, not a separate application or tab.
+
+## Repository findings (12 December 2026)
+
+- React 19, TypeScript, Vite and Bun; browser-only, local-first application.
+- astronomy-engine 2.1.19 is the existing ephemeris dependency.
+- src/utils/astronomy.ts already exposes Julian Date conversion, GHA Aries, Sun/Moon/planet GHA and declination, and altitude/azimuth.
+- src/utils/celestialNavigation.ts already contains true amplitude, the A-B-C azimuth method, PZX zenith-distance geometry and spherical vector interpolation.
+- src/components/CompassTab.tsx owns compass error, amplitude and azimuth. Sight reduction must not be added to the compass-error workflow.
+- src/App.tsx lazy-loads several feature tabs. Sight Calculation should follow that pattern.
+- src/types.ts already includes 'sight' in CalculationType, so local calculation-history support is anticipated.
+- Bundled NAV_STARS entries contain rounded SHA and declination values but no epoch or proper-motion metadata. They are suitable for chart selection only, not precision sight reduction.
+- The Sun coordinate helper currently reports equation of time as a placeholder (zero). It must not be used as a meridian-passage correction.
+- The date/time conversion helper expects UTC fields. Shared observer local time and UTC offset must not be mistaken for a chronometer reading.
+
+Relevant repository documents: ../CALCULATIONS.md, ../ARCHITECTURE.md, ../TESTING.md, ../REGRESSION-CHECKLIST.md and ../FEATURE-INVENTORY.md.
+
+## Textbook coverage
+
+The repository's existing calculation documentation attributes the A-B-C azimuth and amplitude learning methods to Capt. H. Subramaniam's Practical Navigation, third edition, Chapter 14.
+
+An indexed contents listing for the third edition identifies these method groupings:
+
+| Chapter | Body | Relevant sections |
+|---|---|---|
+| 14 | Sun | Meridian altitude 14.1; azimuth 14.2; amplitude 14.3; longitude by chronometer 14.4; intercept 14.5; ex-meridian 14.6 |
+| 15 | Stars | Meridian altitude 15.1; azimuth 15.2; longitude by chronometer 15.3; intercept 15.4; ex-meridian 15.5; Polaris 15.6 |
+| 16 | Planets | Meridian altitude 16.1; azimuth 16.2; longitude by chronometer 16.3; intercept 16.4; ex-meridian 16.5 |
+| 17 | Moon | Amplitude 17.1; meridian altitude 17.2; azimuth 17.3; longitude by chronometer 17.4; intercept 17.5; ex-meridian 17.6 |
+
+Edition and contents must be confirmed against the owner's physical or licensed copy before claiming exact conformity to a particular edition. The repository's third-edition reference is the working baseline. Do not copy book prose or worked solutions into the application; implement the method and independently authored worked examples.
+
+## Shared navigation conventions
+
+- Angles are decimal degrees internally.
+- Latitude: north positive, south negative.
+- Longitude: east positive, west negative.
+- GHA, LHA, SHA and azimuth are normalized to [0°, 360°).
+- LHA is normalized from GHA + east-positive longitude.
+- Altitude is signed, from -90° to +90°.
+- Declination is signed, north positive and south negative.
+- Intercept is signed in minutes of arc: positive means toward (Ho > Hc); negative means away (Ho < Hc).
+- One minute of altitude difference corresponds to one nautical mile for the intercept.
+- Time calculations use UTC instants. Chronometer error is explicitly signed: positive means fast, so corrected UTC = chronometer reading - error.
+- Preserve full precision in calculations. Round only for display and worksheet presentation.
+
+## Method definitions and governing equations
+
+### 1. Longitude by chronometer
+
+Given observed altitude Ho, signed latitude L, declination d and GHA at the corrected observation instant:
+
+    cos(P) = (sin(Ho) - sin(L) sin(d)) / (cos(L) cos(d))
+
+P is the smaller polar angle. The inverse cosine has two possible hour-angle branches. Resolve actual LHA using the sight's east/west geometry, body bearing/azimuth, observation time and navigator-selected branch. Do not silently choose morning or afternoon.
+
+With east-positive longitude:
+
+    LHA = normalize(GHA + longitude)
+    longitude = wrapSigned(LHA - GHA)
+
+Reject impossible geometry when the cosine argument is outside [-1, 1] beyond a small floating-point tolerance. Near singular denominators, return a typed calculation error or domain warning rather than NaN.
+
+### 2. Meridian passage
+
+At upper transit, the signed meridian geometry gives:
+
+    Ho = 90° - |L - d|
+    ZD = 90° - Ho
+    L = d ± ZD
+
+The two possible latitude branches must be resolved from the observed body's meridian bearing (north/south of the zenith), elevated pole and DR/assumed latitude. Do not use a same-name/contrary-name shortcut without checking actual geometry.
+
+At lower transit, use the lower-meridian spherical relationship and explicitly resolve the pole/hemisphere branch. Do not reuse the upper-transit expression unchanged. Lower transit is supported only when the observation and branch are geometrically valid.
+
+Transit time must be found for the selected body and date at observer longitude. Solar apparent noon requires correct solar transit handling; it must not use the existing zero-valued equation-of-time placeholder. Moon and planet transit times must use their own changing hour angles. Stars require date-appropriate coordinates.
+
+### 3. Intercept method
+
+For assumed position latitude L, east-positive longitude λ, declination d and LHA:
+
+    LHA = normalize(GHA + λ)
+    sin(Hc) = sin(L) sin(d) + cos(L) cos(d) cos(LHA)
+    signed intercept minutes = (Ho - Hc) × 60
+
+Compute azimuth with a quadrant-safe atan2 formulation, or reuse a proven existing function after independent comparison. The position-line plotting point is displaced from the assumed position by the signed intercept along the body's true azimuth; the line itself is perpendicular to that azimuth.
+
+A single sight produces a position line, not a complete fix. A fix requires intersecting independent position lines, or a running-fix workflow with a documented course/speed/time advance.
+
+### 4. Ex-meridian
+
+Use the spherical triangle rather than a memorized approximate correction alone. Define haversine:
+
+    hav(x) = (1 - cos(x)) / 2
+
+For a sight near meridian passage:
+
+    hav(MZD) = hav(TZD) - hav(LHA) × cos(L) × cos(d)
+    MZD = 2 asin(sqrt(hav(MZD)))
+    HoMeridian = 90° - MZD
+    reduction to meridian = HoMeridian - Ho = TZD - MZD
+
+Here TZD = 90° - Ho. The equation must be evaluated with a numerically stable haversine implementation and the result checked to lie in [0, 1]. The method's branch and sign depend on upper/lower transit and the body's position relative to the elevated pole. The first implementation must match textbook cases; do not infer a universal validity time window. Derive and display the applicable limit from method and geometry, and reject sights outside it.
+
+Formula correction carried into this specification: the equivalent cosine relationship is cos(MZD) = cos(TZD) + cos(L) cos(d) (1 - cos(LHA)). The haversine expression is preferred for numerical stability.
+
+## Altitude correction policy
+
+Use a transparent, signed correction ledger. Keep instrumental/dip correction separate from astronomical corrections:
+
+    Ha = Hs + index correction + dip correction
+    Ho = Ha + refraction + parallax in altitude + semidiameter + applicable additional corrections
+
+Each correction is stored in arcminutes with its source/method and sign. Dip is normally negative. Refraction is normally negative. Parallax in altitude is positive. Semidiameter is positive for a lower-limb observation and negative for an upper-limb observation; centre observations do not receive semidiameter correction.
+
+Correction values are body-, altitude-, date- and sometimes condition-dependent. The Moon requires particular care with horizontal parallax and semidiameter augmentation. Do not use fixed example values as production corrections. If the app cannot compute a correction to a defensible standard, require the navigator to enter the value from the applicable Nautical Almanac and label it manual.
+
+The USNO Celestial Navigation Data service documents its output fields (GHA, declination, Hc, Zn, refraction, semidiameter, parallax in altitude and total correction) and the relationship between apparent altitude and Ho. It assumes sea-level observations and its standard atmospheric model; it is a reference service, not a runtime dependency.
+
+## Body-specific requirements
+
+| Body | Ephemeris and corrections |
+|---|---|
+| Sun | Date/time GHA and declination; lower/upper limb; semidiameter; refraction; small parallax; correct transit time. |
+| Moon | Date/time GHA and declination; limb; horizontal parallax; parallax in altitude; augmented semidiameter; refraction; interpolation at exact UTC. |
+| Stars | Date-appropriate SHA/declination or apparent RA/Dec; no ordinary limb semidiameter; refraction. Existing rounded static catalogue is not accurate enough. |
+| Planets | Date/time coordinates; body-specific apparent/phase corrections where relevant; semidiameter/parallax only where material and supported. |
+
+Do not claim equal accuracy across bodies until each body has its own independent validation set.
+
+## Reverse calculation requirements
+
+Reverse mode is a solver over the same forward calculation functions, not a second implementation of the equations. Initial supported unknowns:
+
+- Longitude from Ho, latitude, GHA and declination.
+- Expected altitude Hc from position and time.
+- Observation time(s) from a target altitude and known position.
+- Latitude from a valid meridian altitude.
+- Ho from Hc and a signed intercept.
+- Transit time for a selected body and longitude.
+- Ex-meridian expected/observed altitude when remaining geometry is known.
+
+Return all valid mathematical branches, with labels (east/west, morning/evening, rising/setting, upper/lower transit). Never silently select one solution. Time solving must bracket roots across a caller-supplied UTC window, handle date rollover and report no-solution/multiple-solution states.
+
+## Safety and product boundaries
+
+- All calculation runs locally in the browser; no observer position or sight data leaves the device.
+- No new backend, cloud database, login, telemetry or remote ephemeris call.
+- Show assumptions, corrections, source and branch choices with every result.
+- A single line of position must not be presented as a fix.
+- Clearly identify manual corrections and approximate star data.
+- Keep the existing navigation disclaimer: this is a learning and calculation aid, not a certified replacement for approved publications, bridge procedures or independent checks.
+
+## Research sources
+
+1. US Naval Observatory, Celestial Navigation Data for Assumed Position and Time: https://aa.usno.navy.mil/data/celnav
+2. US Naval Observatory, Celestial Navigation Resources: https://aa.usno.navy.mil/faq/celnav
+3. NGA, Sight Reduction Tables for Air Navigation, Pub. 249: https://msi.nga.mil/api/publications/download?key=16694508%2FSFH00000%2FPub249Vol1.pdf&type=view
+4. NGA/Bowditch, The American Practical Navigator, Chapter 20: Sight Reduction: https://thenauticalalmanac.com/2024_Bowditch-_American_Practical_Navigator/Volume_1/05_Volume_1_Part_3_Celestial_Navigation/Chapter_20_Sight_Reduction.pdf
+5. Bowditch, Chapter 19: Sight Reductions: https://thenauticalalmanac.com/2019_Bowditch-_American_Practical_Navigator/Volume_1/05-%20Part%203-%20Celestial%20Navigation/Chapter%2019-%20Sight%20Reductions.pdf
+6. Richard D. Fay, Graphical Method for Reducing Latitude Sights to Meridian: https://www.usni.org/magazines/proceedings/1920/december/graphical-method-reducing-latitude-sights-meridian
+7. Capt. H. Subramaniam, Practical Navigation, Nutshell Series Book 1. Repository precedent cites the third edition, Chapter 14 for amplitude and azimuth; an indexed contents listing indicates the Sun, stars, planets and Moon method chapters described above. Edition-specific pages remain to be checked against an authorized copy.
+8. Existing Helm Almanac worked guides: /guides/sight-reduction-intercept-method/ and /guides/sun-sights/.
+
+## Open research items before formula implementation
+
+- Confirm the exact edition in use and verify worked examples for Sections 14.4–14.6, 15.3–15.5, 16.3–16.5 and 17.4–17.6.
+- Confirm the book's correction-table conventions and its treatment of Moon HP/SD, upper/lower limbs and ex-meridian limits.
+- Select a date-specific navigational-star catalogue with epoch, proper motion and coordinate frame metadata.
+- Establish whether the astronomy library's current apparent/geocentric outputs meet the target tolerance for each body; do not infer this from existing broad sanity tests.
+- Establish precision/rounding targets from independent reference cases, not UI convenience.
