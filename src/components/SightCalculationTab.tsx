@@ -226,6 +226,8 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
   const isSunOrMoon = body === 'sun' || body === 'moon';
   const isLimbSight = isSunOrMoon && (limb === 'lower' || limb === 'upper');
   const needsParallaxInput = body !== 'star';
+  const needsUtcDate = mode === 'reduction' || (mode === 'reverse' && reverseMethod !== 'intercept' && reverseMethod !== 'sextant');
+  const needsChronometerTime = mode === 'reduction' || (mode === 'reverse' && ['expected-altitude', 'longitude', 'latitude', 'exmeridian'].includes(reverseMethod));
 
   const buildCorrectionInput = (includeHs = true): CorrectSextantAltitudeInput | Omit<CorrectSextantAltitudeInput, 'hsDegrees'> => {
     const input: Omit<CorrectSextantAltitudeInput, 'hsDegrees'> = {
@@ -724,10 +726,12 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                   <span className="text-xs font-medium">{bodyData?.sourceLabel ?? 'Waiting for valid time'}</span>
                 </div>
               )}
-              <label className="text-xs text-[var(--ink-soft)]">Observation date (UTC)
-                <input type="date" value={utcDate} onChange={event => setUtcDate(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
-              </label>
-              {!(mode === 'reverse' && (reverseMethod === 'time' || reverseMethod === 'meridian')) && (
+              {needsUtcDate && (
+                <label className="text-xs text-[var(--ink-soft)]">Observation date (UTC)
+                  <input type="date" value={utcDate} onChange={event => setUtcDate(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                </label>
+              )}
+              {needsChronometerTime && (
                 <>
                   <label className="text-xs text-[var(--ink-soft)]">Chronometer time (UTC)
                     <input type="time" step="1" value={utcTime} onChange={event => setUtcTime(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
