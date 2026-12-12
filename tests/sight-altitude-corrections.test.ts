@@ -91,6 +91,7 @@ describe('body-specific limb and correction rules', () => {
       ...base, body: 'sun', limb: 'lower',
       semidiameter: { magnitudeMinutes: 16, source: 'nautical-almanac' },
       horizontalParallaxMinutes: 0.15,
+      horizontalParallaxSource: 'nautical-almanac',
     });
     const upper = correctSextantAltitude({
       ...base, body: 'sun', limb: 'upper',
@@ -141,6 +142,7 @@ describe('body-specific limb and correction rules', () => {
     const result = correctSextantAltitude({
       ...base, body: 'moon', limb: 'center',
       horizontalParallaxMinutes: 58,
+      horizontalParallaxSource: 'nautical-almanac',
       refractionCorrection: { valueMinutes: -3.2, source: 'nautical-almanac', note: 'Table value' },
       parallaxCorrection: { valueMinutes: 25, source: 'manual' },
       additionalCorrections: [{ label: 'Additional correction', valueMinutes: 0.2, source: 'manual' }],
@@ -148,6 +150,22 @@ describe('body-specific limb and correction rules', () => {
     assert.equal(result.corrections.find(c => c.kind === 'refraction')!.source, 'nautical-almanac');
     assert.equal(result.corrections.find(c => c.kind === 'parallax')!.source, 'manual');
     assert.equal(result.corrections.find(c => c.kind === 'additional')!.source, 'manual');
+  });
+
+  it('requires provenance for horizontal parallax', () => {
+    assert.throws(() => correctSextantAltitude({
+      ...base, body: 'sun', limb: 'center', horizontalParallaxMinutes: 0.15,
+    }), /source must be identified/);
+  });
+
+  it('warns when a manually entered Moon semidiameter has no augmentation note', () => {
+    const result = correctSextantAltitude({
+      ...base, body: 'moon', limb: 'lower',
+      horizontalParallaxMinutes: 58,
+      horizontalParallaxSource: 'nautical-almanac',
+      semidiameter: { magnitudeMinutes: 16, source: 'manual' },
+    });
+    assert.ok(result.warnings.some(w => w.code === 'MOON_SEMIDiameter_AUGMENTATION_CHECK'.toUpperCase()));
   });
 
   it('marks computed refraction and missing atmosphere inputs as approximate', () => {
