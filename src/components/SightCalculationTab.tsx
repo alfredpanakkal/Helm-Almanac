@@ -310,12 +310,12 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
           warnings.push(...value.warnings.map(item => item.message));
           raw = { result: value };
         } else {
-          const value = reverseMeridianPassageTime(selectedStar
+          const value = reverseMeridianPassageTime(body === 'star'
             ? {
                 kind: 'star',
                 dateUtc: utcDate,
                 longitudeDegrees: observer.lon,
-                shaDegrees: selectedStar.sha,
+                shaDegrees: selectedStar!.sha,
                 shaSource: 'rounded-catalogue',
               }
             : {
@@ -730,13 +730,17 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
               <label className="text-xs text-[var(--ink-soft)]">Observation date (UTC)
                 <input type="date" value={utcDate} onChange={event => setUtcDate(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
               </label>
-              <label className="text-xs text-[var(--ink-soft)]">Chronometer time (UTC)
-                <input type="time" step="1" value={utcTime} onChange={event => setUtcTime(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
-              </label>
-              <label className="text-xs text-[var(--ink-soft)] col-span-2">Chronometer error (seconds)
-                <input type="number" step="0.1" value={chronometerErrorSeconds} onChange={event => setChronometerErrorSeconds(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
-                <span className="block mt-1 text-[10px]">Positive = fast; the error is subtracted from the chronometer reading.</span>
-              </label>
+              {!(mode === 'reverse' && (reverseMethod === 'time' || reverseMethod === 'meridian')) && (
+                <>
+                  <label className="text-xs text-[var(--ink-soft)]">Chronometer time (UTC)
+                    <input type="time" step="1" value={utcTime} onChange={event => setUtcTime(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                  </label>
+                  <label className="text-xs text-[var(--ink-soft)] col-span-2">Chronometer error (seconds)
+                    <input type="number" step="0.1" value={chronometerErrorSeconds} onChange={event => setChronometerErrorSeconds(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                    <span className="block mt-1 text-[10px]">Positive = fast; the error is subtracted from the chronometer reading.</span>
+                  </label>
+                </>
+              )}
             </div>
             {bodyData && (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 rounded-lg bg-[var(--paper-dim)] p-3 text-xs">
