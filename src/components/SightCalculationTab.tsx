@@ -487,6 +487,9 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
       const starWarnings = data.shaSource === 'rounded-catalogue'
         ? ['Star SHA and declination use rounded static catalogue values. Use date-specific Nautical Almanac data for precise work.']
         : [];
+      const planetPhaseWarnings = body === 'venus'
+        ? ['Venus phase correction is not applied automatically. Check the applicable almanac procedure for centre-of-light observations.']
+        : [];
 
       if (mode === 'reduction') {
         const corrected = correctSextantAltitude(buildCorrectionInput(true) as CorrectSextantAltitudeInput);
@@ -496,7 +499,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
           { label: 'Apparent altitude (Ha)', value: formatDegrees(corrected.haDegrees) },
           { label: 'Observed altitude (Ho)', value: formatDegrees(ho) },
         ]);
-        let warnings = corrected.warnings.map(item => item.message).concat(starWarnings);
+        let warnings = corrected.warnings.map(item => item.message).concat(starWarnings, planetPhaseWarnings);
         let diagram: DiagramData | undefined;
         let raw: Record<string, unknown>;
         let title = methodLabel(reductionMethod);
@@ -1121,6 +1124,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
               <li>Sun and Moon semidiameter, and solar-system body horizontal parallax, are calculated from geocentric ephemeris distance. You may enter an almanac or manual override.</li>
               <li>Moon limb sights also apply geometric semidiameter augmentation from the calculated horizontal parallax. Do not add a separate augmentation a second time.</li>
               <li>Automatic refraction uses an approximation unless you enter the applicable tabular correction.</li>
+              <li>Venus phase correction is not automatic; the result includes a warning when Venus is selected.</li>
               <li>Static star SHA and declination are rounded catalogue values, not a date-specific Nautical Almanac.</li>
             </ul>
           </section>
