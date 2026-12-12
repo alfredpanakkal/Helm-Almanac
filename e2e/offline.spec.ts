@@ -104,6 +104,27 @@ test('Sight Calculation loads, runs a reverse sight and remains available offlin
   await expect(page.getByTestId('sight-calculation-heading')).toBeVisible();
 });
 
+
+test('Sight Calculation accepts Almanac star data and reverses a sextant sight', async ({ page }) => {
+  await openFreshApp(page);
+  await page.locator('#tab-sight').click();
+  await expect(page.getByTestId('sight-calculation-heading')).toBeVisible();
+
+  await page.getByTestId('sight-body-select').selectOption('star');
+  await page.getByTestId('sight-star-sha').fill('100');
+  await page.getByTestId('sight-star-dec').fill('20');
+  await page.getByTestId('sight-calculate').click();
+  await expect(page.getByTestId('sight-calculation-result')).toBeVisible();
+  await expect(page.getByText('User-supplied Nautical Almanac SHA and declination inputs')).toBeVisible();
+  await expect(page.getByText(/rounded static star catalogue/)).toHaveCount(0);
+
+  await page.getByTestId('sight-mode-reverse').click();
+  await page.getByTestId('sight-reverse-method').selectOption('sextant');
+  await page.getByTestId('sight-calculate').click();
+  await expect(page.getByTestId('sight-calculation-result')).toBeVisible();
+  await expect(page.getByText('Calculated sextant altitude (Hs)')).toBeVisible();
+});
+
 test('first visit renders the Almanac under a reproducible 2G-like network profile', async ({ page }) => {
   const session = await page.context().newCDPSession(page);
   await session.send('Network.enable');
