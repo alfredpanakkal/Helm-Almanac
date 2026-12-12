@@ -837,6 +837,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.08fr)_minmax(300px,0.92fr)] gap-4 items-start">
         <form onSubmit={handleCalculate} className="rounded-xl border border-[var(--line)] bg-[var(--card)] p-3 sm:p-4 space-y-4">
+          {(mode === 'reduction' || reverseMethod === 'sextant') && (
           <section className="space-y-2 border-b border-[var(--line)] pb-3">
             <h3 className="text-sm font-semibold">Correction convention</h3>
             <div className="grid grid-cols-2 gap-2" role="group" aria-label="Correction convention">
@@ -845,6 +846,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
             </div>
             <p className="text-[10px] leading-relaxed text-[var(--ink-soft)]">{correctionConvention === 'uk' ? 'UK body-specific correction sequence. Main correction is separate from index error and dip; no correction-table data is embedded.' : 'Existing US correction sequence and signs are preserved.'}</p>
           </section>
+          )}
           <section className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-semibold">Celestial body and time</h3>
