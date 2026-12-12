@@ -588,48 +588,8 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
           { label: 'Reversed observed altitude (Ho)', value: formatDegrees(value.observedAltitudeDegrees) },
         ]);
         raw = { result: value };
-      } else if (reverseMethod === 'time') {
-        const value = reverseObservationTimeFromAltitude({
-          dateUtc: utcDate,
-          body,
-          targetAltitudeDegrees: getTargetHo(),
-          latitudeDegrees: observer.lat,
-          longitudeDegrees: observer.lon,
-          shaDegrees: data.sha,
-          declinationDegrees: body === 'star' ? data.dec : undefined,
-          shaSource: body === 'star' ? 'rounded-catalogue' : undefined,
-          scanStepMinutes: parseNumber('Time search interval', timeScanStepMinutes, 1, 15),
-        });
-        rows = rows.concat(value.solutions.map((solution, index) => ({
-          label: 'Time solution ' + (index + 1) + ' · ' + solution.direction,
-          value: solution.utc.replace('T', ' ').replace('Z', ' UTC') + ' · Ho ' + formatDegrees(solution.altitudeDegrees),
-        })));
-        if (value.solutions.length === 0) rows.push({ label: 'Time solutions', value: 'No solution on this UTC date' });
-        warnings = warnings.concat(value.warnings.map(item => item.message));
-        raw = { result: value };
       } else {
-        const value = reverseMeridianPassageTime(body === 'star'
-          ? {
-              kind: 'star',
-              dateUtc: utcDate,
-              longitudeDegrees: observer.lon,
-              shaDegrees: data.sha!,
-              shaSource: 'rounded-catalogue',
-            }
-          : {
-              kind: 'body',
-              body,
-              dateUtc: utcDate,
-              latitudeDegrees: observer.lat,
-              longitudeDegrees: observer.lon,
-            });
-        rows = rows.concat([
-          { label: 'Meridian passage UTC', value: value.transitUtc.replace('T', ' ').replace('Z', ' UTC') },
-          { label: 'On requested UTC date', value: value.fallsOnRequestedUtcDate ? 'Yes' : 'No — adjacent date' },
-          { label: 'Precision', value: value.precision },
-        ]);
-        warnings = warnings.concat(value.warnings.map(item => item.message));
-        raw = { result: value };
+        throw new RangeError('Unsupported reverse calculation.');
       }
 
       setResult({
