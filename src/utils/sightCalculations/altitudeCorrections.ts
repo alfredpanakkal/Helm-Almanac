@@ -359,7 +359,10 @@ export function correctSextantAltitude(
       const signedSemidiameter = input.limb === 'lower'
         ? semidiameter.magnitudeMinutes
         : -semidiameter.magnitudeMinutes;
-      addCorrection(corrections, 'semidiameter', 'Geocentric semidiameter (' + input.limb + ' limb)',
+      const semidiameterLabel = convention === 'uk' && input.body === 'moon'
+        ? 'UK lunar semidiameter (' + input.limb + ' limb)'
+        : 'Geocentric semidiameter (' + input.limb + ' limb)';
+      addCorrection(corrections, 'semidiameter', semidiameterLabel,
         signedSemidiameter, correctionSource(semidiameter.source),
         semidiameter.note ?? 'Geocentric value; lower limb is added and upper limb is subtracted.');
       if (input.body === 'moon' && convention === 'us') {
