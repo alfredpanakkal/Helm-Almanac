@@ -96,6 +96,19 @@ describe('UK body-specific total correction convention', () => {
     assert.equal(jupiter.corrections.find(item => item.kind === 'parallax')!.valueMinutes, 0);
   });
 
+  it('rejects a non-zero manual parallax override for UK Jupiter/Saturn sights', () => {
+    assert.throws(() => correctSextantAltitude({
+      correctionConvention: 'uk',
+      body: 'planet',
+      planetParallaxApplicable: false,
+      limb: 'center',
+      hsDegrees: 25,
+      indexCorrectionMinutes: 0,
+      heightOfEyeMeters: 0,
+      parallaxCorrection: { valueMinutes: 0.1, source: 'manual' },
+    }), /does not apply parallax to Jupiter or Saturn/);
+  });
+
   it('requires explicit planet identity applicability in the UK convention', () => {
     assert.throws(() => correctSextantAltitude({
       correctionConvention: 'uk',
