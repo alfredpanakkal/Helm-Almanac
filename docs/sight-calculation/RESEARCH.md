@@ -114,7 +114,7 @@ For a sight near meridian passage:
 
 Here TZD = 90° - Ho. The equation must be evaluated with a numerically stable haversine implementation and the result checked to lie in [0, 1]. The method's branch and sign depend on upper/lower transit and the body's position relative to the elevated pole. The first implementation must match textbook cases; do not infer a universal validity time window. Derive and display the applicable limit from method and geometry, and reject sights outside it.
 
-Formula correction carried into this specification: the equivalent cosine relationship is cos(MZD) = cos(TZD) + cos(L) cos(d) (1 - cos(LHA)). The haversine expression is preferred for numerical stability.
+Equivalent cosine relationship: cos(MZD) = cos(TZD) + cos(L) cos(d) (1 - cos(LHA)). The haversine expression is preferred for numerical stability. The first implementation is scoped to sights near upper transit; lower-transit ex-meridian reduction needs its own derivation and textbook validation before it is enabled.
 
 ## Altitude correction policy
 
@@ -172,7 +172,7 @@ Return all valid mathematical branches, with labels (east/west, morning/evening,
 5. Bowditch, Chapter 19: Sight Reductions: https://thenauticalalmanac.com/2019_Bowditch-_American_Practical_Navigator/Volume_1/05-%20Part%203-%20Celestial%20Navigation/Chapter%2019-%20Sight%20Reductions.pdf
 6. Richard D. Fay, Graphical Method for Reducing Latitude Sights to Meridian: https://www.usni.org/magazines/proceedings/1920/december/graphical-method-reducing-latitude-sights-meridian
 7. Capt. H. Subramaniam, Practical Navigation, Nutshell Series Book 1. Repository precedent cites the third edition, Chapter 14 for amplitude and azimuth; an indexed contents listing indicates the Sun, stars, planets and Moon method chapters described above. Edition-specific pages remain to be checked against an authorized copy.
-8. Existing Helm Almanac worked guides: /guides/sight-reduction-intercept-method/ and /guides/sun-sights/.
+8. Existing Helm Almanac worked guides: [Intercept method](../../public/guides/sight-reduction-intercept-method/index.html) and [Sun sights](../../public/guides/sun-sights/index.html).
 
 ## Open research items before formula implementation
 
