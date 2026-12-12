@@ -11,13 +11,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: helm-almanac-ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -25,11 +25,37 @@ jobs:
         uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.4
-      - name: Install dependencies
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install project dependencies
         run: bun install --frozen-lockfile
-      - name: Run tests
+      - name: Run unit tests
         run: bun run test
       - name: Type-check
         run: bun run lint
       - name: Build
         run: bun run build
+      - name: Install browser verification tools
+        run: npm install --no-save --package-lock=false --legacy-peer-deps @playwright/test@1.66.0 @lhci/cli@0.16.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run offline and constrained-network browser tests
+        run: bun run test:e2e
+      - name: Run Lighthouse mobile audit
+        run: |
+          export CHROME_PATH="$(find "$HOME/.cache/ms-playwright" -type f -name chrome -perm -111 -print -quit)"
+          test -n "$CHROME_PATH"
+          bun run perf:lighthouse
+      - name: Upload browser and Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase-5-performance-reports
+          path: |
+            playwright-report/
+            test-results/
+            lighthouse-report/
+          if-no-files-found: ignore
+          retention-days: 14

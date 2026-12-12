@@ -18,12 +18,12 @@ import {
   Loader2,
   Bookmark
 } from 'lucide-react';
-import { 
-  formatNautical, 
-  getDeviceTimeAndOffset, 
-  getExpectedTimezoneOffsetFromCoords, 
-  formatUTCOffset 
-} from '../utils/astronomy';
+import { formatNautical } from '../utils/formatNautical';
+import {
+  getDeviceTimeAndOffset,
+  getExpectedTimezoneOffsetFromCoords,
+  formatUTCOffset
+} from '../utils/deviceTime';
 import { loadCachedWaypoints, saveWaypointToCache, deleteWaypointFromCache, SavedWaypoint } from '../utils/storage';
 import { subscribeToDataChanges } from '../utils/localStore';
 
@@ -41,7 +41,7 @@ const PRESET_LOCATIONS = [
   { name: "Cape of Good Hope", lat: -34.35, lon: 18.47, timezone: 2 },
 ];
 
-export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChange }) => {
+export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onChange }) => {
   const [showWaypoints, setShowWaypoints] = useState(false);
   const [waypointName, setWaypointName] = useState('');
   const [savedWaypoints, setSavedWaypoints] = useState<SavedWaypoint[]>([]);
@@ -501,15 +501,16 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
             </div>
 
             <div>
-              <label className="block text-[9px] font-mono uppercase tracking-wider text-[var(--ink-soft)] mb-1 flex items-center gap-1">
+              <label htmlFor="observer-timezone" className="block text-[9px] font-mono uppercase tracking-wider text-[var(--ink-soft)] mb-1 flex items-center gap-1">
                 UTC Offset
               </label>
               <select
+                id="observer-timezone"
                 value={observer.timezone}
                 onChange={(e) => handleTimezoneChange(parseFloat(e.target.value))}
                 className="w-full text-xs font-mono p-1.5 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none cursor-pointer"
               >
-                {Array.from({ length: 55 }, (_, i) => (i - 24) / 2).map((offset) => (
+                {Array.from({ length: 57 }, (_, i) => (i - 28) / 2).map((offset) => (
                   <option key={offset} value={offset}>
                     {formatUTCOffset(offset)}
                   </option>
@@ -618,4 +619,4 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
       )}
     </section>
   );
-};
+});

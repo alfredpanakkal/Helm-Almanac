@@ -1,0 +1,126 @@
+import { writeFile } from 'node:fs/promises';
+import { expect, test } from '@playwright/test';
+
+async function openFreshApp(page: import('@playwright/test').Page) {
+  // Keep optional feature prefetch disabled so this reflects a first visit on a
+  // constrained connection, not an idle prefetch on a fast desktop connection.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', {
+      configurable: true,
+      get: () => ({ effectiveType: '2g', saveData: true }),
+    });
+  });
+  await page.goto('/');
+  await page.waitForFunction(
+    () => Boolean(navigator.serviceWorker?.controller),
+    undefined,
+    { timeout: 60_000 },
+  );
+  await expect(page.locator('#tab-almanac')).toBeVisible();
+}
+
+async function readAppCachePaths(page: import('@playwright/test').Page) {
+  return page.evaluate(async () => {
+    const cacheName = (await caches.keys()).find((name) => name.startsWith('helm-almanac-'));
+    if (!cacheName) return [];
+    const cache = await caches.open(cacheName);
+    return (await cache.keys()).map((request) => new URL(request.url).pathname);
+  });
+}
+
+test('first visit caches the shell and Almanac, not untouched lazy features', async ({ page }) => {
+  await openFreshApp(page);
+
+  const timezoneOptions = await page.locator('#observer-timezone option').allTextContents();
+  expect(timezoneOptions).toHaveLength(57);
+  expect(timezoneOptions[0]).toBe('UTC-14');
+  expect(timezoneOptions.at(-1)).toBe('UTC+14');
+
+  const manifest = await page.evaluate(async () => (await fetch('/manifest.json')).json()) as Record<string, { file?: string }>;
+  const almanacEntry = Object.entries(manifest).find(([key]) => key.endsWith('/AlmanacTab.tsx'));
+  const starEntry = Object.entries(manifest).find(([key]) => key.endsWith('/StarChartTab.tsx'));
+  expect(almanacEntry?.[1].file).toBeTruthy();
+  expect(starEntry?.[1].file).toBeTruthy();
+
+  const cachedPaths = await readAppCachePaths(page);
+  expect(cachedPaths).toContain('/');
+  expect(cachedPaths).toContain('/' + almanacEntry![1].file);
+  expect(cachedPaths).not.toContain('/' + starEntry![1].file);
+});
+
+test('Almanac survives an offline reload and an unopened feature reports its first-download requirement', async ({ page, context }) => {
+  await openFreshApp(page);
+
+  await page.evaluate(() => localStorage.setItem('phase5-user-data-check', 'preserved'));
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('#tab-almanac')).toBeVisible();
+  await expect(page.locator('#tab-almanac')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('phase5-user-data-check'))).toBe('preserved');
+
+  await page.locator('#tab-stars').click();
+  await expect(page.getByRole('alert')).toContainText('needs one initial download');
+});
+
+test('a lazy feature works offline after its first online visit', async ({ page, context }) => {
+  await openFreshApp(page);
+
+  await page.locator('#tab-stars').click();
+  await expect(page.getByText('Sky View (Stereographic Polar Projection)')).toBeVisible();
+
+  const manifest = await page.evaluate(async () => (await fetch('/manifest.json')).json()) as Record<string, { file?: string }>;
+  const starEntry = Object.entries(manifest).find(([key]) => key.endsWith('/StarChartTab.tsx'));
+  expect(starEntry?.[1].file).toBeTruthy();
+
+  const cachedPaths = await readAppCachePaths(page);
+  expect(cachedPaths).toContain('/' + starEntry![1].file);
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByText('Sky View (Stereographic Polar Projection)')).toBeVisible();
+});
+
+test('first visit renders the Almanac under a reproducible 2G-like network profile', async ({ page }) => {
+  const session = await page.context().newCDPSession(page);
+  await session.send('Network.enable');
+  await session.send('Network.emulateNetworkConditions', {
+    offline: false,
+    latency: 800,
+    downloadThroughput: (256 * 1024) / 8,
+    uploadThroughput: (64 * 1024) / 8,
+    connectionType: 'cellular2g',
+  });
+
+  const startedAt = Date.now();
+  await openFreshApp(page);
+  const elapsedMs = Date.now() - startedAt;
+  const metrics = await page.evaluate(() => {
+    const paints = performance.getEntriesByType('paint');
+    const fcp = paints.find((entry) => entry.name === 'first-contentful-paint')?.startTime ?? null;
+    const resources = performance.getEntriesByType('resource') as PerformanceResourceTiming[];
+    return {
+      firstContentfulPaintMs: fcp,
+      transferredBytes: resources.reduce((sum, entry) => sum + entry.transferSize, 0),
+      resourceCount: resources.length,
+    };
+  });
+
+  const metricsReport = {
+    profile: { latencyMs: 800, downloadKbps: 256, uploadKbps: 64 },
+    timeToAlmanacMs: elapsedMs,
+    ...metrics,
+  };
+  await writeFile(
+    test.info().outputPath('2g-first-visit-metrics.json'),
+    JSON.stringify(metricsReport, null, 2),
+    'utf8',
+  );
+  await test.info().attach('2g-first-visit-metrics.json', {
+    body: JSON.stringify(metricsReport, null, 2),
+    contentType: 'application/json',
+  });
+
+  expect(metrics.firstContentfulPaintMs).not.toBeNull();
+  expect(elapsedMs).toBeLessThan(120_000);
+  await session.detach();
+});

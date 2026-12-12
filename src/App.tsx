@@ -1,9 +1,8 @@
 import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { ObserverPosition } from './types';
 import { HeaderControls } from './components/HeaderControls';
-import { AlmanacTab } from './components/AlmanacTab';
-
-import { formatNautical } from './utils/astronomy';
+import { FeatureLoadErrorBoundary } from './components/FeatureLoadErrorBoundary';
+import { formatNautical } from './utils/formatNautical';
 import { Compass, MapPin, Calendar, Clock, Info, Navigation, Bookmark } from 'lucide-react';
 import { 
   loadCachedObserver, 
@@ -12,6 +11,10 @@ import {
   saveCachedTab 
 } from './utils/storage';
 import { loadUserPreferences, subscribeToDataChanges } from './utils/localStore';
+
+const AlmanacTab = lazy(() =>
+  import('./components/AlmanacTab').then(({ AlmanacTab }) => ({ default: AlmanacTab }))
+);
 
 
 const StarChartTab = lazy(() =>
@@ -44,6 +47,19 @@ const TabLoadingFallback = () => (
     Loading workspace…
   </div>
 );
+
+function UtcClock() {
+  const [utcClock, setUtcClock] = useState(() => new Date().toISOString().substring(11, 19));
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setUtcClock(new Date().toISOString().substring(11, 19));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  return <span>UTC Clock: {utcClock} UTC</span>;
+}
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<'almanac' | 'stars' | 'compass' | 'myhelm' | 'about'>(() => {
@@ -98,15 +114,6 @@ export default function App() {
       media.removeEventListener('change', applyTheme);
       unsubscribe();
     };
-  }, []);
-
-  const [utcClock, setUtcClock] = useState(() => new Date().toISOString().substring(11, 19));
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setUtcClock(new Date().toISOString().substring(11, 19));
-    }, 1000);
-    return () => clearInterval(timer);
   }, []);
 
   return (
@@ -179,36 +186,38 @@ export default function App() {
 
           {/* RENDER ACTIVE SCREEN */}
           <div className="flex-1">
-            <Suspense fallback={<TabLoadingFallback />}>
-              {activeTab === 'almanac' && (
-                <AlmanacTab
-                  observer={observer}
-                  selectedStarName={selectedStar}
-                  onSelectStar={setSelectedStar}
-                  onUseAzimuth={(body, azimuth) => {
-                    setAzimuthTransfer({ body, azimuth, date: observer.date, time: observer.time, lat: observer.lat, lon: observer.lon });
-                    setActiveTab('compass');
-                  }}
-                />
-              )}
-              {activeTab === 'stars' && (
-                <StarChartTab
-                  observer={observer}
-                  selectedStarName={selectedStar}
-                  onSelectStar={setSelectedStar}
-                />
-              )}
-              {activeTab === 'compass' && (
-                <CompassTab
-                  observer={observer}
-                  azimuthTransfer={azimuthTransfer}
-                />
-              )}
-              {activeTab === 'myhelm' && (
-                <MyHelmTab observer={observer} onChangeObserver={setObserver} />
-              )}
-              {activeTab === 'about' && <AboutTab observer={observer} onChangeObserver={setObserver} />}
-            </Suspense>
+            <FeatureLoadErrorBoundary key={activeTab}>
+              <Suspense fallback={<TabLoadingFallback />}>
+                {activeTab === 'almanac' && (
+                  <AlmanacTab
+                    observer={observer}
+                    selectedStarName={selectedStar}
+                    onSelectStar={setSelectedStar}
+                    onUseAzimuth={(body, azimuth) => {
+                      setAzimuthTransfer({ body, azimuth, date: observer.date, time: observer.time, lat: observer.lat, lon: observer.lon });
+                      setActiveTab('compass');
+                    }}
+                  />
+                )}
+                {activeTab === 'stars' && (
+                  <StarChartTab
+                    observer={observer}
+                    selectedStarName={selectedStar}
+                    onSelectStar={setSelectedStar}
+                  />
+                )}
+                {activeTab === 'compass' && (
+                  <CompassTab
+                    observer={observer}
+                    azimuthTransfer={azimuthTransfer}
+                  />
+                )}
+                {activeTab === 'myhelm' && (
+                  <MyHelmTab observer={observer} onChangeObserver={setObserver} />
+                )}
+                {activeTab === 'about' && <AboutTab observer={observer} onChangeObserver={setObserver} />}
+              </Suspense>
+            </FeatureLoadErrorBoundary>
           </div>
 
         </article>
@@ -225,7 +234,7 @@ export default function App() {
             </p>
           </div>
           <div>
-            <span>UTC Clock: {utcClock} UTC</span>
+            <UtcClock />
           </div>
           <nav
             aria-label="Public navigation resources"

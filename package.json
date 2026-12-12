@@ -11,6 +11,8 @@
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
+    "test:e2e": "playwright test",
+    "perf:lighthouse": "lhci autorun --config=./lighthouserc.json",
     "seo:check": "node scripts/seo-check.mjs"
   },
   "dependencies": {
