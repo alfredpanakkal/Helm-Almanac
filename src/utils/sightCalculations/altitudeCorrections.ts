@@ -244,6 +244,10 @@ export function correctSextantAltitude(
   if (convention === 'uk' && input.body === 'planet' && input.planetParallaxApplicable === undefined) {
     throw new RangeError('UK planet sights must explicitly identify whether parallax applies (Venus/Mars: yes; Jupiter/Saturn: no).');
   }
+  if (convention === 'uk' && input.body === 'planet' && input.planetParallaxApplicable === true &&
+      input.horizontalParallaxMinutes === undefined && input.parallaxCorrection === undefined) {
+    throw new RangeError('UK Venus/Mars sights require horizontal parallax or a supplied parallax-in-altitude correction.');
+  }
   if (convention === 'uk' && input.body === 'planet' &&
       input.planetParallaxApplicable === false && input.parallaxCorrection?.valueMinutes !== undefined &&
       input.parallaxCorrection.valueMinutes !== 0) {
