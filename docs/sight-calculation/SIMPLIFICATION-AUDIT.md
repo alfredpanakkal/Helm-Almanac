@@ -89,7 +89,7 @@ The safest implementation path is to extend the existing correction engine and p
 
 Geocentric distance is available in AU for the Sun, Moon and supported planets. It is a model output from Astronomy Engine's geocentric `GeoVector`, with light-time correction and aberration enabled. Phase 3 uses it only with explicitly adopted body/Earth radii and keeps it distinct from topocentric observer-to-body range.
 
-Validation status is tracked by the PR's current CI run. The required unit tests, type-check, build and offline browser tests must all pass before Phase 2 is accepted.
+Phase 2 was accepted after CI run #435 passed unit tests, type-check, build, offline/constrained-network browser tests and the Lighthouse mobile audit. Phase 3 verification is tracked by the current PR CI run.
 
 ## Phase 3 implementation record
 
