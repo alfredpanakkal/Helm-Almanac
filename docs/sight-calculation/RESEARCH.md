@@ -254,6 +254,7 @@ Implemented in src/utils/sightCalculations/reverseCalculations.ts.
 
 - Expected altitude, longitude, meridian latitude and meridian passage reuse the forward calculation modules.
 - Reverse intercept calculates Ho = Hc + signed intercept / 60.
+- Reverse sextant reading numerically inverts the shared Hs→Ho correction engine, preserving dip, refraction, parallax, semidiameter and supplied correction provenance.
 - Reverse ex-meridian inverts the upper/lower haversine equation and returns corrected observed altitude Ho.
 - Reverse time scans a UTC day using the local astronomy engine, brackets all altitude crossings, refines them by bisection and checks local extrema for tangent or closely spaced rising/setting solutions.
 - All valid time solutions are returned. The solver does not silently choose morning or evening.
