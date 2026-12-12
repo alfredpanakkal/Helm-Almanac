@@ -742,6 +742,17 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                   <span className="text-xs font-medium">{bodyData?.sourceLabel ?? 'Waiting for valid time'}</span>
                 </div>
               )}
+              {body === 'star' && (
+                <div className="col-span-2 grid grid-cols-2 gap-3 rounded-lg bg-[var(--paper-dim)] p-3">
+                  <label className="text-xs text-[var(--ink-soft)]">SHA override (°)
+                    <input type="number" min="0" max="360" step="0.0001" value={starShaOverride} onChange={event => setStarShaOverride(event.target.value)} placeholder="Optional Almanac SHA" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                  </label>
+                  <label className="text-xs text-[var(--ink-soft)]">Declination override (°)
+                    <input type="number" min="-90" max="90" step="0.0001" value={starDeclinationOverride} onChange={event => setStarDeclinationOverride(event.target.value)} placeholder="Optional Almanac Dec" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                  </label>
+                  <p className="col-span-2 text-[10px] leading-relaxed text-[var(--ink-soft)]">Enter both date-specific SHA and declination from the Nautical Almanac. Leave both blank to use the rounded built-in star catalogue.</p>
+                </div>
+              )}
               {needsUtcDate && (
                 <label className="text-xs text-[var(--ink-soft)]">Observation date (UTC)
                   <input type="date" value={utcDate} onChange={event => setUtcDate(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
