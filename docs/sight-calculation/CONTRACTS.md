@@ -214,13 +214,13 @@ The production TypeScript definitions are in src/utils/sightCalculations/types.t
 
 - Horizontal parallax input requires provenance (manual or Nautical Almanac).
 - Direct parallax-in-altitude correction and horizontal parallax cannot both be supplied.
-- Moon sights require parallax data and a semidiameter for lower/upper limb observations.
+- Moon sights require horizontal parallax and geocentric semidiameter for lower/upper limb observations. The correction engine calculates topocentric semidiameter augmentation from horizontal parallax and apparent altitude, then applies it with the selected limb sign.
 - Moon semidiameter is an unsigned magnitude; the selected limb applies its sign.
 - Star sights cannot accept parallax or semidiameter.
 - Bennett refraction is marked computed/approximate; manually supplied or Nautical Almanac refraction retains its source.
 - The engine returns a signed correction ledger and warnings, including missing atmospheric defaults and omitted solar-system parallax.
 
-The executable result includes Ha and Ho separately. This is necessary because refraction and parallax are calculated from apparent altitude Ha, not from Hs.
+The executable result includes Ha and Ho separately. This is necessary because refraction, parallax and lunar semidiameter augmentation are calculated from apparent altitude Ha, not from Hs.
 
 
 ## Phase 3 method contracts
