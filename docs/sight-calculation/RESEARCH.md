@@ -101,20 +101,34 @@ A single sight produces a position line, not a complete fix. A fix requires inte
 
 ### 4. Ex-meridian
 
-Use the spherical triangle rather than a memorized approximate correction alone. Define haversine:
+Use the spherical triangle to reduce an ex-meridian altitude to the selected meridian. Define haversine:
 
-    hav(x) = (1 - cos(x)) / 2
+    hav(x) = sin²(x / 2)
 
-For a sight near meridian passage:
+Let P be the angular distance from the selected meridian: distance from LHA 000° for upper transit, or from LHA 180° for lower transit.
 
-    hav(MZD) = hav(TZD) - hav(LHA) × cos(L) × cos(d)
+For upper transit:
+
+    hav(MZD) = hav(TZD) - hav(P) × cos(L) × cos(d)
+
+For lower transit:
+
+    hav(MZD) = hav(TZD) + hav(P) × cos(L) × cos(d)
+
+Then:
+
     MZD = 2 asin(sqrt(hav(MZD)))
     HoMeridian = 90° - MZD
     reduction to meridian = HoMeridian - Ho = TZD - MZD
 
-Here TZD = 90° - Ho. The equation must be evaluated with a numerically stable haversine implementation and the result checked to lie in [0, 1]. The method's branch and sign depend on upper/lower transit and the body's position relative to the elevated pole. The first implementation must match textbook cases; do not infer a universal validity time window. Derive and display the applicable limit from method and geometry, and reject sights outside it.
+Here TZD = 90° - Ho. The upper-transit reduction is added to Ho; the lower-transit reduction is subtracted. Check the haversine domain [0, 1] and clamp only tiny floating-point overshoot.
 
-Equivalent cosine relationship: cos(MZD) = cos(TZD) + cos(L) cos(d) (1 - cos(LHA)). The haversine expression is preferred for numerical stability. The first implementation is scoped to sights near upper transit; lower-transit ex-meridian reduction needs its own derivation and textbook validation before it is enabled.
+The exact spherical relation is used by the implementation. Bowditch's conventional table workflow instead obtains an altitude factor and a correction from its ex-meridian tables; the correction is added near upper transit and subtracted near lower transit. Do not claim the code reproduces Table 24/25 interpolation.
+
+The Subramaniam method's ex-meridian limit (EML) is a separate constraint obtained from Nautical Tables. The approximate rule is to use the meridian zenith distance (same-name latitude/declination difference, or contrary-name sum) as minutes of time, rounded to a whole minute. The application accepts an exact table limit when supplied. For lower transit it does not infer an upper-transit limit; an explicit table limit is required before treating the reduction as within limits.
+
+The general rule of thumb is advisory only. Near-zenith sights are unreliable; the app warns when MZD is below 4°. A sight outside its configured limit is not silently accepted as a normal ex-meridian result.
+
 
 ## Altitude correction policy
 
@@ -189,6 +203,19 @@ The shared engine is implemented in src/utils/sightCalculations/altitudeCorrecti
 Reference for Bennett's apparent-altitude formula and pressure/temperature scaling: Jean Meeus, Astronomical Algorithms, Chapter 16 (formula 16.3), and the British Astronomical Association's summary: https://britastro.org/2019/atmospheric-refraction. The USNO Celestial Navigation Data page remains the reference for Nautical Almanac-style correction output: https://aa.usno.navy.mil/data/celnav.
 
 This approximation is a calculation aid, not a replacement for the correction values in the applicable Nautical Almanac, particularly at low altitude or in unusual atmospheric conditions.
+
+
+## Phase 3 implementation: meridian passage and ex-meridian
+
+Implemented in src/utils/sightCalculations/meridianPassage.ts and exMeridian.ts.
+
+- Meridian latitude solves upper and lower transit branches with signed latitude/declination and north/south-of-zenith branch selection. The two branches remain visible when the input does not resolve them.
+- Body transit time uses Astronomy Engine's hour-angle search at the actual observer latitude and longitude. Star transit solves GHA Aries + SHA + east-positive longitude = 360°. Rounded static-catalogue SHA is marked approximate; Nautical Almanac SHA retains its input provenance.
+- Ex-meridian reduction uses the upper/lower spherical haversine relationships and returns the signed correction, meridian altitude, latitude branch, azimuth and perpendicular position-line direction.
+- An exact Nautical Tables EML can be supplied. If absent, upper transit uses only the approximate Subramaniam rule; lower-transit limit is explicitly unverified and cannot be treated as within limit.
+- This is not a reproduction of the book's Table 24/25 altitude-factor interpolation. The numerical geometry is solved directly and the distinction is visible in the result.
+
+References: Bowditch Chapter 20, Sections 2012–2013 (meridian altitude, reduction to meridian, transit time and star transit); Capt. H. Subramaniam, Practical Navigation, ex-meridian method and EML; MarineWise's explanation of the general limit and near-zenith caution.
 
 ## Open research items before formula implementation
 
