@@ -7,6 +7,7 @@ import {
   reverseObservationTimeFromAltitude,
   reverseObservedAltitudeFromExMeridian,
   reverseLongitudeByChronometer,
+  reverseLatitudeFromMeridian,
 } from '../src/utils/sightCalculations/reverseCalculations';
 import { calculateExMeridian } from '../src/utils/sightCalculations/exMeridian';
 import { calculateIntercept } from '../src/utils/sightCalculations/interceptMethod';
@@ -41,6 +42,17 @@ describe('reverse altitude and longitude calculations', () => {
       interceptNm: forward.interceptNm,
     });
     assert.ok(Math.abs(reverse.observedAltitudeDegrees - forward.observedAltitudeDegrees) < 1e-10);
+  });
+
+
+  it('reverses a known meridian altitude to latitude', () => {
+    const result = reverseLatitudeFromMeridian({
+      transit: 'upper',
+      observedAltitudeDegrees: 60,
+      declinationDegrees: 10,
+      bodyBearing: 'south',
+    });
+    assert.ok(Math.abs(result.selectedLatitudeDegrees! - 40) < 1e-10);
   });
 
   it('reuses the forward longitude solver for reverse longitude', () => {
