@@ -21,6 +21,7 @@ describe('longitude by chronometer', () => {
     assert.ok(Math.abs(result.solutions[0].computedAltitudeDegrees -
       workedExample.observedAltitudeDegrees) < 1e-8);
     assert.ok(result.solutions[0].azimuthDegrees !== null);
+    assert.ok(Math.abs(result.solutions[0].azimuthDegrees! - 282.2243) < 0.01);
     assert.ok(result.solutions[0].positionLineBearingDegrees !== null);
   });
 
