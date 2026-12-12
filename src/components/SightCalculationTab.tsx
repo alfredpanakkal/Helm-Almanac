@@ -456,8 +456,10 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
             { label: 'Target observed altitude (Ho)', value: formatDegrees(parseNumber('Target observed altitude (Ho)', targetHoDegrees, 0, 90)) },
             { label: 'Calculated sextant altitude (Hs)', value: formatDegrees(value.hsDegrees) },
             { label: 'Apparent altitude (Ha)', value: formatDegrees(value.corrected.haDegrees) },
+            ...(correctionConvention === 'uk' ? [{ label: 'UK Total Correction (Ha → Ho)', value: (value.corrected.mainCorrectionMinutes >= 0 ? '+' : '') + value.corrected.mainCorrectionMinutes.toFixed(3) + '′' }] : []),
           ];
-          warnings.push(...value.corrected.warnings.map(item => item.message));
+          warnings.push(...value.corrected.warnings.map(item => item.message), ...ukConventionWarnings,
+            ...(body === 'venus' || body === 'mars' ? [bodyLabel + ' phase / centre-of-light correction is not applied automatically.'] : []));
           raw = { result: value };
         }
 
@@ -493,6 +495,9 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
       const planetPhaseWarnings = body === 'venus' || body === 'mars'
         ? [bodyLabel + ' phase / centre-of-light correction is not applied automatically; verify the applicable correction before relying on the sight.']
         : [];
+      const ukConventionWarnings = correctionConvention === 'uk'
+        ? ['UK correction components are calculated directly; printed total-correction table lookups are not embedded. Verify any required tabular adjustment before relying on the sight.']
+        : [];
 
       if (mode === 'reduction') {
         const corrected = correctSextantAltitude(buildCorrectionInput(true) as CorrectSextantAltitudeInput);
@@ -503,7 +508,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
           { label: 'Observed altitude (Ho)', value: formatDegrees(ho) },
           ...(correctionConvention === 'uk' ? [{ label: 'UK Total Correction (Ha → Ho)', value: (corrected.mainCorrectionMinutes >= 0 ? '+' : '') + corrected.mainCorrectionMinutes.toFixed(3) + '′' }] : []),
         ]);
-        let warnings = corrected.warnings.map(item => item.message).concat(starWarnings, planetPhaseWarnings);
+        let warnings = corrected.warnings.map(item => item.message).concat(starWarnings, planetPhaseWarnings, ukConventionWarnings);
         let diagram: DiagramData | undefined;
         let raw: Record<string, unknown>;
         let title = methodLabel(reductionMethod);
