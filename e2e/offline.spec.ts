@@ -180,3 +180,18 @@ test('first visit renders the Almanac under a reproducible 2G-like network profi
   expect(elapsedMs).toBeLessThan(120_000);
   await session.detach();
 });
+
+
+test('Sight Calculation defaults to the existing US correction convention', async ({ page }) => {
+  await openFreshApp(page);
+  await page.locator('#tab-sight').click();
+  await expect(page.getByTestId('sight-calculation-heading')).toBeVisible();
+
+  await expect(page.getByTestId('sight-convention-us')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('sight-convention-uk')).toHaveAttribute('aria-pressed', 'false');
+
+  await page.getByTestId('sight-calculate').click();
+  await expect(page.getByTestId('sight-calculation-result')).toBeVisible();
+  await expect(page.getByText('Observed altitude (Ho)')).toBeVisible();
+  await expect(page.getByText('UK Total Correction (Ha → Ho)')).toHaveCount(0);
+});
