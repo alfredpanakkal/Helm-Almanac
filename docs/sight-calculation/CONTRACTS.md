@@ -246,10 +246,10 @@ The executable implementations are src/utils/sightCalculations/meridianPassage.t
       exMeridianLimitMinutes?: number;
     }
 
-- Meridian latitude returns every valid branch, a selected latitude only when the branch is resolved, and warnings when ambiguity remains.
-- Body transit uses both observer latitude and longitude. Star transit uses date-appropriate GHA Aries and supplied SHA; rounded catalogue SHA is marked approximate.
+- Meridian latitude returns every valid branch, a selected latitude only when the branch is resolved, and warnings when ambiguity remains. If DR latitude chooses the nearest branch, that assumption is explicitly warned.
+- Body transit uses both observer latitude and longitude. Star transit uses date-appropriate GHA Aries and supplied SHA; rounded catalogue SHA is marked approximate. Body transit returns the next event after 00:00 UTC and flags an adjacent-date result.
 - Ex-meridian returns signed reduction, meridian altitude, LHA, azimuth, position-line bearing and latitude branches.
-- An exact EML from Nautical Tables overrides the approximate upper-transit rule. Lower-transit EML is unverified unless the exact table limit is supplied.
+- Ex-meridian observed sextant altitude must be at or above the horizon. An exact EML from Nautical Tables overrides the approximate upper-transit rule based on the DR latitude/declination difference. Lower-transit EML is unverified unless the exact table limit is supplied.
 
 ## Validation rules
 
