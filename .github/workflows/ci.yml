@@ -56,6 +56,6 @@ jobs:
           path: |
             playwright-report/
             test-results/
-            .lighthouseci/
+            lighthouse-report/
           if-no-files-found: ignore
           retention-days: 14
