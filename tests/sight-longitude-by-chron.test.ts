@@ -35,7 +35,7 @@ describe('longitude by chronometer', () => {
     assert.equal(result.solutions[0].longitudeHemisphere, 'west');
   });
 
-  it('returns both valid branches when the body's meridian side is unknown', () => {
+  it('returns both valid branches when the body meridian side is unknown', () => {
     const result = solveLongitudeByChronometer(workedExample);
     assert.equal(result.solutions.length, 2);
     assert.equal(result.selectedLongitudeDegrees, null);
