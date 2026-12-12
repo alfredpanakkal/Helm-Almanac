@@ -667,7 +667,6 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
       'Calculated locally in Helm Almanac. Verify against the applicable Nautical Almanac and vessel procedures.',
     );
     setSavedFeedback(true);
-    window.setTimeout(() => setSavedFeedback(false), 2200);
   };
 
   const updateBody = (value: CelestialChoice) => {
@@ -833,6 +832,11 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                         <option value="nautical-almanac">Nautical Almanac</option><option value="manual">Manual</option>
                       </select>
                     </label>
+                    <label className="text-xs text-[var(--ink-soft)]">Refraction source
+                      <select value={refractionSource} onChange={event => setRefractionSource(event.target.value as 'nautical-almanac' | 'manual')} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
+                        <option value="nautical-almanac">Nautical Almanac</option><option value="manual">Manual</option>
+                      </select>
+                    </label>
                   </div>
                 )}
               </section>
@@ -947,14 +951,28 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                       </label>
                     )}
                     {isLimbSight && (
-                      <label className="text-xs text-[var(--ink-soft)]">Semidiameter (′)
-                        <input type="number" step="0.01" value={semidiameterMinutes} onChange={event => setSemidiameterMinutes(event.target.value)} placeholder="From Nautical Almanac" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
-                      </label>
+                      <>
+                        <label className="text-xs text-[var(--ink-soft)]">Semidiameter (′)
+                          <input type="number" step="0.01" value={semidiameterMinutes} onChange={event => setSemidiameterMinutes(event.target.value)} placeholder="From Nautical Almanac" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                        </label>
+                        <label className="text-xs text-[var(--ink-soft)]">SD source
+                          <select value={semidiameterSource} onChange={event => setSemidiameterSource(event.target.value as 'nautical-almanac' | 'manual')} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
+                            <option value="nautical-almanac">Nautical Almanac</option><option value="manual">Manual</option>
+                          </select>
+                        </label>
+                      </>
                     )}
                     {needsParallaxInput && (
-                      <label className="text-xs text-[var(--ink-soft)]">Horizontal parallax (′)
-                        <input type="number" step="0.01" value={horizontalParallaxMinutes} onChange={event => setHorizontalParallaxMinutes(event.target.value)} placeholder={body === 'moon' ? 'Required for Moon' : 'Optional'} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
-                      </label>
+                      <>
+                        <label className="text-xs text-[var(--ink-soft)]">Horizontal parallax (′)
+                          <input type="number" step="0.01" value={horizontalParallaxMinutes} onChange={event => setHorizontalParallaxMinutes(event.target.value)} placeholder={body === 'moon' ? 'Required for Moon' : 'Optional'} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                        </label>
+                        <label className="text-xs text-[var(--ink-soft)]">HP source
+                          <select value={horizontalParallaxSource} onChange={event => setHorizontalParallaxSource(event.target.value as 'nautical-almanac' | 'manual')} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
+                            <option value="nautical-almanac">Nautical Almanac</option><option value="manual">Manual</option>
+                          </select>
+                        </label>
+                      </>
                     )}
                     <label className="text-xs text-[var(--ink-soft)]">Pressure (hPa)
                       <input type="number" step="1" value={pressureHpa} onChange={event => setPressureHpa(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
@@ -977,7 +995,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
             </button>
             <button type="button" onClick={() => { setResult(null); setError(null); }} className="rounded-lg border border-[var(--line)] px-3 py-3 text-xs text-[var(--ink-soft)] hover:text-[var(--ink)]">Clear result</button>
           </div>
-          {error && <div role="alert" className="rounded-lg border border-[var(--destructive)]/40 bg-[var(--destructive)]/10 p-3 text-xs text-[var(--ink)]">{error}</div>}
+          {error && <div role="alert" className="rounded-lg border border-[var(--brass)] bg-[var(--paper-dim)] p-3 text-xs text-[var(--ink)]">{error}</div>}
         </form>
 
         <aside className="space-y-3">
@@ -1028,8 +1046,8 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
             {result.warnings.length > 0 && (
               <div className="mt-3 space-y-2">
                 {result.warnings.map((warning, index) => (
-                  <div key={warning + index} className="flex items-start gap-2 rounded-lg border border-[var(--destructive)]/30 bg-[var(--destructive)]/5 p-2.5 text-xs leading-relaxed">
-                    <AlertTriangle className="w-4 h-4 shrink-0 text-[var(--destructive)] mt-0.5"/>
+                  <div key={warning + index} className="flex items-start gap-2 rounded-lg border border-[var(--brass)] bg-[var(--paper-dim)] p-2.5 text-xs leading-relaxed">
+                    <AlertTriangle className="w-4 h-4 shrink-0 text-[var(--brass)] mt-0.5"/>
                     <span>{warning}</span>
                   </div>
                 ))}
