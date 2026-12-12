@@ -102,7 +102,7 @@ function validateBodyAndLimb(input: CorrectSextantAltitudeInput): void {
 
 function calculateDipMinutes(heightOfEyeMeters: number): number {
   // Standard marine dip approximation: 1.76 × sqrt(height in metres), subtracted.
-  return -1.76 * Math.sqrt(heightOfEyeMeters);
+  return heightOfEyeMeters === 0 ? 0 : -1.76 * Math.sqrt(heightOfEyeMeters);
 }
 
 /**
