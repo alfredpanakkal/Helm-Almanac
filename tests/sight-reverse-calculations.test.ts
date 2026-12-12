@@ -8,8 +8,10 @@ import {
   reverseObservedAltitudeFromExMeridian,
   reverseLongitudeByChronometer,
   reverseLatitudeFromMeridian,
+  reverseSextantReading,
 } from '../src/utils/sightCalculations/reverseCalculations';
 import { calculateExMeridian } from '../src/utils/sightCalculations/exMeridian';
+import { correctSextantAltitude } from '../src/utils/sightCalculations/altitudeCorrections';
 import { calculateIntercept } from '../src/utils/sightCalculations/interceptMethod';
 import { getSunCoordinates, getAltAz } from '../src/utils/astronomy';
 import { findStarMeridianPassageUtc } from '../src/utils/sightCalculations/meridianPassage';
@@ -53,6 +55,28 @@ describe('reverse altitude and longitude calculations', () => {
       bodyBearing: 'south',
     });
     assert.ok(Math.abs(result.selectedLatitudeDegrees! - 40) < 1e-10);
+  });
+
+
+  it('reverses Ho to the original sextant altitude using the shared correction engine', () => {
+    const correctionInputs = {
+      body: 'star' as const,
+      limb: 'not-applicable' as const,
+      indexCorrectionMinutes: 1.2,
+      heightOfEyeMeters: 10,
+      pressureHpa: 1010,
+      temperatureCelsius: 10,
+    };
+    const forward = correctSextantAltitude({
+      ...correctionInputs,
+      hsDegrees: 31.123,
+    });
+    const reverse = reverseSextantReading({
+      ...correctionInputs,
+      targetHoDegrees: forward.hoDegrees,
+    });
+    assert.ok(Math.abs(reverse.hsDegrees - 31.123) < 1e-7);
+    assert.ok(Math.abs(reverse.corrected.hoDegrees - forward.hoDegrees) < 1e-8);
   });
 
   it('reuses the forward longitude solver for reverse longitude', () => {
