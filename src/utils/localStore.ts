@@ -11,7 +11,8 @@ export const STORAGE_KEYS = {
   CALCULATIONS: 'helm_calculations_cache',
   HISTORY: 'helm_history_cache',
   VESSELS: 'helm_vessels_cache',
-  PREFERENCES: 'helm_preferences_cache'
+  PREFERENCES: 'helm_preferences_cache',
+  SIGHT_CALCULATION_DEFAULTS: 'helm_sight_calculation_defaults'
 } as const;
 
 type DataChangeListener = (collectionName: string) => void;
@@ -44,6 +45,52 @@ function writeValue(key: string, value: unknown, collectionName: string, notify 
 function createId(prefix: string): string {
   const random = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID().slice(0, 8) : Math.random().toString(36).slice(2, 10);
   return `${prefix}_${Date.now().toString(36)}_${random}`;
+}
+
+
+export interface SightCalculationDefaults {
+  heightOfEyeMeters: number;
+  indexCorrectionMinutes: number;
+}
+
+const DEFAULT_SIGHT_CALCULATION_DEFAULTS: SightCalculationDefaults = {
+  heightOfEyeMeters: 15,
+  indexCorrectionMinutes: 0,
+};
+
+export function loadSightCalculationDefaults(
+  storage: Pick<Storage, 'getItem'> = localStorage,
+): SightCalculationDefaults {
+  try {
+    const raw = storage.getItem(STORAGE_KEYS.SIGHT_CALCULATION_DEFAULTS);
+    if (!raw) return { ...DEFAULT_SIGHT_CALCULATION_DEFAULTS };
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_SIGHT_CALCULATION_DEFAULTS };
+    const values = parsed as Partial<SightCalculationDefaults>;
+    if (!Number.isFinite(values.heightOfEyeMeters) || values.heightOfEyeMeters! < 0 || values.heightOfEyeMeters! > 200 ||
+        !Number.isFinite(values.indexCorrectionMinutes) || values.indexCorrectionMinutes! < -120 || values.indexCorrectionMinutes! > 120) {
+      return { ...DEFAULT_SIGHT_CALCULATION_DEFAULTS };
+    }
+    return {
+      heightOfEyeMeters: values.heightOfEyeMeters!,
+      indexCorrectionMinutes: values.indexCorrectionMinutes!,
+    };
+  } catch {
+    return { ...DEFAULT_SIGHT_CALCULATION_DEFAULTS };
+  }
+}
+
+export function saveSightCalculationDefaults(
+  defaults: SightCalculationDefaults,
+  storage: Pick<Storage, 'setItem'> = localStorage,
+): void {
+  if (!defaults || !Number.isFinite(defaults.heightOfEyeMeters) || defaults.heightOfEyeMeters < 0 || defaults.heightOfEyeMeters > 200) {
+    throw new RangeError('Height of eye must be between 0 and 200 metres.');
+  }
+  if (!Number.isFinite(defaults.indexCorrectionMinutes) || defaults.indexCorrectionMinutes < -120 || defaults.indexCorrectionMinutes > 120) {
+    throw new RangeError('Index correction must be between -120 and 120 minutes.');
+  }
+  storage.setItem(STORAGE_KEYS.SIGHT_CALCULATION_DEFAULTS, JSON.stringify(defaults));
 }
 
 export function subscribeToDataChanges(listener: DataChangeListener): () => void {
