@@ -204,6 +204,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
   const [meridianAltitudeDegrees, setMeridianAltitudeDegrees] = useState('30');
   const [timeScanStepMinutes, setTimeScanStepMinutes] = useState('2');
   const [showAdvancedCorrections, setShowAdvancedCorrections] = useState(false);
+  const [showCorrectionOverrides, setShowCorrectionOverrides] = useState(false);
   const [showWorksheet, setShowWorksheet] = useState(true);
   const [result, setResult] = useState<SightDisplayResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -930,29 +931,41 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                   <button type="button" onClick={handleSaveSightDefaults} className="rounded-lg border border-[var(--line)] px-3 py-2 text-[var(--primary)] hover:bg-[var(--paper-dim)]">Save height of eye and index correction as defaults</button>
                   {defaultsSaved && <span role="status" className="text-[var(--ink-soft)]">Saved on this device.</span>}
                 </div>
-                {isLimbSight && (
-                  <div className="grid grid-cols-2 gap-3 rounded-lg bg-[var(--paper-dim)] p-3">
-                    <label className="text-xs text-[var(--ink-soft)]">Geocentric semidiameter (′) · automatic · automatic
-                      <input type="number" step="0.01" value={semidiameterMinutes} onChange={event => setSemidiameterMinutes(event.target.value)} placeholder="Automatic value used; enter override" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
-                    </label>
-                    <label className="text-xs text-[var(--ink-soft)]">SD override source
-                      <select value={semidiameterSource} onChange={event => setSemidiameterSource(event.target.value as 'nautical-almanac' | 'manual')} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
-                        <option value="nautical-almanac">Nautical Almanac</option><option value="manual">Manual</option>
-                      </select>
-                    </label>
-                  </div>
-                )}
-                {needsParallaxInput && (
-                  <div className="grid grid-cols-2 gap-3 rounded-lg bg-[var(--paper-dim)] p-3">
-                    <label className="text-xs text-[var(--ink-soft)]">Horizontal parallax (′) · automatic · automatic
-                      <input type="number" step="0.01" value={horizontalParallaxMinutes} onChange={event => setHorizontalParallaxMinutes(event.target.value)} placeholder="Automatic value used; enter override" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
-                    </label>
-                    <label className="text-xs text-[var(--ink-soft)]">HP override source
-                      <select value={horizontalParallaxSource} onChange={event => setHorizontalParallaxSource(event.target.value as 'nautical-almanac' | 'manual')} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
-                        <option value="nautical-almanac">Nautical Almanac</option><option value="manual">Manual</option>
-                      </select>
-                    </label>
-                  </div>
+                {(isLimbSight || needsParallaxInput) && (
+                  <>
+                    <button type="button" data-testid="sight-overrides-toggle" onClick={() => setShowCorrectionOverrides(value => !value)} aria-expanded={showCorrectionOverrides}
+                      className="text-xs text-[var(--primary)] underline underline-offset-2">
+                      {showCorrectionOverrides ? 'Hide' : 'Show'} SD/HP overrides
+                    </button>
+                    {showCorrectionOverrides && (
+                      <div className="grid grid-cols-2 gap-3 rounded-lg bg-[var(--paper-dim)] p-3">
+                        {isLimbSight && (
+                          <>
+                            <label className="text-xs text-[var(--ink-soft)]">Semidiameter override (′)
+                              <input type="number" step="0.01" value={semidiameterMinutes} onChange={event => setSemidiameterMinutes(event.target.value)} placeholder="Automatic value used; enter override" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                            </label>
+                            <label className="text-xs text-[var(--ink-soft)]">SD override source
+                              <select value={semidiameterSource} onChange={event => setSemidiameterSource(event.target.value as 'nautical-almanac' | 'manual')} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
+                                <option value="manual">Manual</option><option value="nautical-almanac">Nautical Almanac</option>
+                              </select>
+                            </label>
+                          </>
+                        )}
+                        {needsParallaxInput && (
+                          <>
+                            <label className="text-xs text-[var(--ink-soft)]">Horizontal parallax override (′)
+                              <input type="number" step="0.01" value={horizontalParallaxMinutes} onChange={event => setHorizontalParallaxMinutes(event.target.value)} placeholder="Automatic value used; enter override" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                            </label>
+                            <label className="text-xs text-[var(--ink-soft)]">HP override source
+                              <select value={horizontalParallaxSource} onChange={event => setHorizontalParallaxSource(event.target.value as 'nautical-almanac' | 'manual')} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
+                                <option value="manual">Manual</option><option value="nautical-almanac">Nautical Almanac</option>
+                              </select>
+                            </label>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </>
                 )}
                 <button type="button" onClick={() => setShowAdvancedCorrections(value => !value)} aria-expanded={showAdvancedCorrections}
                   className="text-xs text-[var(--primary)] underline underline-offset-2">
@@ -1087,44 +1100,64 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                         </select>
                       </label>
                     )}
-                    {isLimbSight && (
+                    {(isLimbSight || needsParallaxInput) && (
                       <>
-                        <label className="text-xs text-[var(--ink-soft)]">Geocentric semidiameter (′) · automatic
-                          <input type="number" step="0.01" value={semidiameterMinutes} onChange={event => setSemidiameterMinutes(event.target.value)} placeholder="Automatic value used; enter override" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                        <button type="button" data-testid="sight-overrides-toggle" onClick={() => setShowCorrectionOverrides(value => !value)} aria-expanded={showCorrectionOverrides}
+                          className="col-span-2 justify-self-start text-xs text-[var(--primary)] underline underline-offset-2">
+                          {showCorrectionOverrides ? 'Hide' : 'Show'} SD/HP overrides
+                        </button>
+                        {showCorrectionOverrides && (
+                          <div className="col-span-2 grid grid-cols-2 gap-3">
+                            {isLimbSight && (
+                              <>
+                                <label className="text-xs text-[var(--ink-soft)]">Semidiameter override (′)
+                                  <input type="number" step="0.01" value={semidiameterMinutes} onChange={event => setSemidiameterMinutes(event.target.value)} placeholder="Automatic value used; enter override" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                                </label>
+                                <label className="text-xs text-[var(--ink-soft)]">SD override source
+                                  <select value={semidiameterSource} onChange={event => setSemidiameterSource(event.target.value as 'nautical-almanac' | 'manual')} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
+                                    <option value="manual">Manual</option><option value="nautical-almanac">Nautical Almanac</option>
+                                  </select>
+                                </label>
+                              </>
+                            )}
+                            {needsParallaxInput && (
+                              <>
+                                <label className="text-xs text-[var(--ink-soft)]">Horizontal parallax override (′)
+                                  <input type="number" step="0.01" value={horizontalParallaxMinutes} onChange={event => setHorizontalParallaxMinutes(event.target.value)} placeholder="Automatic value used; enter override" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                                </label>
+                                <label className="text-xs text-[var(--ink-soft)]">HP override source
+                                  <select value={horizontalParallaxSource} onChange={event => setHorizontalParallaxSource(event.target.value as 'nautical-almanac' | 'manual')} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
+                                    <option value="manual">Manual</option><option value="nautical-almanac">Nautical Almanac</option>
+                                  </select>
+                                </label>
+                              </>
+                            )}
+                          </div>
+                        )}
+                      </>
+                    )}
+                    <button type="button" onClick={() => setShowAdvancedCorrections(value => !value)} aria-expanded={showAdvancedCorrections}
+                      className="col-span-2 justify-self-start text-xs text-[var(--primary)] underline underline-offset-2">
+                      {showAdvancedCorrections ? 'Hide' : 'Show'} atmospheric and tabular corrections
+                    </button>
+                    {showAdvancedCorrections && (
+                      <>
+                        <label className="text-xs text-[var(--ink-soft)]">Pressure (hPa)
+                          <input type="number" step="1" value={pressureHpa} onChange={event => setPressureHpa(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
                         </label>
-                        <label className="text-xs text-[var(--ink-soft)]">SD source
-                          <select value={semidiameterSource} onChange={event => setSemidiameterSource(event.target.value as 'nautical-almanac' | 'manual')} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
-                            <option value="nautical-almanac">Nautical Almanac</option><option value="manual">Manual</option>
+                        <label className="text-xs text-[var(--ink-soft)]">Temperature (°C)
+                          <input type="number" step="1" value={temperatureCelsius} onChange={event => setTemperatureCelsius(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                        </label>
+                        <label className="text-xs text-[var(--ink-soft)]">Tabular refraction (′)
+                          <input type="number" step="0.01" value={refractionMinutes} onChange={event => setRefractionMinutes(event.target.value)} placeholder="Optional negative value" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                        </label>
+                        <label className="text-xs text-[var(--ink-soft)]">Refraction source
+                          <select value={refractionSource} onChange={event => setRefractionSource(event.target.value as 'nautical-almanac' | 'manual')} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
+                            <option value="manual">Manual</option><option value="nautical-almanac">Nautical Almanac</option>
                           </select>
                         </label>
                       </>
                     )}
-                    {needsParallaxInput && (
-                      <>
-                        <label className="text-xs text-[var(--ink-soft)]">Horizontal parallax (′) · automatic
-                          <input type="number" step="0.01" value={horizontalParallaxMinutes} onChange={event => setHorizontalParallaxMinutes(event.target.value)} placeholder="Automatic value used; enter override" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
-                        </label>
-                        <label className="text-xs text-[var(--ink-soft)]">HP source
-                          <select value={horizontalParallaxSource} onChange={event => setHorizontalParallaxSource(event.target.value as 'nautical-almanac' | 'manual')} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
-                            <option value="nautical-almanac">Nautical Almanac</option><option value="manual">Manual</option>
-                          </select>
-                        </label>
-                      </>
-                    )}
-                    <label className="text-xs text-[var(--ink-soft)]">Pressure (hPa)
-                      <input type="number" step="1" value={pressureHpa} onChange={event => setPressureHpa(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
-                    </label>
-                    <label className="text-xs text-[var(--ink-soft)]">Temperature (°C)
-                      <input type="number" step="1" value={temperatureCelsius} onChange={event => setTemperatureCelsius(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
-                    </label>
-                    <label className="text-xs text-[var(--ink-soft)]">Tabular refraction (′)
-                      <input type="number" step="0.01" value={refractionMinutes} onChange={event => setRefractionMinutes(event.target.value)} placeholder="Optional negative value" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
-                    </label>
-                    <label className="text-xs text-[var(--ink-soft)]">Refraction source
-                      <select value={refractionSource} onChange={event => setRefractionSource(event.target.value as 'nautical-almanac' | 'manual')} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
-                        <option value="nautical-almanac">Nautical Almanac</option><option value="manual">Manual</option>
-                      </select>
-                    </label>
                   </div>
                 </section>
               )}
