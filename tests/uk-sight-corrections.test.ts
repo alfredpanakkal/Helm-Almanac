@@ -123,6 +123,18 @@ describe('UK body-specific total correction convention', () => {
     }), /must explicitly identify whether parallax applies/);
   });
 
+  it('requires HP or a supplied parallax correction for UK Venus/Mars sights', () => {
+    assert.throws(() => correctSextantAltitude({
+      correctionConvention: 'uk',
+      body: 'planet',
+      planetParallaxApplicable: true,
+      limb: 'center',
+      hsDegrees: 25,
+      indexCorrectionMinutes: 0,
+      heightOfEyeMeters: 0,
+    }), /require horizontal parallax or a supplied parallax-in-altitude correction/);
+  });
+
   it('applies horizontal parallax to Venus and Mars in the UK convention', () => {
     const result = correctSextantAltitude({
       correctionConvention: 'uk',
