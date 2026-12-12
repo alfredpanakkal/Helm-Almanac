@@ -18,6 +18,13 @@ describe('Marcq St. Hilaire intercept method', () => {
     assert.ok(Math.abs(result.interceptNm + 8.09) < 0.05);
     assert.equal(result.interceptDirection, 'away');
     assert.ok(result.interceptPoint !== null);
+    const lat1 = 40 * Math.PI / 180;
+    const lat2 = result.interceptPoint!.latitudeDegrees * Math.PI / 180;
+    const dLat = lat2 - lat1;
+    const dLon = (result.interceptPoint!.longitudeDegrees - 16) * Math.PI / 180;
+    const hav = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+    const distanceNm = 2 * Math.asin(Math.sqrt(hav)) * 180 / Math.PI * 60;
+    assert.ok(Math.abs(distanceNm - Math.abs(result.interceptNm)) < 1e-6);
     assert.ok(result.positionLineSegment !== null);
     assert.ok(Math.abs(result.positionLineOrientationDegrees! - 12.12) < 0.1);
   });
