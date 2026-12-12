@@ -66,6 +66,7 @@ Never encode a hemisphere only in a formatted string. Keep signed numeric values
     }
 
     interface SextantObservation {
+      body: CelestialBodyKind;
       hsDegrees: number;
       indexCorrectionMinutes: number;
       heightOfEyeMeters: number;
@@ -116,12 +117,19 @@ Do not populate coordinateEpoch with an assumed value for the existing rounded s
       note?: string;
     }
 
+    interface AltitudeCorrectionWarning {
+      code: string;
+      severity: 'warning';
+      message: string;
+    }
+
     interface CorrectedAltitude {
       hsDegrees: number;
       haDegrees: number;
       hoDegrees: number;
       corrections: AltitudeCorrection[];
       totalCorrectionMinutes: number;
+      warnings: AltitudeCorrectionWarning[];
     }
 
 The ledger preserves sequence: Hs to apparent altitude (Ha) using index and dip; Ha to observed altitude (Ho) using refraction, parallax, semidiameter and applicable additional corrections. Correction source and sign must be visible in the worksheet.
