@@ -190,6 +190,17 @@ test('Sight Calculation defaults to the existing US correction convention', asyn
   await expect(page.getByTestId('sight-convention-us')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('sight-convention-uk')).toHaveAttribute('aria-pressed', 'false');
 
+  await expect(page.getByTestId('sight-overrides-toggle')).toBeVisible();
+  await expect(page.getByPlaceholder('Automatic value used; enter override')).toHaveCount(0);
+  await page.getByTestId('sight-overrides-toggle').click();
+  await expect(page.getByPlaceholder('Automatic value used; enter override')).toHaveCount(2);
+  await page.getByTestId('sight-overrides-toggle').click();
+  await expect(page.getByPlaceholder('Automatic value used; enter override')).toHaveCount(0);
+
+  await expect(page.getByText('Pressure (hPa)')).toHaveCount(0);
+  await page.getByTestId('sight-advanced-toggle').click();
+  await expect(page.getByText('Pressure (hPa)')).toBeVisible();
+
   await page.getByTestId('sight-calculate').click();
   await expect(page.getByTestId('sight-calculation-result')).toBeVisible();
   await expect(page.getByText('Observed altitude (Ho)')).toBeVisible();
