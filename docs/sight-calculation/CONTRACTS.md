@@ -38,7 +38,8 @@ Never encode a hemisphere only in a formatted string. Keep signed numeric values
       utc: string;
       source: 'direct-utc' | 'chronometer';
       /** Original chronometer indication, when source is chronometer. */
-      chronometerReading?: string;
+      /** Chronometer display, entered as its GMT/UTC date and time. */
+      chronometerReadingUtc?: string;
       /** Signed seconds: positive = chronometer fast. */
       chronometerErrorSeconds?: number;
     }
@@ -68,8 +69,9 @@ Time parsing and chronometer correction must validate calendar rollover. Never a
       declinationDegrees: number; // north positive
       ghaAriesDegrees?: number;
       shaDegrees?: number;
-      coordinateEpoch: string;
+      coordinateEpoch?: string;
       coordinateType: 'apparent-of-date' | 'mean-of-date' | 'catalogue-epoch';
+      precision: 'navigational' | 'approximate';
       source: 'astronomy-engine' | 'star-catalogue' | 'manual-reference';
     }
 
@@ -137,7 +139,8 @@ The ledger preserves sequence: Hs to apparent altitude (Ha) using index and dip;
       id: string;
       method: SightMethod;
       mode: SightMode;
-      observerOrAssumedPosition: AssumedPosition;
+      /** Coordinates known or used by this method; meridian latitude may have no longitude solution. */
+      position?: Partial<AssumedPosition>;
       observationTimeUtc?: string;
       observedAltitudeDegrees?: number;
       computedAltitudeDegrees?: number;
@@ -152,7 +155,13 @@ The ledger preserves sequence: Hs to apparent altitude (Ha) using index and dip;
       warnings: CalculationWarning[];
     }
 
-Reverse solvers return solutions: SightSolution[] and a status of 'unique' | 'multiple' | 'none' | 'invalid-input'. A single optional solution field is insufficient because inverse trigonometry and time search can have multiple valid branches.
+    interface ReverseSolutionSet {
+      status: 'unique' | 'multiple' | 'none' | 'invalid-input';
+      solutions: SightSolution[];
+      warnings: CalculationWarning[];
+    }
+
+Reverse solvers return ReverseSolutionSet. A single optional solution field is insufficient because inverse trigonometry and time search can have multiple valid branches.
 
 ## Method function boundaries
 
