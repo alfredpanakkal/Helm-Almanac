@@ -41,7 +41,7 @@ const PRESET_LOCATIONS = [
   { name: "Cape of Good Hope", lat: -34.35, lon: 18.47, timezone: 2 },
 ];
 
-export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChange }) => {
+export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onChange }) => {
   const [showWaypoints, setShowWaypoints] = useState(false);
   const [waypointName, setWaypointName] = useState('');
   const [savedWaypoints, setSavedWaypoints] = useState<SavedWaypoint[]>([]);
@@ -618,4 +618,4 @@ export const HeaderControls: React.FC<HeaderControlsProps> = ({ observer, onChan
       )}
     </section>
   );
-};
+});
