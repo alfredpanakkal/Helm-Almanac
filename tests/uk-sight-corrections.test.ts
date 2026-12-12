@@ -30,6 +30,17 @@ describe('UK body-specific total correction convention', () => {
     assert.ok(Math.abs(result.totalCorrectionMinutes - (result.mainCorrectionMinutes - 2 - 1.76 * 3)) < 1e-10);
   });
 
+  it('requires HP or a supplied parallax correction for UK Sun sights', () => {
+    assert.throws(() => correctSextantAltitude({
+      correctionConvention: 'uk',
+      body: 'sun',
+      limb: 'center',
+      hsDegrees: 40,
+      indexCorrectionMinutes: 0,
+      heightOfEyeMeters: 0,
+    }), /UK Sun sights require horizontal parallax or a supplied parallax-in-altitude correction/);
+  });
+
   it('subtracts Sun upper-limb semidiameter in the UK convention', () => {
     const result = correctSextantAltitude({
       correctionConvention: 'uk',
