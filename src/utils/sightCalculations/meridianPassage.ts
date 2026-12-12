@@ -38,6 +38,8 @@ export interface MeridianLatitudeResult {
 export interface MeridianTransitTimeResult {
   body: MeridianBody;
   requestedUtcDate: string;
+  latitudeDegrees: number;
+  longitudeDegrees: number;
   transitUtc: string;
   fallsOnRequestedUtcDate: boolean;
   precision: 'ephemeris';
@@ -192,6 +194,7 @@ export function calculateMeridianLatitude(input: MeridianLatitudeInput): Meridia
 export function findBodyMeridianPassageUtc(
   body: MeridianBody,
   dateUtc: string,
+  latitudeDegrees: number,
   longitudeDegrees: number,
 ): MeridianTransitTimeResult {
   if (!isValidDateString(dateUtc)) {
@@ -200,11 +203,11 @@ export function findBodyMeridianPassageUtc(
   if (!Object.prototype.hasOwnProperty.call(BODY_MAP, body)) {
     throw new RangeError('Unsupported celestial body for meridian passage.');
   }
-  if (!isValidObserverCoordinates(0, longitudeDegrees)) {
-    throw new RangeError('Longitude must be finite and between −180° and +180°.');
+  if (!isValidObserverCoordinates(latitudeDegrees, longitudeDegrees)) {
+    throw new RangeError('Latitude and longitude must be valid geographic coordinates.');
   }
 
-  const observer = new Observer(0, longitudeDegrees, 0);
+  const observer = new Observer(latitudeDegrees, longitudeDegrees, 0);
   const startTime = MakeTime(new Date(dateUtc + 'T00:00:00Z'));
   let transitDate: Date | undefined;
 
@@ -233,6 +236,8 @@ export function findBodyMeridianPassageUtc(
   return {
     body,
     requestedUtcDate: dateUtc,
+    latitudeDegrees,
+    longitudeDegrees,
     transitUtc,
     fallsOnRequestedUtcDate,
     precision: 'ephemeris',
