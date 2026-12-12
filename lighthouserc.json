@@ -9,6 +9,7 @@
       "settings": {
         "formFactor": "mobile",
         "throttlingMethod": "simulate",
+        "chromeFlags": "--no-sandbox --disable-dev-shm-usage --disable-gpu",
         "onlyCategories": ["performance", "accessibility", "best-practices", "seo"]
       }
     },
