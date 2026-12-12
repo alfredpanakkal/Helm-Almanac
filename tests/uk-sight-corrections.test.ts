@@ -23,6 +23,9 @@ describe('UK body-specific total correction convention', () => {
     const semidiameter = result.corrections.find(item => item.label.includes('semidiameter'))!.valueMinutes;
     assert.equal(semidiameter, 16);
     assert.ok(parallax > 0);
+    // Independent direct-formula check: Ha 62°54.72′, refraction −0.5091′,
+    // parallax +0.0683′ and lower-limb SD +16′.
+    assert.ok(Math.abs(result.mainCorrectionMinutes - 15.5592) < 0.002);
     assert.ok(Math.abs(result.mainCorrectionMinutes - (refraction + parallax + semidiameter)) < 1e-12);
     assert.ok(Math.abs(result.totalCorrectionMinutes - (result.mainCorrectionMinutes - 2 - 1.76 * 3)) < 1e-10);
   });
@@ -57,6 +60,9 @@ describe('UK body-specific total correction convention', () => {
     const us = correctSextantAltitude({ ...input, correctionConvention: 'us' });
 
     assert.equal(uk.corrections.some(item => item.label === 'Lunar semidiameter augmentation'), false);
+    // Independent direct-formula check: −1.7218′ refraction +49.8288′
+    // parallax in altitude +15.7′ lower-limb semidiameter.
+    assert.ok(Math.abs(uk.mainCorrectionMinutes - 63.80695) < 0.002);
     assert.ok(us.corrections.some(item => item.label === 'Lunar semidiameter augmentation'));
     const ukMain = uk.corrections
       .filter(item => item.kind !== 'index' && item.kind !== 'dip')
