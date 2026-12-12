@@ -59,6 +59,17 @@ describe('meridian latitude calculation', () => {
     assert.ok(Math.abs(result.selectedLatitudeDegrees! - 77.6) < 1e-8);
   });
 
+
+  it('solves a lower transit in the southern hemisphere', () => {
+    const result = calculateMeridianLatitude({
+      transit: 'lower',
+      observedAltitudeDegrees: 10,
+      declinationDegrees: -20,
+      bodyBearing: 'south',
+    });
+    assert.ok(Math.abs(result.selectedLatitudeDegrees! + 80) < 1e-10);
+  });
+
   it('returns both valid branches when bearing and estimated latitude are absent', () => {
     const result = calculateMeridianLatitude({
       transit: 'upper',
