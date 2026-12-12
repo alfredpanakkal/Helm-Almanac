@@ -546,7 +546,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
             }
           : {
               kind: 'body',
-              body: body === 'sun' ? 'sun' : body === 'moon' ? 'moon' : 'planet',
+              body,
               dateUtc: utcDate,
               latitudeDegrees: observer.lat,
               longitudeDegrees: observer.lon,
