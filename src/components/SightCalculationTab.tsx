@@ -726,7 +726,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
             </div>
             <div className="grid grid-cols-2 gap-3">
               <label className="text-xs text-[var(--ink-soft)]">Body
-                <select value={body} onChange={event => updateBody(event.target.value as CelestialChoice)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
+                <select data-testid="sight-body-select" value={body} onChange={event => updateBody(event.target.value as CelestialChoice)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
                   <option value="sun">Sun</option><option value="moon">Moon</option><option value="venus">Venus</option><option value="mars">Mars</option><option value="jupiter">Jupiter</option><option value="saturn">Saturn</option><option value="star">Star</option>
                 </select>
               </label>
@@ -745,10 +745,10 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
               {body === 'star' && (
                 <div className="col-span-2 grid grid-cols-2 gap-3 rounded-lg bg-[var(--paper-dim)] p-3">
                   <label className="text-xs text-[var(--ink-soft)]">SHA override (°)
-                    <input type="number" min="0" max="360" step="0.0001" value={starShaOverride} onChange={event => setStarShaOverride(event.target.value)} placeholder="Optional Almanac SHA" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                    <input type="number" data-testid="sight-star-sha" min="0" max="360" step="0.0001" value={starShaOverride} onChange={event => setStarShaOverride(event.target.value)} placeholder="Optional Almanac SHA" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
                   </label>
                   <label className="text-xs text-[var(--ink-soft)]">Declination override (°)
-                    <input type="number" min="-90" max="90" step="0.0001" value={starDeclinationOverride} onChange={event => setStarDeclinationOverride(event.target.value)} placeholder="Optional Almanac Dec" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                    <input type="number" data-testid="sight-star-dec" min="-90" max="90" step="0.0001" value={starDeclinationOverride} onChange={event => setStarDeclinationOverride(event.target.value)} placeholder="Optional Almanac Dec" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
                   </label>
                   <p className="col-span-2 text-[10px] leading-relaxed text-[var(--ink-soft)]">Enter both date-specific SHA and declination from the Nautical Almanac. Leave both blank to use the rounded built-in star catalogue.</p>
                 </div>
@@ -898,7 +898,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
             <>
               <section className="space-y-3 border-t border-[var(--line)] pt-3">
                 <h3 className="text-sm font-semibold">Reverse operation</h3>
-                <select value={reverseMethod} onChange={event => setReverseMethod(event.target.value as ReverseMethod)} className="w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
+                <select data-testid="sight-reverse-method" value={reverseMethod} onChange={event => setReverseMethod(event.target.value as ReverseMethod)} className="w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
                   <option value="expected-altitude">Expected altitude from position and time</option>
                   <option value="longitude">Longitude from known Ho</option>
                   <option value="latitude">Latitude from meridian altitude</option>
