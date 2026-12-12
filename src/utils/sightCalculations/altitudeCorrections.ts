@@ -262,7 +262,6 @@ export function correctSextantAltitude(
 
   const warnings: AltitudeCorrectionWarning[] = [];
   const corrections: AltitudeCorrectionEntry[] = [];
-  let parallaxInAltitudeMinutes = 0;
 
   addCorrection(corrections, 'index', 'Index correction', input.indexCorrectionMinutes, 'manual',
     'Signed correction supplied for this sextant.');
@@ -307,7 +306,6 @@ export function correctSextantAltitude(
   }
 
   if (input.parallaxCorrection) {
-    parallaxInAltitudeMinutes = input.parallaxCorrection.valueMinutes;
     addCorrection(corrections, 'parallax', 'Parallax in altitude',
       input.parallaxCorrection.valueMinutes, correctionSource(input.parallaxCorrection.source),
       input.parallaxCorrection.note ?? 'Supplied correction; positive values raise the altitude.');
@@ -316,7 +314,6 @@ export function correctSextantAltitude(
       'Neglected for ordinary navigational stars.');
   } else if (input.horizontalParallaxMinutes !== undefined) {
     const parallaxMinutes = calculateParallaxInAltitudeMinutes(input.horizontalParallaxMinutes, haDegrees);
-    parallaxInAltitudeMinutes = parallaxMinutes;
     const parallaxInputSource = input.horizontalParallaxSource === 'nautical-almanac'
       ? 'Nautical Almanac horizontal parallax'
       : 'manually entered horizontal parallax';
