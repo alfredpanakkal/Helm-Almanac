@@ -9,7 +9,7 @@ import { correctSextantAltitude } from '../utils/sightCalculations/altitudeCorre
 import { calculateExMeridian } from '../utils/sightCalculations/exMeridian';
 import { calculateIntercept } from '../utils/sightCalculations/interceptMethod';
 import { solveLongitudeByChronometer } from '../utils/sightCalculations/longitudeByChron';
-import { calculateMeridianLatitude, MeridianBody, MeridianTransit } from '../utils/sightCalculations/meridianPassage';
+import { calculateMeridianLatitude, MeridianTransit } from '../utils/sightCalculations/meridianPassage';
 import {
   reverseAltitudeFromIntercept,
   reverseExpectedAltitude,
@@ -464,13 +464,13 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
       } else if (reverseMethod === 'latitude') {
         const value = reverseLatitudeFromMeridian({
           transit,
-          observedAltitudeDegrees: targetHo,
+          observedAltitudeDegrees: getTargetHo(),
           declinationDegrees: data.dec,
           bodyBearing: bodyBearing === 'unknown' ? undefined : bodyBearing,
           estimatedLatitudeDegrees: observer.lat,
         });
         rows = rows.concat([
-          { label: 'Target Ho', value: formatDegrees(targetHo) },
+          { label: 'Target Ho', value: formatDegrees(getTargetHo()) },
           { label: 'Transit', value: transit },
           { label: 'Latitude solutions', value: value.solutions.map(item => formatNautical(item.latitudeDegrees, true)).join(' / ') || '—' },
           { label: 'Selected latitude', value: value.selectedLatitudeDegrees === null ? 'Ambiguous' : formatNautical(value.selectedLatitudeDegrees, true) },
@@ -494,7 +494,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
         });
         correction = value.corrected;
         rows = rows.concat([
-          { label: 'Target Ho', value: formatDegrees(targetHo) },
+          { label: 'Target Ho', value: formatDegrees(getTargetHo()) },
           { label: 'Calculated sextant altitude (Hs)', value: formatDegrees(value.hsDegrees) },
           { label: 'Apparent altitude (Ha)', value: formatDegrees(value.corrected.haDegrees) },
         ]);
