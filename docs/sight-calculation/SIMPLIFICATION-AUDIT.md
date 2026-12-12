@@ -83,6 +83,19 @@ The correction engine's input contract is defined in `src/utils/sightCalculation
 7. **Refraction disclosure:** preserve the distinction between computed approximation and tabular correction; never label the approximation as an official table value.
 8. **Regression protection:** keep all existing US behaviour and reference cases passing.
 
+## Phase 3 implementation record
+
+- Added automatic geocentric horizontal parallax for the Sun, Moon and supported planets from the ephemeris distance. The adopted Earth equatorial radius is 6,378.1366 km.
+- Added automatic geocentric semidiameter for Sun and Moon limb sights using spherical nominal radii: Sun 695,700 km and Moon mean radius 1,737.4 km. Planet sights continue to observe the centre of light; no planetary semidiameter is applied.
+- Both angular quantities use the geocentric centre-to-centre distance in AU converted with 1 AU = 149,597,870.7 km. The calculation is `asin(radius / distance)`; horizontal parallax uses the adopted Earth equatorial radius.
+- Blank SD/HP override fields now use the computed values. Entered values remain overrides and are labelled according to the selected source. The default override source is Manual, avoiding an unsupported Nautical Almanac provenance claim.
+- The existing lunar geometric augmentation remains a separate step and uses the computed geocentric SD, HP and apparent altitude. It must not be combined with UK Nautical Almanac M/L/U table corrections.
+- Height of eye and index correction can be saved as device-local defaults. Initial defaults remain 15 m and 0′; stored values are range-checked and do not leave the device.
+- Reverse sextant calculations now expose UTC date/time because automatic ephemeris corrections depend on the observation epoch.
+- Tests cover the Sun SD against the existing independent Sun fixture, physical-range checks for Moon SD/HP, computed provenance, invalid-distance rejection and local-default persistence.
+- The complete independent Moon SD/HP worked-example comparison remains a Phase 5 acceptance item. These calculations are spherical-radius estimates, not a substitute for date-specific almanac values when the highest available precision is required.
+- Bennett refraction remains an explicitly labelled approximation. UK Total Correction and the UK lunar table workflow are not implemented in this phase.
+
 ## Phase 1 conclusion
 
 The safest implementation path is to extend the existing correction engine and preserve its correction ledger. UK Total Correction must be a distinct convention, not merely a renamed sum of the existing correction entries.
