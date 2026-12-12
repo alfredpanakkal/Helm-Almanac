@@ -907,7 +907,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                     <label className="text-xs text-[var(--ink-soft)]">Geocentric semidiameter (′) · automatic · automatic
                       <input type="number" step="0.01" value={semidiameterMinutes} onChange={event => setSemidiameterMinutes(event.target.value)} placeholder="Automatic value used; enter override" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
                     </label>
-                    <label className="text-xs text-[var(--ink-soft)]">SD source
+                    <label className="text-xs text-[var(--ink-soft)]">SD override source
                       <select value={semidiameterSource} onChange={event => setSemidiameterSource(event.target.value as 'nautical-almanac' | 'manual')} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
                         <option value="nautical-almanac">Nautical Almanac</option><option value="manual">Manual</option>
                       </select>
@@ -919,7 +919,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                     <label className="text-xs text-[var(--ink-soft)]">Horizontal parallax (′) · automatic · automatic
                       <input type="number" step="0.01" value={horizontalParallaxMinutes} onChange={event => setHorizontalParallaxMinutes(event.target.value)} placeholder="Automatic value used; enter override" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
                     </label>
-                    <label className="text-xs text-[var(--ink-soft)]">HP source
+                    <label className="text-xs text-[var(--ink-soft)]">HP override source
                       <select value={horizontalParallaxSource} onChange={event => setHorizontalParallaxSource(event.target.value as 'nautical-almanac' | 'manual')} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
                         <option value="nautical-almanac">Nautical Almanac</option><option value="manual">Manual</option>
                       </select>
