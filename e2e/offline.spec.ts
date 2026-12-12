@@ -117,7 +117,7 @@ test('Sight Calculation accepts Almanac star data and reverses a sextant sight',
   await page.getByTestId('sight-star-dec').fill('20');
   await page.getByTestId('sight-calculate').click();
   await expect(page.getByTestId('sight-calculation-result')).toBeVisible();
-  await expect(page.getByText('User-supplied Nautical Almanac SHA and declination inputs')).toBeVisible();
+  await expect(page.getByText('User-supplied Nautical Almanac SHA and declination')).toBeVisible();
   await expect(page.getByText(/rounded static star catalogue/)).toHaveCount(0);
 
   await page.getByTestId('sight-mode-reverse').click();
