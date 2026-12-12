@@ -246,11 +246,11 @@ export default function App() {
             className="w-full flex flex-wrap items-center justify-center gap-x-3 gap-y-2 border-t border-[var(--line)] pt-2"
           >
             <a className="inline-flex min-h-6 items-center px-1 underline underline-offset-2 hover:text-[var(--brass)]" href="/nautical-almanac/">Online Nautical Almanac</a>
-            <a className="underline underline-offset-2 hover:text-[var(--brass)]" href="/celestial-navigation/">Celestial Navigation</a>
-            <a className="underline underline-offset-2 hover:text-[var(--brass)]" href="/star-chart/">Navigational Star Chart</a>
-            <a className="underline underline-offset-2 hover:text-[var(--brass)]" href="/compass-error/">Compass Error Guide</a>
-            <a className="underline underline-offset-2 hover:text-[var(--brass)]" href="/guides/">Maritime Navigation Guides</a>
-            <a className="underline underline-offset-2 hover:text-[var(--brass)]" href="/about/">About Helm Almanac</a>
+            <a className="inline-flex min-h-6 items-center px-1 underline underline-offset-2 hover:text-[var(--brass)]" href="/celestial-navigation/">Celestial Navigation</a>
+            <a className="inline-flex min-h-6 items-center px-1 underline underline-offset-2 hover:text-[var(--brass)]" href="/star-chart/">Navigational Star Chart</a>
+            <a className="inline-flex min-h-6 items-center px-1 underline underline-offset-2 hover:text-[var(--brass)]" href="/compass-error/">Compass Error Guide</a>
+            <a className="inline-flex min-h-6 items-center px-1 underline underline-offset-2 hover:text-[var(--brass)]" href="/guides/">Maritime Navigation Guides</a>
+            <a className="inline-flex min-h-6 items-center px-1 underline underline-offset-2 hover:text-[var(--brass)]" href="/about/">About Helm Almanac</a>
           </nav>
         </footer>
 
