@@ -83,6 +83,16 @@ The correction engine's input contract is defined in `src/utils/sightCalculation
 7. **Refraction disclosure:** preserve the distinction between computed approximation and tabular correction; never label the approximation as an official table value.
 8. **Regression protection:** keep all existing US behaviour and reference cases passing.
 
+## Phase 1 conclusion
+
+The safest implementation path is to extend the existing correction engine and preserve its correction ledger. UK Total Correction must be a distinct convention, not merely a renamed sum of the existing correction entries.
+
+## Phase 2 conclusion
+
+Geocentric distance is now available in AU for the Sun, Moon and supported planets. It is a model output from Astronomy Engine's geocentric `GeoVector`, with light-time correction and aberration enabled. It is suitable as an input to the next SD/HP derivation work only after the body-specific physical-radius and Earth-radius conventions are explicitly defined and independently validated. It must not be treated as a topocentric distance or as proof that automatic corrections are ready.
+
+Validation status is tracked by the PR's current CI run. The required unit tests, type-check, build and offline browser tests must all pass before Phase 2 is accepted.
+
 ## Phase 3 implementation record
 
 - Added automatic geocentric horizontal parallax for the Sun, Moon and supported planets from the ephemeris distance. The adopted Earth equatorial radius is 6,378.1366 km.
@@ -96,12 +106,3 @@ The correction engine's input contract is defined in `src/utils/sightCalculation
 - The complete independent Moon SD/HP worked-example comparison remains a Phase 5 acceptance item. These calculations are spherical-radius estimates, not a substitute for date-specific almanac values when the highest available precision is required.
 - Bennett refraction remains an explicitly labelled approximation. UK Total Correction and the UK lunar table workflow are not implemented in this phase.
 
-## Phase 1 conclusion
-
-The safest implementation path is to extend the existing correction engine and preserve its correction ledger. UK Total Correction must be a distinct convention, not merely a renamed sum of the existing correction entries.
-
-## Phase 2 conclusion
-
-Geocentric distance is now available in AU for the Sun, Moon and supported planets. It is a model output from Astronomy Engine's geocentric `GeoVector`, with light-time correction and aberration enabled. It is suitable as an input to the next SD/HP derivation work only after the body-specific physical-radius and Earth-radius conventions are explicitly defined and independently validated. It must not be treated as a topocentric distance or as proof that automatic corrections are ready.
-
-Validation status is tracked by the PR's current CI run. The required unit tests, type-check, build and offline browser tests must all pass before Phase 2 is accepted.
