@@ -175,7 +175,7 @@ export function calculateMeridianLatitude(input: MeridianLatitudeInput): Meridia
       warnings.push({
         code: 'MERIDIAN_BRANCH_SELECTED_BY_DR',
         severity: 'warning',
-        message: 'The nearest DR latitude selected this branch. Verify the body's north/south bearing at meridian passage.',
+        message: 'The nearest DR latitude selected this branch. Verify the north/south bearing at meridian passage.',
       });
     }
   } else {
