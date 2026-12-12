@@ -20,6 +20,8 @@ import {
   StarTransitTimeResult,
 } from './meridianPassage';
 import { MeridianTransit } from './meridianPassage';
+import { correctSextantAltitude } from './altitudeCorrections';
+import { CorrectSextantAltitudeInput, CorrectedSextantAltitude } from './types';
 
 const DEG_TO_RAD = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;
@@ -37,6 +39,97 @@ export type ReverseEphemerisBody =
   | 'jupiter'
   | 'saturn'
   | 'star';
+
+
+export type ReverseSextantReadingInput =
+  Omit<CorrectSextantAltitudeInput, 'hsDegrees'> & {
+    targetHoDegrees: number;
+  };
+
+export interface ReverseSextantReadingResult {
+  hsDegrees: number;
+  corrected: CorrectedSextantAltitude;
+}
+
+/**
+ * Solves backwards for Hs by inverting the shared Hs→Ho correction engine.
+ * This keeps dip, refraction, parallax, semidiameter and manual corrections
+ * consistent with the forward calculation.
+ */
+export function reverseSextantReading(
+  input: ReverseSextantReadingInput,
+): ReverseSextantReadingResult {
+  if (!input || typeof input !== 'object') {
+    throw new RangeError('Reverse sextant-reading input is required.');
+  }
+  validateAngularValue('Target observed altitude', input.targetHoDegrees, 0, 90);
+
+  const { targetHoDegrees, ...correctionInput } = input;
+  const evaluate = (hsDegrees: number): CorrectedSextantAltitude | null => {
+    try {
+      return correctSextantAltitude({ ...correctionInput, hsDegrees });
+    } catch (error) {
+      if (error instanceof RangeError) return null;
+      throw error;
+    }
+  };
+
+  const scanStepDegrees = 0.25;
+  let previous: { hsDegrees: number; difference: number } | null = null;
+  let low = 0;
+  let high = 0;
+  let lowDifference = 0;
+  let bracketFound = false;
+
+  for (let hs = 0; hs <= 90; hs += scanStepDegrees) {
+    const corrected = evaluate(hs);
+    if (!corrected) continue;
+    const difference = corrected.hoDegrees - targetHoDegrees;
+
+    if (Math.abs(difference) < 1e-9) {
+      return { hsDegrees: hs, corrected };
+    }
+    if (previous && previous.difference * difference < 0) {
+      low = previous.hsDegrees;
+      high = hs;
+      lowDifference = previous.difference;
+      bracketFound = true;
+      break;
+    }
+    previous = { hsDegrees: hs, difference };
+  }
+
+  if (!bracketFound) {
+    throw new RangeError('No valid sextant altitude produces the requested observed altitude with these corrections.');
+  }
+
+  let correctedAtSolution: CorrectedSextantAltitude | null = null;
+  for (let iteration = 0; iteration < 60 && high - low > 1e-9; iteration += 1) {
+    const middle = (low + high) / 2;
+    const corrected = evaluate(middle);
+    if (!corrected) {
+      throw new RangeError('Reverse sextant calculation left the valid correction domain.');
+    }
+    const difference = corrected.hoDegrees - targetHoDegrees;
+    correctedAtSolution = corrected;
+
+    if (Math.abs(difference) < 1e-9) break;
+    if (lowDifference * difference <= 0) {
+      high = middle;
+    } else {
+      low = middle;
+      lowDifference = difference;
+    }
+  }
+
+  const hsDegrees = (low + high) / 2;
+  correctedAtSolution = evaluate(hsDegrees) ?? correctedAtSolution;
+  if (!correctedAtSolution) {
+    throw new RangeError('Could not resolve a valid sextant reading.');
+  }
+
+  return { hsDegrees, corrected: correctedAtSolution };
+}
 
 export interface ReverseExpectedAltitudeInput {
   ghaDegrees: number;
