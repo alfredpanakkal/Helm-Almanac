@@ -25,7 +25,7 @@ Reduce manual entry in Sight Calculation while preserving the existing US correc
 - Dip is calculated from height of eye using the current marine approximation.
 - Refraction uses Bennett's approximation when no tabular correction is supplied; the engine emits approximation and low-altitude warnings.
 - Parallax in altitude can be calculated from horizontal parallax and apparent altitude.
-- Sun and Moon limb sights calculate geocentric semidiameter automatically; manual and Nautical Almanac overrides remain available.
+- Sun limb SD and US Moon limb SD are derived from geocentric distance and the adopted spherical radius. UK Moon limb SD uses 0.2724 × HP. Manual and Nautical Almanac overrides remain available.
 - Horizontal parallax is calculated automatically for the Sun, Moon and supported planets. US Moon limb sights use this HP in the geometric augmentation path; UK Moon limb sights derive SD as 0.2724 × HP and do not also apply US augmentation.
 - Phase 4 adds an explicit US/UK convention selector. The UK profile calculates the main Ha-to-Ho correction from the visible signed components; it does not reproduce printed correction-table lookups or embed table data.
 
@@ -49,8 +49,8 @@ Reduce manual entry in Sight Calculation while preserving the existing US correc
 | Index correction | `indexCorrectionMinutes` → `indexCorrectionMinutes` | Required; loaded from the saved local default, falling back to 0′. Signed correction is applied as entered. |
 | Height of eye | `heightOfEyeMeters` → `heightOfEyeMeters` | Required; loaded from the saved local default, falling back to 15 m. Dip is calculated by the correction engine. |
 | Limb | `limb` → `limb` | Required for Sun/Moon; lower limb is the initial default. Planets use centre; stars use not-applicable. |
-| Semidiameter | `semidiameterMinutes` → `semidiameter.magnitudeMinutes` | Automatically calculated for Sun/Moon limb sights from geocentric distance and adopted spherical radius. Optional manual or Nautical Almanac override. |
-| Horizontal parallax | `horizontalParallaxMinutes` → `horizontalParallaxMinutes` | Automatically calculated for Sun, Moon and supported planets. Optional manual or Nautical Almanac override; Moon limb sights use it for augmentation. |
+| Semidiameter | `semidiameterMinutes` → `semidiameter.magnitudeMinutes` | Sun and US Moon limb SD are calculated from geocentric distance and adopted spherical radius; UK Moon limb SD is derived from 0.2724 × HP. Optional manual or Nautical Almanac override. |
+| Horizontal parallax | `horizontalParallaxMinutes` → `horizontalParallaxMinutes` | Automatically calculated for Sun, Moon and supported planets. Optional manual or Nautical Almanac override. US Moon limb sights use it for augmentation; UK Moon limb sights use it for parallax and SD. |
 | Pressure / temperature | `pressureHpa`, `temperatureCelsius` | Passed with defaults of 1010 hPa and 10°C. Used by the Bennett refraction approximation unless a supplied correction is entered. |
 | Tabular/manual refraction | `refractionMinutes` → `refractionCorrection.valueMinutes` | Optional; blank selects Bennett approximation. An entered value defaults to Manual provenance; user may select Nautical Almanac. |
 
