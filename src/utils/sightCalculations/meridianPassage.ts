@@ -172,6 +172,11 @@ export function calculateMeridianLatitude(input: MeridianLatitudeInput): Meridia
       });
     } else {
       selectedLatitudeDegrees = ranked[0].solution.latitudeDegrees;
+      warnings.push({
+        code: 'MERIDIAN_BRANCH_SELECTED_BY_DR',
+        severity: 'warning',
+        message: 'The nearest DR latitude selected this branch. Verify the body's north/south bearing at meridian passage.',
+      });
     }
   } else {
     warnings.push({
