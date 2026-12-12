@@ -3,7 +3,7 @@ import { isValidObserverCoordinates } from '../inputValidation';
 
 const DEG_TO_RAD = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;
-const EARTH_RADIUS_NM = 3440.065;
+const EARTH_RADIUS_NM = (60 * 180) / Math.PI;
 const INTERCEPT_EPSILON_NM = 1e-8;
 
 export interface GeographicPoint {
@@ -60,14 +60,15 @@ export function destinationPoint(
   bearingDegrees: number,
   distanceNm: number,
 ): GeographicPoint {
-  if (!isValidObserverCoordinates(start.latitudeDegrees, start.longitudeDegrees)) {
+  if (!start || typeof start !== 'object' ||
+      !isValidObserverCoordinates(start.latitudeDegrees, start.longitudeDegrees)) {
     throw new RangeError('Start point must contain valid latitude and longitude.');
   }
   if (!Number.isFinite(bearingDegrees)) {
     throw new RangeError('Bearing must be finite.');
   }
-  if (!Number.isFinite(distanceNm) || distanceNm < 0 || distanceNm > 21600) {
-    throw new RangeError('Distance must be between 0 and 21600 nautical miles.');
+  if (!Number.isFinite(distanceNm) || distanceNm < 0 || distanceNm > 10800) {
+    throw new RangeError('Distance must be between 0 and 10800 nautical miles.');
   }
 
   if (distanceNm === 0) {
