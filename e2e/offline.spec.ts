@@ -240,3 +240,19 @@ test('changing correction convention clears SD override but retains date-specifi
   await expect(overrides.nth(0)).toHaveValue('');
   await expect(overrides.nth(1)).toHaveValue('58');
 });
+
+
+test('clears tabular refraction override when the sight inputs or convention change', async ({ page }) => {
+  await openFreshApp(page);
+  await page.locator('#tab-sight').click();
+  await page.getByTestId('sight-advanced-toggle').click();
+
+  const refraction = page.getByPlaceholder('Optional negative value');
+  await refraction.fill('-1.2');
+  await page.getByTestId('sight-body-select').selectOption('moon');
+  await expect(refraction).toHaveValue('');
+
+  await refraction.fill('-1.1');
+  await page.getByTestId('sight-convention-uk').click();
+  await expect(refraction).toHaveValue('');
+});
