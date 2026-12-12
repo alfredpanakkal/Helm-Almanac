@@ -58,6 +58,12 @@ describe('Bennett refraction approximation', () => {
 
   it('returns zero at the zenith and rejects invalid atmospheric inputs', () => {
     assert.equal(calculateRefractionMagnitudeMinutes(90), 0);
+    const zenithSight = correctSextantAltitude({
+      body: 'star', limb: 'not-applicable', hsDegrees: 90,
+      indexCorrectionMinutes: 0, heightOfEyeMeters: 0,
+    });
+    const zenithRefraction = zenithSight.corrections.find(correction => correction.kind === 'refraction')!;
+    assert.equal(Object.is(zenithRefraction.valueMinutes, -0), false);
     assert.throws(() => calculateRefractionMagnitudeMinutes(91), RangeError);
     assert.throws(() => calculateRefractionMagnitudeMinutes(10, 700, 10), RangeError);
     assert.throws(() => calculateRefractionMagnitudeMinutes(10, 1010, -300), RangeError);
