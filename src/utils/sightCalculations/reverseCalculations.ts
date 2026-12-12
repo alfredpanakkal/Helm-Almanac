@@ -401,8 +401,6 @@ export function reverseObservationTimeFromAltitude(
         lowValue,
         input,
       );
-      const before = altitudeAt(Math.max(startMs, root - 1000), input);
-      const after = altitudeAt(Math.min(endMs, root + 1000), input);
       addRoot(root, lowValue < highValue ? 'rising' : 'setting');
     }
   }
