@@ -175,6 +175,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
   const [reductionMethod, setReductionMethod] = useState<ReductionMethod>('intercept');
   const [reverseMethod, setReverseMethod] = useState<ReverseMethod>('expected-altitude');
   const [body, setBody] = useState<CelestialChoice>('sun');
+  const [correctionConvention, setCorrectionConvention] = useState<'us' | 'uk'>('us');
   const [starName, setStarName] = useState('Sirius');
   const [starShaOverride, setStarShaOverride] = useState('');
   const [starDeclinationOverride, setStarDeclinationOverride] = useState('');
@@ -215,7 +216,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
     setSavedFeedback(false);
     setDefaultsSaved(false);
   }, [
-    mode, reductionMethod, reverseMethod, body, starName, utcDate, utcTime,
+    mode, reductionMethod, reverseMethod, body, correctionConvention, starName, utcDate, utcTime,
     chronometerErrorSeconds, hsDegrees, indexCorrectionMinutes, heightOfEyeMeters,
     pressureHpa, temperatureCelsius, limb, semidiameterMinutes, semidiameterSource, horizontalParallaxMinutes, horizontalParallaxSource,
     refractionMinutes, refractionSource, bodyMeridianSide, transit, bodyBearing, exMeridianLimitMinutes,
@@ -268,6 +269,8 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
   const buildCorrectionInput = (includeHs = true): CorrectSextantAltitudeInput | Omit<CorrectSextantAltitudeInput, 'hsDegrees'> => {
     const input: Omit<CorrectSextantAltitudeInput, 'hsDegrees'> = {
       body: bodyKind,
+      correctionConvention,
+      planetParallaxApplicable: body === 'venus' || body === 'mars',
       limb: body === 'star' ? 'not-applicable' : body === 'venus' || body === 'mars' || body === 'jupiter' || body === 'saturn' ? 'center' : limb,
       indexCorrectionMinutes: parseNumber('Index correction', indexCorrectionMinutes, -120, 120),
       heightOfEyeMeters: parseNumber('Height of eye', heightOfEyeMeters, 0, 200),
@@ -487,8 +490,8 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
       const starWarnings = data.shaSource === 'rounded-catalogue'
         ? ['Star SHA and declination use rounded static catalogue values. Use date-specific Nautical Almanac data for precise work.']
         : [];
-      const planetPhaseWarnings = body === 'venus'
-        ? ['Venus phase correction is not applied automatically. Check the applicable almanac procedure for centre-of-light observations.']
+      const planetPhaseWarnings = body === 'venus' || body === 'mars'
+        ? [bodyLabel + ' phase / centre-of-light correction is not applied automatically; verify the applicable correction before relying on the sight.']
         : [];
 
       if (mode === 'reduction') {
@@ -498,6 +501,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
           { label: 'Sextant altitude (Hs)', value: formatDegrees(corrected.hsDegrees) },
           { label: 'Apparent altitude (Ha)', value: formatDegrees(corrected.haDegrees) },
           { label: 'Observed altitude (Ho)', value: formatDegrees(ho) },
+          ...(correctionConvention === 'uk' ? [{ label: 'UK Total Correction (Ha → Ho)', value: (corrected.mainCorrectionMinutes >= 0 ? '+' : '') + corrected.mainCorrectionMinutes.toFixed(3) + '′' }] : []),
         ]);
         let warnings = corrected.warnings.map(item => item.message).concat(starWarnings, planetPhaseWarnings);
         let diagram: DiagramData | undefined;
@@ -792,6 +796,14 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.08fr)_minmax(300px,0.92fr)] gap-4 items-start">
         <form onSubmit={handleCalculate} className="rounded-xl border border-[var(--line)] bg-[var(--card)] p-3 sm:p-4 space-y-4">
+          <section className="space-y-2 border-b border-[var(--line)] pb-3">
+            <h3 className="text-sm font-semibold">Correction convention</h3>
+            <div className="grid grid-cols-2 gap-2" role="group" aria-label="Correction convention">
+              <button type="button" data-testid="sight-convention-us" aria-pressed={correctionConvention === 'us'} onClick={() => setCorrectionConvention('us')} className={'rounded-lg border px-3 py-2 text-xs font-semibold ' + (correctionConvention === 'us' ? 'border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--ink)]' : 'border-[var(--line)] text-[var(--ink-soft)]')}>US corrections</button>
+              <button type="button" data-testid="sight-convention-uk" aria-pressed={correctionConvention === 'uk'} onClick={() => setCorrectionConvention('uk')} className={'rounded-lg border px-3 py-2 text-xs font-semibold ' + (correctionConvention === 'uk' ? 'border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--ink)]' : 'border-[var(--line)] text-[var(--ink-soft)]')}>UK Total Correction</button>
+            </div>
+            <p className="text-[10px] leading-relaxed text-[var(--ink-soft)]">{correctionConvention === 'uk' ? 'UK body-specific correction sequence. Main correction is separate from index error and dip; no correction-table data is embedded.' : 'Existing US correction sequence and signs are preserved.'}</p>
+          </section>
           <section className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-semibold">Celestial body and time</h3>
@@ -1198,7 +1210,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                           </tr>
                         ))}
                       </tbody>
-                      <tfoot><tr><th className="py-2 text-left">Total correction</th><th className="py-2 text-right font-mono">{result.correction.totalCorrectionMinutes.toFixed(3)}′</th><th/></tr></tfoot>
+                      <tfoot>{correctionConvention === 'uk' && <tr><th className="py-2 text-left">UK Total Correction (Ha → Ho)</th><th className="py-2 text-right font-mono">{result.correction.mainCorrectionMinutes.toFixed(3)}′</th><th/></tr>}<tr><th className="py-2 text-left">Net correction (Hs → Ho)</th><th className="py-2 text-right font-mono">{result.correction.totalCorrectionMinutes.toFixed(3)}′</th><th/></tr></tfoot>
                     </table>
                   </div>
                 </>
