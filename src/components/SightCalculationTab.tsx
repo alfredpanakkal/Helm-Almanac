@@ -266,6 +266,14 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
   }, [correctionConvention]);
 
   useEffect(() => {
+    // In the UK Moon profile, a manual SD override is tied to the HP used to derive the limb semidiameter.
+    if (correctionConvention === 'uk' && body === 'moon' && horizontalParallaxMinutes.trim() !== '') {
+      setSemidiameterMinutes('');
+      setSemidiameterSource('manual');
+    }
+  }, [horizontalParallaxMinutes, correctionConvention, body]);
+
+  useEffect(() => {
     // Tabular refraction is tied to the apparent altitude and selected workflow.
     setRefractionMinutes('');
     setRefractionSource('manual');
