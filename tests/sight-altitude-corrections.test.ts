@@ -175,6 +175,20 @@ describe('body-specific limb and correction rules', () => {
     }), /source must be identified/);
   });
 
+  it('accepts computed provenance for ephemeris-derived SD and HP', () => {
+    const result = correctSextantAltitude({
+      ...base,
+      body: 'moon',
+      limb: 'lower',
+      semidiameter: { magnitudeMinutes: 15.7, source: 'computed' },
+      horizontalParallaxMinutes: 57.5,
+      horizontalParallaxSource: 'computed',
+    });
+    assert.equal(result.corrections.find(c => c.label.startsWith('Geocentric semidiameter'))!.source, 'computed');
+    assert.equal(result.corrections.find(c => c.kind === 'parallax')!.source, 'computed');
+    assert.equal(result.corrections.find(c => c.label === 'Lunar semidiameter augmentation')!.source, 'computed');
+  });
+
   it('calculates lunar semidiameter augmentation from apparent altitude and HP', () => {
     const horizon = calculateMoonSemidiameterAugmentationMinutes(15.7, 57.5, 0);
     const midAltitude = calculateMoonSemidiameterAugmentationMinutes(15.7, 57.5, 45);
