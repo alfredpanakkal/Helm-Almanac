@@ -58,3 +58,16 @@ export function getAutomaticSightCorrections(
   }
   return { horizontalParallaxMinutes };
 }
+
+
+/**
+ * UK geometric lunar semidiameter relation, with HP and SD in arcminutes.
+ * The caller supplies the same HP value used for the lunar parallax correction.
+ */
+export function calculateUkMoonSemidiameterMinutes(horizontalParallaxMinutes: number): number {
+  if (!Number.isFinite(horizontalParallaxMinutes) ||
+      horizontalParallaxMinutes <= 0 || horizontalParallaxMinutes > 120) {
+    throw new RangeError('Moon horizontal parallax must be finite and greater than zero.');
+  }
+  return 0.2724 * horizontalParallaxMinutes;
+}
