@@ -501,15 +501,16 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
             </div>
 
             <div>
-              <label className="block text-[9px] font-mono uppercase tracking-wider text-[var(--ink-soft)] mb-1 flex items-center gap-1">
+              <label htmlFor="observer-timezone" className="block text-[9px] font-mono uppercase tracking-wider text-[var(--ink-soft)] mb-1 flex items-center gap-1">
                 UTC Offset
               </label>
               <select
+                id="observer-timezone"
                 value={observer.timezone}
                 onChange={(e) => handleTimezoneChange(parseFloat(e.target.value))}
                 className="w-full text-xs font-mono p-1.5 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none cursor-pointer"
               >
-                {Array.from({ length: 55 }, (_, i) => (i - 24) / 2).map((offset) => (
+                {Array.from({ length: 57 }, (_, i) => (i - 28) / 2).map((offset) => (
                   <option key={offset} value={offset}>
                     {formatUTCOffset(offset)}
                   </option>
