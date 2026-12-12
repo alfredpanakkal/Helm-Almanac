@@ -266,6 +266,22 @@ The longitude-by-chronometer solver is implemented in src/utils/sightCalculation
 
 The result contains the polar angle, all valid LHA/longitude branches, longitude hemisphere, computed altitude, azimuth, position-line bearing and warnings. If the body side of the meridian is unknown, both branches are returned; do not silently choose one.
 
+
+## Phase 5 method contract
+
+The intercept engine is implemented in src/utils/sightCalculations/interceptMethod.ts.
+
+    interface InterceptMethodInput {
+      observedAltitudeDegrees: number;
+      ghaDegrees: number;
+      declinationDegrees: number;
+      estimatedLatitudeDegrees: number;
+      estimatedLongitudeDegrees: number;
+      lineHalfLengthNm?: number;
+    }
+
+The result includes Hc, LHA, Zn, signed intercept, towards/away, intercept point, position-line bearing/orientation, short segment endpoints and warnings. Position-line coordinates are explicitly marked as a local tangent approximation.
+
 ## Validation rules
 
 - Reject non-finite values.
