@@ -222,6 +222,13 @@ test('UK lunar SD summary follows a manually overridden HP', async ({ page }) =>
 
   await expect(page.getByText('HP override', { exact: true })).toBeVisible();
   await expect(page.getByText('15.80′')).toBeVisible();
+
+  await overrides.nth(0).fill('16.2');
+  await expect(page.getByText('SD override', { exact: true })).toBeVisible();
+  await overrides.nth(1).fill('59');
+  await expect(overrides.nth(0)).toHaveValue('');
+  await expect(page.getByText('SD override', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('16.07′')).toBeVisible();
 });
 
 
