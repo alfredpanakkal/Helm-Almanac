@@ -247,6 +247,20 @@ The intercept point is displaced from the DR position along Zn for a towards int
 
 Large intercepts, low-altitude sights and undefined azimuths produce explicit warnings. Multiple-sight fixes are not part of this calculation module; they are a later workspace feature.
 
+
+## Phase 6 implementation: reverse calculations
+
+Implemented in src/utils/sightCalculations/reverseCalculations.ts.
+
+- Expected altitude, longitude, meridian latitude and meridian passage reuse the forward calculation modules.
+- Reverse intercept calculates Ho = Hc + signed intercept / 60.
+- Reverse ex-meridian inverts the upper/lower haversine equation and returns corrected observed altitude Ho.
+- Reverse time scans a UTC day using the local astronomy engine, brackets all altitude crossings, refines them by bisection and checks local extrema for tangent or closely spaced rising/setting solutions.
+- All valid time solutions are returned. The solver does not silently choose morning or evening.
+- Star time solutions require SHA and declination. Rounded catalogue SHA produces an approximation warning.
+
+Reverse time accepts corrected altitude (Ho), not raw sextant altitude (Hs). Sextant corrections must be applied first using the shared correction engine.
+
 ## Open research items before formula implementation
 
 - Confirm the exact edition in use and verify worked examples for Sections 14.4–14.6, 15.3–15.5, 16.3–16.5 and 17.4–17.6.
