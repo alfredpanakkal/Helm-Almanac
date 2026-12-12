@@ -1,0 +1,199 @@
+# Sight calculation: shared data contracts
+
+This document defines interfaces to implement in later phases. It is a design contract, not production TypeScript yet. Keep implementation aligned with existing Helm Almanac types and validation utilities; do not duplicate existing observer or storage models.
+
+## Units and sign conventions
+
+- Angular inputs/outputs: decimal degrees unless a field explicitly says arcminutes or seconds.
+- Altitude corrections and intercept: arcminutes.
+- Distance: nautical miles.
+- Height of eye: metres internally.
+- Pressure: hPa; temperature: °C.
+- UTC instants: ISO 8601 with an explicit Z suffix.
+- Latitude: north positive; longitude: east positive.
+- Declination: north positive; azimuth clockwise from true north.
+- Intercept: positive towards, negative away.
+- Chronometer error: positive when fast, negative when slow. Corrected UTC = indicated chronometer UTC - error.
+
+Never encode a hemisphere only in a formatted string. Keep signed numeric values until display.
+
+## Core domain types
+
+    type SightMethod =
+      | 'longitude-by-chronometer'
+      | 'meridian-passage'
+      | 'intercept'
+      | 'ex-meridian';
+
+    type SightMode = 'forward' | 'reverse';
+    type CelestialBodyKind = 'sun' | 'moon' | 'star' | 'planet';
+    type Limb = 'lower' | 'upper' | 'center' | 'not-applicable';
+    type Transit = 'upper' | 'lower';
+    type InterceptDirection = 'toward' | 'away';
+
+## Observation and time
+
+    interface UtcObservationTime {
+      /** Corrected UTC instant after chronometer correction. */
+      utc: string;
+      source: 'direct-utc' | 'chronometer';
+      /** Original chronometer indication, when source is chronometer. */
+      chronometerReading?: string;
+      /** Signed seconds: positive = chronometer fast. */
+      chronometerErrorSeconds?: number;
+    }
+
+    interface SightObserver {
+      latitude: number;  // signed decimal degrees
+      longitude: number; // east positive, signed decimal degrees
+    }
+
+    interface SextantObservation {
+      hsDegrees: number;
+      indexCorrectionMinutes: number;
+      heightOfEyeMeters: number;
+      limb: Limb;
+      pressureHpa?: number;
+      temperatureCelsius?: number;
+    }
+
+Time parsing and chronometer correction must validate calendar rollover. Never apply the observer's display UTC offset to a time that is already UTC. The current shared observer time is local-clock plus offset; the sight form must explicitly identify whether entered time is UTC or chronometer time.
+
+## Celestial coordinates
+
+    interface CelestialCoordinates {
+      body: CelestialBodyKind;
+      bodyId: string;
+      ghaDegrees: number;
+      declinationDegrees: number; // north positive
+      ghaAriesDegrees?: number;
+      shaDegrees?: number;
+      coordinateEpoch: string;
+      coordinateType: 'apparent-of-date' | 'mean-of-date' | 'catalogue-epoch';
+      source: 'astronomy-engine' | 'star-catalogue' | 'manual-reference';
+    }
+
+Do not populate coordinateEpoch with an assumed value for the existing rounded star catalogue. A catalogue entry without epoch/propagation metadata must be marked approximate and blocked from a precision result or explicitly opted into as a teaching-only result.
+
+## Correction ledger
+
+    type CorrectionKind =
+      | 'index'
+      | 'dip'
+      | 'refraction'
+      | 'parallax'
+      | 'semidiameter'
+      | 'additional';
+
+    interface AltitudeCorrection {
+      kind: CorrectionKind;
+      valueMinutes: number; // signed correction
+      source: 'computed' | 'nautical-almanac' | 'manual';
+      note?: string;
+    }
+
+    interface CorrectedAltitude {
+      hsDegrees: number;
+      haDegrees: number;
+      hoDegrees: number;
+      corrections: AltitudeCorrection[];
+      totalCorrectionMinutes: number;
+    }
+
+The ledger preserves sequence: Hs to apparent altitude (Ha) using index and dip; Ha to observed altitude (Ho) using refraction, parallax, semidiameter and applicable additional corrections. Correction source and sign must be visible in the worksheet.
+
+## Assumed position and computed sight
+
+    interface AssumedPosition {
+      latitude: number;
+      longitude: number;
+    }
+
+    interface ComputedSight {
+      ghaDegrees: number;
+      declinationDegrees: number;
+      lhaDegrees: number;
+      computedAltitudeDegrees: number;
+      azimuthDegrees: number | null;
+    }
+
+## Result and ambiguity model
+
+    interface CalculationWarning {
+      code: string;
+      severity: 'info' | 'warning' | 'error';
+      message: string;
+    }
+
+    interface SightCalculationStep {
+      label: string;
+      formula?: string;
+      values: Record<string, number | string | null>;
+      result: number | string | null;
+      unit?: 'degrees' | 'arcminutes' | 'nautical-miles' | 'seconds' | 'text';
+    }
+
+    interface SightSolution {
+      id: string;
+      method: SightMethod;
+      mode: SightMode;
+      observerOrAssumedPosition: AssumedPosition;
+      observationTimeUtc?: string;
+      observedAltitudeDegrees?: number;
+      computedAltitudeDegrees?: number;
+      azimuthDegrees?: number | null;
+      interceptMinutes?: number;
+      interceptNauticalMiles?: number;
+      interceptDirection?: InterceptDirection;
+      calculatedLatitude?: number;
+      calculatedLongitude?: number;
+      branchLabel: string;
+      steps: SightCalculationStep[];
+      warnings: CalculationWarning[];
+    }
+
+Reverse solvers return solutions: SightSolution[] and a status of 'unique' | 'multiple' | 'none' | 'invalid-input'. A single optional solution field is insufficient because inverse trigonometry and time search can have multiple valid branches.
+
+## Method function boundaries
+
+Later phases should implement pure calculation functions with no React, storage, DOM, network or UI dependencies:
+
+- correctSextantAltitude(input): CorrectedAltitude
+- calculateComputedSight(position, coordinates): ComputedSight
+- solveLongitudeByChronometer(input): SightSolution[]
+- solveMeridianPassage(input): SightSolution[]
+- solveIntercept(input): SightSolution
+- solveExMeridian(input): SightSolution[]
+- solveReverseSight(input): ReverseSolutionSet
+
+Function names may change to match repository naming, but preserve separation of concerns and typed branch results.
+
+## Validation rules
+
+- Reject non-finite values.
+- Latitude must be within [-90°, +90°]; longitude input within [-180°, +180°] or explicitly normalized at a documented boundary.
+- Declination and altitude must be within [-90°, +90°].
+- Hs, Ha and Ho must be within physically meaningful altitude bounds; correction totals must not silently produce an impossible altitude.
+- Index correction, chronometer error, eye height and atmospheric inputs must be finite and bounded.
+- Reject impossible inverse-trigonometric geometry beyond floating-point tolerance; clamp only tiny numerical overshoot.
+- Do not calculate a unique azimuth at the zenith/nadir or geographic poles; return null plus an explanatory warning.
+- Do not present a single intercept line as a position fix.
+- Do not return a unique reverse solution when more than one branch is valid.
+- All dates and UTC instants must be strictly validated, including midnight rollover.
+
+## Local-first integration
+
+- Reuse existing ObserverPosition for default DR/observer values, but copy selected values into a sight record at calculation time so later observer changes do not rewrite historical results.
+- Reuse CalculationType = 'sight' for history/backup compatibility.
+- Do not introduce a new storage key until existing localStore and backup schemas have been reviewed. Save only user-requested records.
+- Lazy-load the new feature tab from src/App.tsx.
+- Keep the calculation engine independent of React and storage so it remains testable and usable offline.
+
+## Acceptance criteria for later phases
+
+1. Every forward method exposes intermediate values and a calculation worksheet.
+2. Every reverse method returns all valid branches or an explicit no-solution result.
+3. Every correction has a signed value, source and explanation.
+4. No remote service is required at runtime.
+5. The result is deterministic for the same inputs and ephemeris version.
+6. Independent reference cases cover both hemispheres, date rollover, LHA wrap, near-meridian geometry and invalid domains.
