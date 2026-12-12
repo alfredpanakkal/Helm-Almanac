@@ -1,6 +1,6 @@
 # Simplified sight calculation — Phase 1 audit
 
-**Status:** Phase 1 complete; implementation not started.
+**Status:** Phase 1 audit retained; Phase 2 distance exposure implemented. Automatic SD/HP and correction-profile work remain out of scope.
 **Base:** `main` at `407aa1bb0181ec03525e9d0b3b5fa4448adef45e`.
 
 ## Objective
@@ -12,7 +12,9 @@ Reduce manual entry in Sight Calculation while preserving the existing US correc
 ### Astronomical data
 
 - `src/utils/astronomy.ts` uses Astronomy Engine for geocentric GHA and declination of the Sun, Moon and planets.
-- `getGeoCoords()` obtains a geocentric vector internally but returns only GHA and declination. Distance is discarded.
+- `getGeoCoords()` obtains a geocentric vector internally. Phase 2 now exposes its vector magnitude as `distanceAu` from Sun, Moon and planet coordinate functions.
+- Astronomy Engine documents geocentric vector components in astronomical units (AU). The vector is generated with light-time correction and aberration enabled (`GeoVector(..., true)`); rotation from J2000 to equator-of-date preserves its magnitude. This is geocentric centre-to-centre distance, not a topocentric observer-to-body range.
+- Distance is now carried as an optional `BodyData.distanceAu` field for solar-system bodies; stars have no distance value. It is not yet displayed or used to calculate SD/HP.
 - Star SHA/declination are selected from a rounded static catalogue unless both date-specific Nautical Almanac values are entered.
 - `SightCalculationTab.tsx` derives corrected UTC and uses it to populate GHA and declination.
 
@@ -25,7 +27,7 @@ Reduce manual entry in Sight Calculation while preserving the existing US correc
 - Parallax in altitude can be calculated from horizontal parallax and apparent altitude.
 - Sun and Moon limb sights currently require a manually supplied semidiameter.
 - Moon limb sights require manually supplied horizontal parallax for the existing geometric augmentation path.
-- Total correction is currently the algebraic sum of all correction entries. There is no explicit US/UK convention selector or separate UKHO table workflow.
+- Total correction is currently the algebraic sum of the generic correction engine's entries. It is not a verified UKHO Total Correction implementation. There is no explicit US/UK convention selector or separate UKHO table workflow.
 
 ### User interface
 
@@ -34,6 +36,7 @@ Reduce manual entry in Sight Calculation while preserving the existing US correc
 - Height of eye defaults to 15 m but is not persisted as a vessel setting.
 - Index correction defaults to zero but is not persisted as an instrument setting.
 - The correction worksheet already displays signed components, sources and the total.
+- Existing UI defaults for SD, HP and refraction source selectors are `nautical-almanac` even while their numeric fields are blank. A manually entered value can therefore be labelled as Nautical Almanac data unless the user changes the selector; this is a provenance/UI defect to correct when those inputs are redesigned.
 
 ### Tests and reference material
 
@@ -43,10 +46,17 @@ Reduce manual entry in Sight Calculation while preserving the existing US correc
 - The reference document explicitly identifies a complete date-specific Moon SD/HP worked-example comparison as outstanding.
 - Existing reference cases do not yet validate a complete UKHO Total Correction workflow.
 
+## Phase 2 implementation record
+
+- Added `distanceAu` to the return values of `getSunCoordinates`, `getMoonCoordinates` and `getPlanetCoordinates`.
+- The value is the magnitude of the existing `GeoVector` after rotation to equator-of-date coordinates. The magnitude is unchanged by that rotation.
+- Added a finite/positive guard before returning the distance.
+- Added tests comparing the returned value with the Astronomy Engine `GeoVector` magnitude, checking plausible Sun/Moon ranges, and checking a published Sun-distance sanity reference.
+- Existing GHA/declination calculation paths and sight correction calculations are unchanged. The distance is not yet used for automatic SD or HP.
+
 ## Gaps to address in later phases
 
-1. **Distance data:** expose geocentric distance from the existing Astronomy Engine vector calculation, with units and explicit source/model metadata.
-2. **Automatic SD:** derive apparent semidiameter only where the body's physical radius/model and distance support it; keep a clearly labelled manual override.
+1. **Automatic SD:** derive apparent semidiameter only where the body's physical radius/model and distance support it; keep a clearly labelled manual override.
 3. **Automatic HP:** derive horizontal parallax from geocentric distance and the adopted Earth-radius convention where supported; retain manual override and provenance.
 4. **Moon validation:** compare the geometric SD/HP/augmentation path against a complete independent, date-specific worked example before making it the default.
 5. **Correction profiles:** define separate US and UK workflows. Do not combine UK Nautical Almanac tabular lunar M/L/U corrections with the geometric HP/SD/augmentation path.
@@ -57,6 +67,10 @@ Reduce manual entry in Sight Calculation while preserving the existing US correc
 
 ## Phase 1 conclusion
 
-The safest implementation path is to extend the existing correction engine and preserve its correction ledger. The first implementation dependency is exposing reliable body distance from the ephemeris layer. UK Total Correction must be a distinct convention, not merely a renamed sum of the existing correction entries.
+The safest implementation path is to extend the existing correction engine and preserve its correction ledger. UK Total Correction must be a distinct convention, not merely a renamed sum of the existing correction entries.
 
-No calculation code or current behaviour was changed in this phase.
+## Phase 2 conclusion
+
+Geocentric distance is now available in AU for the Sun, Moon and supported planets. It is a model output from Astronomy Engine's geocentric `GeoVector`, with light-time correction and aberration enabled. It is suitable as an input to the next SD/HP derivation work only after the body-specific physical-radius and Earth-radius conventions are explicitly defined and independently validated. It must not be treated as a topocentric distance or as proof that automatic corrections are ready.
+
+Validation status is tracked by the PR's current CI run. The required unit tests, type-check, build and offline browser tests must all pass before Phase 2 is accepted.
