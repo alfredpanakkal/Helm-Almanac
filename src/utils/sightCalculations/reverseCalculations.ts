@@ -464,7 +464,7 @@ export function reverseObservationTimeFromAltitude(
   const sampleValues: number[] = [];
 
   for (let time = scanStartMs; time <= scanEndMs; time += stepMs) {
-    const sampleTime = Math.min(time, endMs);
+    const sampleTime = Math.min(time, scanEndMs);
     if (sampleTimes.length > 0 && sampleTimes[sampleTimes.length - 1] === sampleTime) break;
     sampleTimes.push(sampleTime);
     sampleValues.push(altitudeAt(sampleTime, input) - input.targetAltitudeDegrees);
