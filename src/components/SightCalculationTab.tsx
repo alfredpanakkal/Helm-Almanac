@@ -458,7 +458,8 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
             { label: 'Apparent altitude (Ha)', value: formatDegrees(value.corrected.haDegrees) },
             ...(correctionConvention === 'uk' ? [{ label: 'UK Total Correction (Ha → Ho)', value: (value.corrected.mainCorrectionMinutes >= 0 ? '+' : '') + value.corrected.mainCorrectionMinutes.toFixed(3) + '′' }] : []),
           ];
-          warnings.push(...value.corrected.warnings.map(item => item.message), ...ukConventionWarnings,
+          warnings.push(...value.corrected.warnings.map(item => item.message),
+            ...(correctionConvention === 'uk' ? ['UK correction components are calculated directly; printed total-correction table lookups are not embedded. Verify any required tabular adjustment before relying on the sight.'] : []),
             ...(body === 'venus' || body === 'mars' ? [bodyLabel + ' phase / centre-of-light correction is not applied automatically.'] : []));
           raw = { result: value };
         }
