@@ -856,8 +856,8 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                 </div>
                 {isLimbSight && (
                   <div className="grid grid-cols-2 gap-3 rounded-lg bg-[var(--paper-dim)] p-3">
-                    <label className="text-xs text-[var(--ink-soft)]">Semidiameter (′)
-                      <input type="number" step="0.01" value={semidiameterMinutes} onChange={event => setSemidiameterMinutes(event.target.value)} placeholder="From Nautical Almanac" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                    <label className="text-xs text-[var(--ink-soft)]">Geocentric semidiameter (′)
+                      <input type="number" step="0.01" value={semidiameterMinutes} onChange={event => setSemidiameterMinutes(event.target.value)} placeholder="Geocentric Nautical Almanac value" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
                     </label>
                     <label className="text-xs text-[var(--ink-soft)]">SD source
                       <select value={semidiameterSource} onChange={event => setSemidiameterSource(event.target.value as 'nautical-almanac' | 'manual')} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
@@ -1013,8 +1013,8 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                     )}
                     {isLimbSight && (
                       <>
-                        <label className="text-xs text-[var(--ink-soft)]">Semidiameter (′)
-                          <input type="number" step="0.01" value={semidiameterMinutes} onChange={event => setSemidiameterMinutes(event.target.value)} placeholder="From Nautical Almanac" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                        <label className="text-xs text-[var(--ink-soft)]">Geocentric semidiameter (′)
+                          <input type="number" step="0.01" value={semidiameterMinutes} onChange={event => setSemidiameterMinutes(event.target.value)} placeholder="Geocentric Nautical Almanac value" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
                         </label>
                         <label className="text-xs text-[var(--ink-soft)]">SD source
                           <select value={semidiameterSource} onChange={event => setSemidiameterSource(event.target.value as 'nautical-almanac' | 'manual')} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
