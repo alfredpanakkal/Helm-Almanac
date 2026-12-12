@@ -267,7 +267,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
 
   useEffect(() => {
     // In the UK Moon profile, a manual SD override is tied to the HP used to derive the limb semidiameter.
-    if (correctionConvention === 'uk' && body === 'moon' && horizontalParallaxMinutes.trim() !== '') {
+    if (correctionConvention === 'uk' && body === 'moon') {
       setSemidiameterMinutes('');
       setSemidiameterSource('manual');
     }
