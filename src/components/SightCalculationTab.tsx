@@ -213,6 +213,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
     setResult(null);
     setError(null);
     setSavedFeedback(false);
+    setDefaultsSaved(false);
   }, [
     mode, reductionMethod, reverseMethod, body, starName, utcDate, utcTime,
     chronometerErrorSeconds, hsDegrees, indexCorrectionMinutes, heightOfEyeMeters,
@@ -247,6 +248,14 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
     try { return getAutomaticSightCorrections(body, bodyData.distanceAu); }
     catch { return null; }
   }, [body, bodyData]);
+
+  useEffect(() => {
+    // Manual Almanac overrides are date/body-specific; never carry them into a different ephemeris.
+    setSemidiameterMinutes('');
+    setHorizontalParallaxMinutes('');
+    setSemidiameterSource('manual');
+    setHorizontalParallaxSource('manual');
+  }, [body, correctedUtc]);
 
   const bodyKind = getBodyKind(body);
   const bodyLabel = getBodyLabel(body, starName);
@@ -895,7 +904,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                 </div>
                 {isLimbSight && (
                   <div className="grid grid-cols-2 gap-3 rounded-lg bg-[var(--paper-dim)] p-3">
-                    <label className="text-xs text-[var(--ink-soft)]">Geocentric semidiameter (′) · automatic
+                    <label className="text-xs text-[var(--ink-soft)]">Geocentric semidiameter (′) · automatic · automatic
                       <input type="number" step="0.01" value={semidiameterMinutes} onChange={event => setSemidiameterMinutes(event.target.value)} placeholder="Automatic value used; enter override" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
                     </label>
                     <label className="text-xs text-[var(--ink-soft)]">SD source
@@ -907,7 +916,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                 )}
                 {needsParallaxInput && (
                   <div className="grid grid-cols-2 gap-3 rounded-lg bg-[var(--paper-dim)] p-3">
-                    <label className="text-xs text-[var(--ink-soft)]">Horizontal parallax (′) · automatic
+                    <label className="text-xs text-[var(--ink-soft)]">Horizontal parallax (′) · automatic · automatic
                       <input type="number" step="0.01" value={horizontalParallaxMinutes} onChange={event => setHorizontalParallaxMinutes(event.target.value)} placeholder="Automatic value used; enter override" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
                     </label>
                     <label className="text-xs text-[var(--ink-soft)]">HP source
@@ -1052,8 +1061,8 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                     )}
                     {isLimbSight && (
                       <>
-                        <label className="text-xs text-[var(--ink-soft)]">Geocentric semidiameter (′)
-                          <input type="number" step="0.01" value={semidiameterMinutes} onChange={event => setSemidiameterMinutes(event.target.value)} placeholder="Geocentric Nautical Almanac value" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                        <label className="text-xs text-[var(--ink-soft)]">Geocentric semidiameter (′) · automatic
+                          <input type="number" step="0.01" value={semidiameterMinutes} onChange={event => setSemidiameterMinutes(event.target.value)} placeholder="Automatic value used; enter override" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
                         </label>
                         <label className="text-xs text-[var(--ink-soft)]">SD source
                           <select value={semidiameterSource} onChange={event => setSemidiameterSource(event.target.value as 'nautical-almanac' | 'manual')} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
@@ -1064,7 +1073,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                     )}
                     {needsParallaxInput && (
                       <>
-                        <label className="text-xs text-[var(--ink-soft)]">Horizontal parallax (′)
+                        <label className="text-xs text-[var(--ink-soft)]">Horizontal parallax (′) · automatic
                           <input type="number" step="0.01" value={horizontalParallaxMinutes} onChange={event => setHorizontalParallaxMinutes(event.target.value)} placeholder="Automatic value used; enter override" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
                         </label>
                         <label className="text-xs text-[var(--ink-soft)]">HP source
