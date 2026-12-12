@@ -4,6 +4,7 @@ import { getJulianDate, getSunCoordinates, getMoonCoordinates } from '../src/uti
 import {
   calculateGeocentricSemidiameterMinutes,
   calculateHorizontalParallaxMinutes,
+  calculateUkMoonSemidiameterMinutes,
   getAutomaticSightCorrections,
 } from '../src/utils/sightCalculations/automaticCorrections';
 
@@ -21,6 +22,14 @@ describe('automatic geocentric sight corrections', () => {
     const values = getAutomaticSightCorrections('moon', moon.distanceAu);
     assert.ok(values.semidiameterMinutes! > 14 && values.semidiameterMinutes! < 17);
     assert.ok(values.horizontalParallaxMinutes > 53 && values.horizontalParallaxMinutes < 62);
+  });
+
+  it('derives UK lunar semidiameter from the selected horizontal parallax', () => {
+    assert.ok(Math.abs(calculateUkMoonSemidiameterMinutes(57.5) - 15.663) < 1e-12);
+    assert.ok(Math.abs(calculateUkMoonSemidiameterMinutes(58) - 0.2724 * 58) < 1e-12);
+    for (const hp of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, 121]) {
+      assert.throws(() => calculateUkMoonSemidiameterMinutes(hp), RangeError);
+    }
   });
 
   it('derives solar horizontal parallax and planetary parallax', () => {
