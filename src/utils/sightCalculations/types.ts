@@ -1,6 +1,7 @@
 export type SightBodyKind = 'sun' | 'moon' | 'star' | 'planet';
 export type SightLimb = 'lower' | 'upper' | 'center' | 'not-applicable';
 export type AltitudeCorrectionSource = 'computed' | 'nautical-almanac' | 'manual';
+export type SightCorrectionConvention = 'us' | 'uk';
 
 export interface SuppliedAltitudeCorrection {
   /** Signed correction in arcminutes. */
@@ -26,6 +27,10 @@ export interface AdditionalAltitudeCorrection {
 
 export interface CorrectSextantAltitudeInput {
   body: SightBodyKind;
+  /** US preserves the existing correction sequence; UK uses a distinct body-specific main correction. */
+  correctionConvention?: SightCorrectionConvention;
+  /** UK parallax applies to Venus and Mars, not Jupiter or Saturn. */
+  planetParallaxApplicable?: boolean;
   limb: SightLimb;
   hsDegrees: number;
   /** Signed instrument correction in arcminutes. */
@@ -67,6 +72,8 @@ export interface CorrectedSextantAltitude {
   hoDegrees: number;
   /** Sum of every signed correction, in arcminutes. */
   totalCorrectionMinutes: number;
+  /** Main correction from Ha to Ho, excluding index correction and dip. */
+  mainCorrectionMinutes: number;
   corrections: AltitudeCorrectionEntry[];
   warnings: AltitudeCorrectionWarning[];
 }
