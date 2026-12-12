@@ -212,8 +212,10 @@ function addCorrection(
   corrections.push({ kind, label, valueMinutes: Object.is(valueMinutes, -0) ? 0 : valueMinutes, source, note });
 }
 
-function correctionSource(source: 'manual' | 'nautical-almanac'): AltitudeCorrectionEntry['source'] {
-  validateSource(source);
+function correctionSource(source: AltitudeCorrectionEntry['source']): AltitudeCorrectionEntry['source'] {
+  if (source !== 'computed' && source !== 'manual' && source !== 'nautical-almanac') {
+    throw new RangeError('Correction source must be computed, manual or nautical-almanac.');
+  }
   return source;
 }
 
@@ -316,7 +318,9 @@ export function correctSextantAltitude(
     const parallaxMinutes = calculateParallaxInAltitudeMinutes(input.horizontalParallaxMinutes, haDegrees);
     const parallaxInputSource = input.horizontalParallaxSource === 'nautical-almanac'
       ? 'Nautical Almanac horizontal parallax'
-      : 'manually entered horizontal parallax';
+      : input.horizontalParallaxSource === 'computed'
+        ? 'computed geocentric ephemeris distance'
+        : 'manually entered horizontal parallax';
     addCorrection(corrections, 'parallax', 'Parallax in altitude', parallaxMinutes, 'computed',
       'Calculated from ' + parallaxInputSource + ' and apparent altitude.');
   } else {
