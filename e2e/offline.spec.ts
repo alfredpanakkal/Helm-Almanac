@@ -91,6 +91,8 @@ test('Sight Calculation loads, runs a reverse sight and remains available offlin
   await page.getByTestId('sight-calculate').click();
   await expect(page.getByTestId('sight-calculation-result')).toBeVisible();
   await expect(page.getByText('Computed altitude (Hc)')).toBeVisible();
+  await page.getByRole('button', { name: 'Position line' }).click();
+  await expect(page.getByRole('img', { name: /Position line diagram/ })).toBeVisible();
 
   const manifest = await page.evaluate(async () => (await fetch('/manifest.json')).json()) as Record<string, { file?: string }>;
   const sightEntry = Object.entries(manifest).find(([key]) => key.endsWith('/SightCalculationTab.tsx'));
