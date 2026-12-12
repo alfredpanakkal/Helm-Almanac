@@ -232,6 +232,21 @@ The observed body side of the meridian selects the branch: east of the meridian 
 
 The method reuses the existing altitude/azimuth engine to calculate azimuth and the perpendicular position-line direction. The result is a longitude solution from a single time sight, not a complete position fix.
 
+
+## Phase 5 implementation: intercept method
+
+Implemented in src/utils/sightCalculations/interceptMethod.ts.
+
+    sin(Hc) = sin(L) sin(d) + cos(L) cos(d) cos(LHA)
+    interceptMinutes = (Ho - Hc) × 60
+    interceptNm = interceptMinutes
+
+Positive intercept is towards; negative is away. Zn is obtained from the shared altitude/azimuth engine. The position line is perpendicular to Zn.
+
+The intercept point is displaced from the DR position along Zn for a towards intercept, or the reciprocal bearing for an away intercept. Great-circle destination calculations use a nautical-mile angular radius so 60 NM corresponds to one degree of equatorial arc. The displayed short position-line segment is a local tangent approximation, not a full small-circle construction.
+
+Large intercepts, low-altitude sights and undefined azimuths produce explicit warnings. Multiple-sight fixes are not part of this calculation module; they are a later workspace feature.
+
 ## Open research items before formula implementation
 
 - Confirm the exact edition in use and verify worked examples for Sections 14.4–14.6, 15.3–15.5, 16.3–16.5 and 17.4–17.6.
