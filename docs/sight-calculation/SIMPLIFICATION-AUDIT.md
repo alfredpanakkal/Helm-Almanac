@@ -57,13 +57,13 @@ Reduce manual entry in Sight Calculation while preserving the existing US correc
 ## Gaps to address in later phases
 
 1. **Automatic SD:** derive apparent semidiameter only where the body's physical radius/model and distance support it; keep a clearly labelled manual override.
-3. **Automatic HP:** derive horizontal parallax from geocentric distance and the adopted Earth-radius convention where supported; retain manual override and provenance.
-4. **Moon validation:** compare the geometric SD/HP/augmentation path against a complete independent, date-specific worked example before making it the default.
-5. **Correction profiles:** define separate US and UK workflows. Do not combine UK Nautical Almanac tabular lunar M/L/U corrections with the geometric HP/SD/augmentation path.
-6. **UK Total Correction:** establish exact UKHO convention, correction ordering, signs, applicability and rounding from authoritative references before implementation.
-7. **Saved defaults:** allow height of eye and instrument index error to be saved locally, while keeping each observation's actual values editable.
-8. **Refraction disclosure:** preserve the distinction between computed approximation and tabular correction; never label the approximation as an official table value.
-9. **Regression protection:** keep all existing US behaviour and reference cases passing.
+2. **Automatic HP:** derive horizontal parallax from geocentric distance and the adopted Earth-radius convention where supported; retain manual override and provenance.
+3. **Moon validation:** compare the geometric SD/HP/augmentation path against a complete independent, date-specific worked example before making it the default.
+4. **Correction profiles:** define separate US and UK workflows. Do not combine UK Nautical Almanac tabular lunar M/L/U corrections with the geometric HP/SD/augmentation path.
+5. **UK Total Correction:** establish exact UKHO convention, correction ordering, signs, applicability and rounding from authoritative references before implementation.
+6. **Saved defaults:** allow height of eye and instrument index error to be saved locally, while keeping each observation's actual values editable.
+7. **Refraction disclosure:** preserve the distinction between computed approximation and tabular correction; never label the approximation as an official table value.
+8. **Regression protection:** keep all existing US behaviour and reference cases passing.
 
 ## Phase 1 conclusion
 
