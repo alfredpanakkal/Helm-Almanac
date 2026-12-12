@@ -1,0 +1,283 @@
+import {
+  AdditionalAltitudeCorrection,
+  AltitudeCorrectionEntry,
+  AltitudeCorrectionWarning,
+  CorrectedSextantAltitude,
+  CorrectSextantAltitudeInput,
+  SightBodyKind,
+} from './types';
+
+const DEG_TO_RAD = Math.PI / 180;
+const RAD_TO_DEG = 180 / Math.PI;
+const ARC_MINUTES_PER_DEGREE = 60;
+
+function assertRange(name: string, value: number, minimum: number, maximum: number): void {
+  if (!Number.isFinite(value) || value < minimum || value > maximum) {
+    throw new RangeError(name + ' must be a finite value between ' + minimum + ' and ' + maximum + '.');
+  }
+}
+
+function validateAdditionalCorrections(corrections: AdditionalAltitudeCorrection[] | undefined): void {
+  if (!corrections) return;
+  if (!Array.isArray(corrections) || corrections.length > 10) {
+    throw new RangeError('At most 10 additional altitude corrections are supported.');
+  }
+
+  for (const correction of corrections) {
+    if (!correction || typeof correction.label !== 'string' || correction.label.trim().length === 0 ||
+        correction.label.length > 80) {
+      throw new RangeError('Each additional correction must have a label of 1 to 80 characters.');
+    }
+    assertRange('Additional correction', correction.valueMinutes, -120, 120);
+    if (correction.source !== 'manual' && correction.source !== 'nautical-almanac') {
+      throw new RangeError('Additional correction source must be manual or nautical-almanac.');
+    }
+  }
+}
+
+function validateBodyAndLimb(input: CorrectSextantAltitudeInput): void {
+  const body: SightBodyKind = input.body;
+  if (body === 'star') {
+    if (input.limb !== 'not-applicable') {
+      throw new RangeError('Star sights must use limb not-applicable.');
+    }
+    if (input.horizontalParallaxMinutes !== undefined || input.parallaxCorrection !== undefined) {
+      throw new RangeError('Parallax correction is not accepted for navigational star sights.');
+    }
+    if (input.semidiameter !== undefined) {
+      throw new RangeError('Semidiameter correction is not applicable to star sights.');
+    }
+    return;
+  }
+
+  if (body === 'sun' || body === 'moon') {
+    if (input.limb !== 'lower' && input.limb !== 'upper' && input.limb !== 'center') {
+      throw new RangeError('Sun and Moon sights must specify lower limb, upper limb or centre.');
+    }
+    if (input.limb === 'center' && input.semidiameter !== undefined) {
+      throw new RangeError('Do not apply semidiameter when the centre is observed.');
+    }
+    if ((input.limb === 'lower' || input.limb === 'upper') && !input.semidiameter) {
+      throw new RangeError('A Nautical Almanac or manual semidiameter is required for a limb sight.');
+    }
+  }
+
+  if (body === 'planet') {
+    if (input.limb !== 'center' && input.limb !== 'not-applicable') {
+      throw new RangeError('Planet sights must use centre or not-applicable limb selection.');
+    }
+    if (input.semidiameter !== undefined) {
+      throw new RangeError('Planet semidiameter and phase corrections must be supplied as an explicit additional correction.');
+    }
+  }
+}
+
+function calculateDipMinutes(heightOfEyeMeters: number): number {
+  // Standard marine dip approximation: 1.76 × sqrt(height in metres), subtracted.
+  return -1.76 * Math.sqrt(heightOfEyeMeters);
+}
+
+/**
+ * Bennett's apparent-altitude formula. Returns a positive refraction magnitude
+ * in arcminutes; the caller applies it as a negative altitude correction.
+ * Standard atmosphere is scaled by observed pressure and temperature.
+ */
+export function calculateRefractionMagnitudeMinutes(
+  apparentAltitudeDegrees: number,
+  pressureHpa = 1010,
+  temperatureCelsius = 10,
+): number {
+  assertRange('Apparent altitude for refraction', apparentAltitudeDegrees, -1, 90);
+  assertRange('Atmospheric pressure', pressureHpa, 800, 1100);
+  assertRange('Air temperature', temperatureCelsius, -80, 60);
+
+  if (apparentAltitudeDegrees >= 89.9) return 0;
+
+  const denominator = apparentAltitudeDegrees + 4.4;
+  if (Math.abs(denominator) < 1e-9) {
+    throw new RangeError('Refraction formula is undefined at this apparent altitude.');
+  }
+
+  const argumentDegrees = apparentAltitudeDegrees + 7.31 / denominator;
+  const tangent = Math.tan(argumentDegrees * DEG_TO_RAD);
+  if (!Number.isFinite(tangent) || tangent <= 0) {
+    throw new RangeError('Refraction is undefined for this apparent altitude.');
+  }
+
+  const standardMagnitude = 1 / tangent;
+  const atmosphereScale = (pressureHpa / 1010) * (283 / (273 + temperatureCelsius));
+  return Math.max(0, standardMagnitude * atmosphereScale);
+}
+
+/**
+ * Parallax in altitude from horizontal parallax and apparent altitude:
+ * sin(PA) = sin(HP) × cos(Ha). HP and PA are angular quantities.
+ */
+export function calculateParallaxInAltitudeMinutes(
+  horizontalParallaxMinutes: number,
+  apparentAltitudeDegrees: number,
+): number {
+  assertRange('Horizontal parallax', horizontalParallaxMinutes, 0, 120);
+  assertRange('Apparent altitude for parallax', apparentAltitudeDegrees, -90, 90);
+
+  const hpRadians = (horizontalParallaxMinutes / 60) * DEG_TO_RAD;
+  const altitudeRadians = apparentAltitudeDegrees * DEG_TO_RAD;
+  const sinParallax = Math.sin(hpRadians) * Math.cos(altitudeRadians);
+  return Math.asin(Math.max(-1, Math.min(1, sinParallax))) * RAD_TO_DEG * ARC_MINUTES_PER_DEGREE;
+}
+
+function addCorrection(
+  corrections: AltitudeCorrectionEntry[],
+  kind: AltitudeCorrectionEntry['kind'],
+  label: string,
+  valueMinutes: number,
+  source: AltitudeCorrectionEntry['source'],
+  note?: string,
+): void {
+  if (!Number.isFinite(valueMinutes)) {
+    throw new RangeError(label + ' correction must be finite.');
+  }
+  corrections.push({ kind, label, valueMinutes, source, note });
+}
+
+function correctionSource(source: 'manual' | 'nautical-almanac'): AltitudeCorrectionEntry['source'] {
+  return source;
+}
+
+/**
+ * Converts sextant altitude (Hs) to observed altitude (Ho).
+ *
+ * Hs → Ha: index correction + dip.
+ * Ha → Ho: refraction + parallax in altitude + semidiameter + additional corrections.
+ *
+ * Bennett refraction is explicitly labelled as an approximation. Supply the
+ * applicable Nautical Almanac correction to use a tabular value instead.
+ */
+export function correctSextantAltitude(
+  input: CorrectSextantAltitudeInput,
+): CorrectedSextantAltitude {
+  validateBodyAndLimb(input);
+
+  assertRange('Sextant altitude', input.hsDegrees, 0, 90);
+  assertRange('Index correction', input.indexCorrectionMinutes, -120, 120);
+  assertRange('Height of eye', input.heightOfEyeMeters, 0, 200);
+
+  const pressure = input.pressureHpa ?? 1010;
+  const temperature = input.temperatureCelsius ?? 10;
+  assertRange('Atmospheric pressure', pressure, 800, 1100);
+  assertRange('Air temperature', temperature, -80, 60);
+
+  if (input.horizontalParallaxMinutes !== undefined) {
+    assertRange('Horizontal parallax', input.horizontalParallaxMinutes, 0, 120);
+  }
+  if (input.semidiameter) {
+    assertRange('Semidiameter magnitude', input.semidiameter.magnitudeMinutes, 0, 60);
+    if (input.semidiameter.source !== 'manual' && input.semidiameter.source !== 'nautical-almanac') {
+      throw new RangeError('Semidiameter source must be manual or nautical-almanac.');
+    }
+  }
+  if (input.refractionCorrection) {
+    assertRange('Refraction correction', input.refractionCorrection.valueMinutes, -60, 0);
+  }
+  if (input.parallaxCorrection) {
+    assertRange('Parallax correction', input.parallaxCorrection.valueMinutes, 0, 120);
+  }
+  validateAdditionalCorrections(input.additionalCorrections);
+
+  const warnings: AltitudeCorrectionWarning[] = [];
+  const corrections: AltitudeCorrectionEntry[] = [];
+
+  addCorrection(corrections, 'index', 'Index correction', input.indexCorrectionMinutes, 'manual',
+    'Signed correction supplied for this sextant.');
+  const dipMinutes = calculateDipMinutes(input.heightOfEyeMeters);
+  addCorrection(corrections, 'dip', 'Dip of horizon', dipMinutes, 'computed',
+    '1.76 × square root of height of eye in metres.');
+
+  const instrumentalAndDip = input.indexCorrectionMinutes + dipMinutes;
+  const haDegrees = input.hsDegrees + instrumentalAndDip / ARC_MINUTES_PER_DEGREE;
+  if (!Number.isFinite(haDegrees) || haDegrees < -1 || haDegrees > 90) {
+    throw new RangeError('Apparent altitude after index and dip corrections is outside the supported range.');
+  }
+
+  if (input.refractionCorrection) {
+    addCorrection(corrections, 'refraction', 'Atmospheric refraction',
+      input.refractionCorrection.valueMinutes, correctionSource(input.refractionCorrection.source),
+      input.refractionCorrection.note ?? 'Supplied correction; negative values lower the altitude.');
+  } else {
+    const refractionMagnitude = calculateRefractionMagnitudeMinutes(haDegrees, pressure, temperature);
+    addCorrection(corrections, 'refraction', 'Atmospheric refraction', -refractionMagnitude, 'computed',
+      'Bennett apparent-altitude approximation; not a Nautical Almanac tabular value.');
+    warnings.push({
+      code: 'APPROXIMATE_REFRACTION',
+      severity: 'warning',
+      message: 'Refraction uses an empirical approximation. Use the applicable Nautical Almanac correction for a navigational result.',
+    });
+    if (input.pressureHpa === undefined || input.temperatureCelsius === undefined) {
+      warnings.push({
+        code: 'STANDARD_ATMOSPHERE_ASSUMED',
+        severity: 'warning',
+        message: 'Pressure or temperature was not supplied; standard values of 1010 hPa and 10°C were used.',
+      });
+    }
+  }
+
+  if (input.parallaxCorrection) {
+    addCorrection(corrections, 'parallax', 'Parallax in altitude',
+      input.parallaxCorrection.valueMinutes, correctionSource(input.parallaxCorrection.source),
+      input.parallaxCorrection.note ?? 'Supplied correction; positive values raise the altitude.');
+  } else if (input.body === 'star') {
+    addCorrection(corrections, 'parallax', 'Parallax in altitude', 0, 'computed',
+      'Neglected for ordinary navigational stars.');
+  } else if (input.horizontalParallaxMinutes !== undefined) {
+    const parallaxMinutes = calculateParallaxInAltitudeMinutes(input.horizontalParallaxMinutes, haDegrees);
+    addCorrection(corrections, 'parallax', 'Parallax in altitude', parallaxMinutes, 'computed',
+      'Calculated from supplied horizontal parallax and apparent altitude.');
+  } else {
+    if (input.body === 'moon') {
+      throw new RangeError('Moon sights require horizontal parallax or an explicit parallax-in-altitude correction.');
+    }
+    addCorrection(corrections, 'parallax', 'Parallax in altitude', 0, 'computed',
+      'Omitted because horizontal parallax was not supplied.');
+    warnings.push({
+      code: 'PARALLAX_OMITTED',
+      severity: 'warning',
+      message: 'Parallax was omitted because no horizontal parallax or tabular correction was supplied.',
+    });
+  }
+
+  if (input.body === 'sun' || input.body === 'moon') {
+    if (input.limb === 'lower' || input.limb === 'upper') {
+      const magnitude = input.semidiameter!.magnitudeMinutes;
+      const signedSemidiameter = input.limb === 'lower' ? magnitude : -magnitude;
+      addCorrection(corrections, 'semidiameter', 'Semidiameter (' + input.limb + ' limb)',
+        signedSemidiameter, correctionSource(input.semidiameter!.source),
+        input.semidiameter!.note ?? 'Lower limb is added; upper limb is subtracted.');
+    } else {
+      addCorrection(corrections, 'semidiameter', 'Semidiameter (centre observed)', 0, 'computed',
+        'No semidiameter correction when the centre is observed.');
+    }
+  } else {
+    addCorrection(corrections, 'semidiameter', 'Semidiameter', 0, 'computed',
+      'No semidiameter correction applied for this body/input mode.');
+  }
+
+  for (const additional of input.additionalCorrections ?? []) {
+    addCorrection(corrections, 'additional', additional.label, additional.valueMinutes,
+      correctionSource(additional.source), additional.note);
+  }
+
+  const totalCorrectionMinutes = corrections.reduce((total, correction) => total + correction.valueMinutes, 0);
+  const hoDegrees = input.hsDegrees + totalCorrectionMinutes / ARC_MINUTES_PER_DEGREE;
+  if (!Number.isFinite(hoDegrees) || hoDegrees < -1 || hoDegrees > 90) {
+    throw new RangeError('Observed altitude after all corrections is outside the supported range.');
+  }
+
+  return {
+    hsDegrees: input.hsDegrees,
+    haDegrees,
+    hoDegrees,
+    totalCorrectionMinutes,
+    corrections,
+    warnings,
+  };
+}
