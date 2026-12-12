@@ -181,6 +181,19 @@ describe('reverse observation time', () => {
     assert.ok(result.solutions.length >= 1);
   });
 
+
+  it('supports planetary reverse-time searches', () => {
+    const result = reverseObservationTimeFromAltitude({
+      dateUtc: '2026-06-21',
+      body: 'venus',
+      targetAltitudeDegrees: 0,
+      latitudeDegrees: 0,
+      longitudeDegrees: 0,
+      scanStepMinutes: 5,
+    });
+    assert.ok(result.solutions.length >= 1);
+  });
+
   it('finds a star altitude time using SHA and declination', () => {
     const result = reverseObservationTimeFromAltitude({
       dateUtc: '2026-06-21',
