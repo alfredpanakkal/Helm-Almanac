@@ -31,6 +31,7 @@ describe('dip and sextant altitude correction', () => {
       refractionCorrection: { valueMinutes: 0, source: 'manual' },
     });
     assert.equal(result.corrections[1].valueMinutes, 0);
+    assert.equal(Object.is(result.corrections[1].valueMinutes, -0), false);
     assert.equal(result.haDegrees, 20);
   });
 });
@@ -175,6 +176,12 @@ describe('body-specific limb and correction rules', () => {
     });
     assert.ok(result.warnings.some(w => w.code === 'APPROXIMATE_REFRACTION'));
     assert.ok(result.warnings.some(w => w.code === 'STANDARD_ATMOSPHERE_ASSUMED'));
+
+    const lowSight = correctSextantAltitude({
+      body: 'star', limb: 'not-applicable', hsDegrees: 2,
+      indexCorrectionMinutes: 0, heightOfEyeMeters: 0,
+    });
+    assert.ok(lowSight.warnings.some(w => w.code === 'LOW_ALTITUDE_REFRACTION'));
   });
 });
 
