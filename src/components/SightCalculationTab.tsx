@@ -215,7 +215,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
     pressureHpa, temperatureCelsius, limb, semidiameterMinutes, horizontalParallaxMinutes,
     refractionMinutes, bodyMeridianSide, transit, bodyBearing, exMeridianLimitMinutes,
     targetHoDegrees, reverseHcDegrees, reverseInterceptNm, meridianAltitudeDegrees, starShaOverride, starDeclinationOverride,
-    timeScanStepMinutes, observer.lat, observer.lon,
+    timeScanStepMinutes, observer.lat, observer.lon, observer.date, observer.time, observer.timezone,
   ]);
 
   const correctedUtc = useMemo(() => {
@@ -767,6 +767,14 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                     <input type="number" step="0.1" value={chronometerErrorSeconds} onChange={event => setChronometerErrorSeconds(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
                     <span className="block mt-1 text-[10px]">Positive = fast; the error is subtracted from the chronometer reading.</span>
                   </label>
+                  <button type="button" onClick={() => {
+                    const observerUtc = initialUtcFromObserver(observer);
+                    setUtcDate(observerUtc.date);
+                    setUtcTime(observerUtc.time);
+                    setChronometerErrorSeconds('0');
+                  }} className="col-span-2 justify-self-start text-xs text-[var(--primary)] underline underline-offset-2">
+                    Use observer clock converted to UTC
+                  </button>
                 </>
               )}
             </div>
