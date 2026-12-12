@@ -147,6 +147,12 @@ describe('meridian passage time', () => {
   });
 });
 
+
+function assertNearArcMinutes(actualDegrees: number, expectedDegrees: number, toleranceMinutes: number, label: string): void {
+  assert.ok(Math.abs(actualDegrees - expectedDegrees) * 60 <= toleranceMinutes,
+    label + ': expected ' + expectedDegrees + '° ± ' + toleranceMinutes + "' , got " + actualDegrees + '°');
+}
+
 describe('ex-meridian reduction', () => {
   it('reduces an upper-transit sight to meridian altitude and latitude', () => {
     const latitude = 40;
@@ -277,4 +283,27 @@ describe('ex-meridian reduction', () => {
       transit: 'upper',
     }), /spherical-triangle domain/);
   });
+
+  it('matches Bowditch 2024 Chapter 20, §2012 Example 7 within published table precision', () => {
+    // Published example: ZT 1224 / GMT 1424, DR 12°36.3'N,
+    // 033°32.0'W, GHA 036°28.5', Dec 22°17.9'N, Ho 79°48.9'.
+    // Bowditch T-24/T-25 gives +24.5' to Ho = 80°13.4' and latitude 12°31.3'N.
+    // The analytic spherical reduction is compared at 1.1' tolerance because
+    // the published result is a table interpolation rounded to 0.1'.
+    const result = calculateExMeridian({
+      observedAltitudeDegrees: 79 + 48.9 / 60,
+      estimatedLatitudeDegrees: 12 + 36.3 / 60,
+      longitudeDegrees: -(33 + 32 / 60),
+      ghaDegrees: 36 + 28.5 / 60,
+      declinationDegrees: 22 + 17.9 / 60,
+      transit: 'upper',
+      bodyBearing: 'north',
+    });
+
+    const bowditchMeridianAltitude = 80 + 13.4 / 60;
+    const bowditchLatitude = 12 + 31.3 / 60;
+    assertNearArcMinutes(result.meridianAltitudeDegrees, bowditchMeridianAltitude, 1.1, 'Bowditch meridian altitude');
+    assertNearArcMinutes(result.selectedLatitudeDegrees!, bowditchLatitude, 1.1, 'Bowditch ex-meridian latitude');
+  });
+
 });

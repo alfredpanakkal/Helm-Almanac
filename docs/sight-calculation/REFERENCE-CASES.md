@@ -104,3 +104,73 @@ Before locking method implementations, transcribe a small representative set of 
 - Moon and star tests require body-specific tolerances and documented coordinate/correction assumptions.
 
 A passed numerical test establishes agreement for that case only. It does not establish universal navigational accuracy.
+
+
+## Independently captured reference fixtures
+
+### Case F — USNO Sun API, 2026-07-19 07:30:00 UT1
+
+Source: https://aa.usno.navy.mil/api/celnav?date=2026-07-19&time=07%3A30%3A00&coords=0.0000%2C0.0000
+
+Assumed position: 00°00.0′ N, 000°00.0′ E. The official USNO API returns unrounded decimal-degree values:
+
+| Quantity | USNO value |
+|---|---:|
+| GHA | 290.915854° |
+| Declination | 20.820209° N |
+| Hc | 19.492578° |
+| Zn | 67.849100° |
+| Refraction | −0.046816° |
+| Semidiameter | +0.262320° |
+| Parallax in altitude | +0.002266° |
+| Sum | +0.217771° |
+
+For the Sun lower-limb case, the API's correction components are applied to apparent altitude. The component sum is +0.217770° at the individual field precision shown; the API Sum field is +0.217771°. The observed-altitude test therefore compares the correction worksheet to Hc with a 0.000002° tolerance rather than incorrectly requiring the separately rounded/displayed components to be arithmetically identical.
+
+### Case G — USNO Adhara API, 2026-05-05 18:05:49 UT1
+
+Source: https://aa.usno.navy.mil/api/celnav?date=2026-05-05&time=18%3A05%3A49&coords=0.0000%2C0.0000
+
+Assumed position: 00°00.0′ N, 000°00.0′ E.
+
+| Quantity | USNO value |
+|---|---:|
+| GHA | 335.782637° |
+| Declination | 29.007336° S |
+| Hc | 52.900854° |
+| Zn | 143.506115° |
+| Refraction | −0.012532° |
+| Semidiameter | 0° |
+| Parallax in altitude | 0° |
+
+This replaces the earlier rounded Adhara values in the previous webpage snapshot. The current API response was captured directly for the stated date, time and coordinates; tests use that response consistently for computed altitude, azimuth, PZX zenith distance and the east-of-meridian longitude branch.
+
+### Case H — Bowditch meridian/ex-meridian worked example
+
+Source: *The American Practical Navigator* (2024), Volume 1, Chapter 20, §2012, Example 7:
+https://thenauticalalmanac.com/2024_Bowditch-_American_Practical_Navigator/Volume_1/05_Volume_1_Part_3_Celestial_Navigation/Chapter_20_Sight_Reduction.pdf
+
+| Input/result | Published value |
+|---|---:|
+| DR latitude | 12°36.3′ N |
+| Longitude | 033°32.0′ W |
+| GHA | 036°28.5′ |
+| Declination | 22°17.9′ N |
+| LHA / meridian angle | 002°56.5′ / 11m 46s |
+| Observed altitude Ho | 79°48.9′ |
+| T-24 altitude factor | 10.6″ |
+| T-25 reduction to meridian | +24.5′ |
+| Meridian altitude | 80°13.4′ |
+| Calculated latitude | 12°31.3′ N |
+
+The code's analytic spherical reduction is checked against the published table result with 1.1′ tolerance. This is deliberately looser than a full-precision formula-to-formula test because the published result comes from tabulated T-24/T-25 interpolation and displayed rounding.
+
+## Corrections, methods and limits clarified by the final audit
+
+- The USNO Celestial Navigation service explicitly defines Ho = Ha + Sum, with Ha being Hs after instrumental and dip corrections. Its correction values are specifically intended for the assumed position; Sun/Moon corrections are for lower-limb observations, and its Moon SD field already includes augmentation. Source: https://aa.usno.navy.mil/data/celnav
+- The official USNO API exposes unrounded GHA, Dec, Hc, Zn and correction components. Source: https://aa.usno.navy.mil/data/api
+- The application correction engine uses a geometric Moon path from geocentric semidiameter and horizontal parallax, applying signed limb and augmentation components separately. This is not the same data-entry workflow as the Nautical Almanac table method (Moon correction M, separate L/U limb term, and the −30′ upper-limb term). Do not mix the two workflows or enter a table's combined M/L/U correction as well as geometric HP/SD inputs. The geometric Moon path remains a validation gap pending comparison to a complete independent worked example with the exact date-specific HP and SD.
+- Bowditch describes the tabular ex-meridian method as T-24 altitude factor followed by T-25 correction, added near upper transit and subtracted near lower transit. The tables' limits should be respected; an approximate rule is not a substitute for the tables. Source: https://thenauticalalmanac.com/2024_Bowditch-_American_Practical_Navigator/Volume_1/05_Volume_1_Part_3_Celestial_Navigation/Chapter_20_Sight_Reduction.pdf
+- Bowditch's sextant correction chapter distinguishes index correction, dip, refraction, parallax, semidiameter and lunar augmentation; it notes the correction order and sensitivity of low-altitude refraction. Source: https://thenauticalalmanac.com/2024_Bowditch-_American_Practical_Navigator/Volume_2/09_Volume_2_Calculations_For_Navigation/Chapter_6_Sextant_Altitude_Corrections.pdf
+- A passed test establishes agreement only for the specified fixture and tolerance. It does not certify all bodies, atmospheric conditions, table limits, or operational navigation use.
+
