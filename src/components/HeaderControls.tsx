@@ -232,7 +232,7 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
           {/* Browser connectivity; all calculations and saved data remain local. */}
           <div
             className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono border ${isOnline
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
+              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-800 dark:text-emerald-400'
               : 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400'}`}
             title={isOnline ? 'Online — local storage active' : 'Offline — local storage active'}
           >
@@ -388,6 +388,7 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
               />
               <span className="text-xs font-mono text-[var(--ink-soft)]">′</span>
               <select
+                aria-label="Latitude hemisphere"
                 value={observer.lat >= 0 ? "N" : "S"}
                 onChange={(e) => handleLatChange(String(latDMS.d), String(latDMS.m), e.target.value as "N" | "S")}
                 className="text-xs font-mono p-1.5 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none cursor-pointer"
@@ -426,6 +427,7 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
               />
               <span className="text-xs font-mono text-[var(--ink-soft)]">′</span>
               <select
+                aria-label="Longitude hemisphere"
                 value={observer.lon >= 0 ? "E" : "W"}
                 onChange={(e) => handleLonChange(String(lonDMS.d), String(lonDMS.m), e.target.value as "E" | "W")}
                 className="text-xs font-mono p-1.5 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none cursor-pointer"
