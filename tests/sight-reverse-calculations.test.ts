@@ -184,6 +184,23 @@ describe('reverse observation time', () => {
       Math.abs(new Date(solution.utc).getTime() - new Date(transit.transitUtc).getTime()) < 60000));
   });
 
+
+  it('returns a tangent solution when the target is exactly at culmination', () => {
+    const result = reverseObservationTimeFromAltitude({
+      dateUtc: '2026-06-21',
+      body: 'star',
+      targetAltitudeDegrees: 90,
+      latitudeDegrees: 20,
+      longitudeDegrees: 10,
+      shaDegrees: 100,
+      declinationDegrees: 20,
+      shaSource: 'nautical-almanac',
+      scanStepMinutes: 15,
+    });
+    assert.equal(result.solutions.length, 1);
+    assert.equal(result.solutions[0].direction, 'tangent');
+  });
+
   it('returns no-solution warning when the target altitude is never reached', () => {
     const result = reverseObservationTimeFromAltitude({
       dateUtc: '2026-06-21',
