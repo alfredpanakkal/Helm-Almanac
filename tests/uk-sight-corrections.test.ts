@@ -31,14 +31,18 @@ describe('UK body-specific total correction convention', () => {
   });
 
   it('requires HP or a supplied parallax correction for UK Sun sights', () => {
-    assert.throws(() => correctSextantAltitude({
-      correctionConvention: 'uk',
-      body: 'sun',
-      limb: 'center',
+    const base = {
+      correctionConvention: 'uk' as const,
+      body: 'sun' as const,
+      limb: 'center' as const,
       hsDegrees: 40,
       indexCorrectionMinutes: 0,
       heightOfEyeMeters: 0,
-    }), /UK Sun sights require horizontal parallax or a supplied parallax-in-altitude correction/);
+    };
+    assert.throws(() => correctSextantAltitude(base), /UK Sun sights require positive horizontal parallax/);
+    assert.throws(() => correctSextantAltitude({
+      ...base, horizontalParallaxMinutes: 0, horizontalParallaxSource: 'computed',
+    }), /UK Sun sights require positive horizontal parallax/);
   });
 
   it('subtracts Sun upper-limb semidiameter in the UK convention', () => {
@@ -138,15 +142,19 @@ describe('UK body-specific total correction convention', () => {
   });
 
   it('requires HP or a supplied parallax correction for UK Venus/Mars sights', () => {
-    assert.throws(() => correctSextantAltitude({
-      correctionConvention: 'uk',
-      body: 'planet',
+    const base = {
+      correctionConvention: 'uk' as const,
+      body: 'planet' as const,
       planetParallaxApplicable: true,
-      limb: 'center',
+      limb: 'center' as const,
       hsDegrees: 25,
       indexCorrectionMinutes: 0,
       heightOfEyeMeters: 0,
-    }), /require horizontal parallax or a supplied parallax-in-altitude correction/);
+    };
+    assert.throws(() => correctSextantAltitude(base), /require positive horizontal parallax/);
+    assert.throws(() => correctSextantAltitude({
+      ...base, horizontalParallaxMinutes: 0, horizontalParallaxSource: 'computed',
+    }), /require positive horizontal parallax/);
   });
 
   it('applies horizontal parallax to Venus and Mars in the UK convention', () => {
