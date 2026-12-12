@@ -144,6 +144,19 @@ describe('reverse observation time', () => {
     assert.ok(result.warnings.some(w => w.code === 'MULTIPLE_REVERSE_TIME_SOLUTIONS'));
   });
 
+
+  it('supports lunar reverse-time searches', () => {
+    const result = reverseObservationTimeFromAltitude({
+      dateUtc: '2026-07-19',
+      body: 'moon',
+      targetAltitudeDegrees: 0,
+      latitudeDegrees: 0,
+      longitudeDegrees: 0,
+      scanStepMinutes: 5,
+    });
+    assert.ok(result.solutions.length >= 1);
+  });
+
   it('finds a star altitude time using SHA and declination', () => {
     const result = reverseObservationTimeFromAltitude({
       dateUtc: '2026-06-21',
