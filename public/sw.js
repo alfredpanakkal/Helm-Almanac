@@ -176,7 +176,9 @@ self.addEventListener('fetch', event => {
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
-    const cached = await cache.match(request);
+    // Precache requests originate in the worker and may not carry the page's Origin header.
+    // Vite preview responds with Vary: Origin, so ignore Vary for same-origin static assets.
+    const cached = await cache.match(request, { ignoreVary: true });
     if (cached) return cached;
 
     const response = await fetch(request);
