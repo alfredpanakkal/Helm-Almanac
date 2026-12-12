@@ -1,6 +1,6 @@
 # Simplified sight calculation — Phase 1 audit
 
-**Status:** Phases 1–6 implemented. Phase 7 full regression and independent validation are in progress.
+**Status:** Phases 1–7 complete. Final CI, offline/browser and mobile Lighthouse validation passed.
 **Base:** `main` at `407aa1bb0181ec03525e9d0b3b5fa4448adef45e`.
 
 ## Objective
@@ -135,4 +135,5 @@ Phase 2 was accepted after CI run #435 passed unit tests, type-check, build, off
 - Added a single-epoch independent Moon geometry fixture for geocentric range, HP and SD. The implementation differs by about 21.9 km in range, 0.0038′ in HP and 0.0001′ in geocentric SD; all are within the documented tolerances.
 - Added a separate check of the UK 0.2724 × HP lunar SD relation and corrected the UK lunar ledger label.
 - Reviewed local defaults, saved calculation provenance, convention-specific overrides, refraction override invalidation, UI help text, and correction applicability.
-- Final unit, type-check, production-build, offline/browser and Lighthouse results are tracked by the current PR CI run.
+- Final verification passed: 203 unit tests, TypeScript check, production build and SEO check (14 sitemap URLs), 11 offline/constrained-network browser tests, and mobile Lighthouse. Scores: Performance 99, Accessibility 100, Best Practices 100, SEO 100. Mobile metrics: FCP 0.76 s, LCP 2.06 s, TBT 39 ms, CLS 0.011, and 118 KiB transferred.
+- The separate 2G-like first-visit check measured FCP 2.17 s, time to Almanac 6.24 s, 117,781 transferred bytes and 7 resources.
