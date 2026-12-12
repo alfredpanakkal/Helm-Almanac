@@ -235,6 +235,11 @@ export function correctSextantAltitude(
     throw new RangeError('Sight altitude correction input is required.');
   }
   validateBodyAndLimb(input);
+  const convention = input.correctionConvention ?? 'us';
+  if (convention !== 'us' && convention !== 'uk') throw new RangeError('Correction convention must be us or uk.');
+  if (input.planetParallaxApplicable !== undefined && input.body !== 'planet') {
+    throw new RangeError('Planet parallax applicability can only be set for planet sights.');
+  }
 
   assertRange('Sextant altitude', input.hsDegrees, 0, 90);
   assertRange('Index correction', input.indexCorrectionMinutes, -120, 120);
@@ -314,6 +319,9 @@ export function correctSextantAltitude(
   } else if (input.body === 'star') {
     addCorrection(corrections, 'parallax', 'Parallax in altitude', 0, 'computed',
       'Neglected for ordinary navigational stars.');
+  } else if (convention === 'uk' && input.body === 'planet' && input.planetParallaxApplicable !== true) {
+    addCorrection(corrections, 'parallax', 'Parallax in altitude', 0, 'computed',
+      'Omitted for Jupiter and Saturn in the UK correction convention.');
   } else if (input.horizontalParallaxMinutes !== undefined) {
     const parallaxMinutes = calculateParallaxInAltitudeMinutes(input.horizontalParallaxMinutes, haDegrees);
     const parallaxInputSource = input.horizontalParallaxSource === 'nautical-almanac'
@@ -345,7 +353,7 @@ export function correctSextantAltitude(
       addCorrection(corrections, 'semidiameter', 'Geocentric semidiameter (' + input.limb + ' limb)',
         signedSemidiameter, correctionSource(semidiameter.source),
         semidiameter.note ?? 'Geocentric value; lower limb is added and upper limb is subtracted.');
-      if (input.body === 'moon') {
+      if (input.body === 'moon' && convention === 'us') {
         const augmentation = calculateMoonSemidiameterAugmentationMinutes(
           semidiameter.magnitudeMinutes,
           input.horizontalParallaxMinutes!,
@@ -371,6 +379,8 @@ export function correctSextantAltitude(
   }
 
   const totalCorrectionMinutes = corrections.reduce((total, correction) => total + correction.valueMinutes, 0);
+  const mainCorrectionMinutes = corrections.filter(correction => correction.kind !== 'index' && correction.kind !== 'dip')
+    .reduce((total, correction) => total + correction.valueMinutes, 0);
   const hoDegrees = input.hsDegrees + totalCorrectionMinutes / ARC_MINUTES_PER_DEGREE;
   if (!Number.isFinite(hoDegrees) || hoDegrees < -1 || hoDegrees > 90) {
     throw new RangeError('Observed altitude after all corrections is outside the supported range.');
@@ -381,6 +391,7 @@ export function correctSextantAltitude(
     haDegrees,
     hoDegrees,
     totalCorrectionMinutes,
+    mainCorrectionMinutes,
     corrections,
     warnings,
   };
