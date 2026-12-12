@@ -64,6 +64,16 @@ describe('Marcq St. Hilaire intercept method', () => {
     assert.ok(Math.abs(result.latitudeDegrees) < 1e-8);
   });
 
+
+  it('uses one nautical mile per minute of equatorial arc', () => {
+    const result = destinationPoint(
+      { latitudeDegrees: 0, longitudeDegrees: 0 },
+      90,
+      60,
+    );
+    assert.ok(Math.abs(result.longitudeDegrees - 1) < 1e-10);
+  });
+
   it('constructs a position line segment perpendicular to azimuth', () => {
     const result = calculateIntercept(workedExample);
     const start = result.positionLineSegment!.start;
@@ -118,5 +128,6 @@ describe('Marcq St. Hilaire intercept method', () => {
     assert.throws(() => destinationPoint(
       { latitudeDegrees: 91, longitudeDegrees: 0 }, 90, 10,
     ), RangeError);
+    assert.throws(() => destinationPoint(null as unknown as { latitudeDegrees: number; longitudeDegrees: number }, 90, 10), RangeError);
   });
 });
