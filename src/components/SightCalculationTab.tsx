@@ -898,7 +898,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                 <div><span className="block text-[10px] text-[var(--ink-soft)]">Declination</span><strong className="font-mono">{formatDegrees(bodyData.dec, 3)}</strong></div>
                 <div><span className="block text-[10px] text-[var(--ink-soft)]">Corrected UTC</span><strong className="font-mono">{correctedUtc?.slice(11, 19) ?? '—'}</strong></div>
                 {bodyData.distanceAu !== undefined && <div><span className="block text-[10px] text-[var(--ink-soft)]">Geocentric distance</span><strong className="font-mono">{bodyData.distanceAu.toFixed(6)} AU</strong></div>}
-                {calculatedSemidiameterMinutes !== undefined && <div><span className="block text-[10px] text-[var(--ink-soft)]">{validSdOverride ? 'SD override' : 'Calculated SD'}</span><strong className="font-mono">{calculatedSemidiameterMinutes.toFixed(2)}′</strong></div>}
+                {isLimbSight && calculatedSemidiameterMinutes !== undefined && <div><span className="block text-[10px] text-[var(--ink-soft)]">{validSdOverride ? 'SD override' : 'Calculated SD'}</span><strong className="font-mono">{calculatedSemidiameterMinutes.toFixed(2)}′</strong></div>}
                 {horizontalParallaxToDisplay !== undefined && <div><span className="block text-[10px] text-[var(--ink-soft)]">{validHpOverride ? 'HP override' : 'Calculated HP'}</span><strong className="font-mono">{horizontalParallaxToDisplay.toFixed(3)}′</strong></div>}
               </div>
             )}
