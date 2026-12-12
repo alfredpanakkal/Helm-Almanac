@@ -38,6 +38,24 @@ Reduce manual entry in Sight Calculation while preserving the existing US correc
 - The correction worksheet already displays signed components, sources and the total.
 - Existing UI defaults for SD, HP and refraction source selectors are `nautical-almanac` even while their numeric fields are blank. A manually entered value can therefore be labelled as Nautical Almanac data unless the user changes the selector; this is a provenance/UI defect to correct when those inputs are redesigned.
 
+### Existing manual-input inventory
+
+| Observation input | UI state / engine field | Current requirement and fallback |
+|---|---|---|
+| UTC date and time | `utcDate`, `utcTime` → ephemeris Julian date | Required for normal sight reduction; chronometer error is subtracted from the reading. |
+| Celestial body | `body` → body-specific ephemeris | Required. Stars use the built-in rounded catalogue unless both SHA and Dec overrides are entered. |
+| DR latitude/longitude | `observer.lat`, `observer.lon` | Required by the sight-reduction calculation; supplied by the shared observer controls, not this tab. |
+| Sextant altitude | `hsDegrees` → `hsDegrees` | Required for forward correction; current UI default is 30°. |
+| Index correction | `indexCorrectionMinutes` → `indexCorrectionMinutes` | Required; current UI default is 0′. Signed correction is applied as entered. |
+| Height of eye | `heightOfEyeMeters` → `heightOfEyeMeters` | Required; current UI default is 15 m. Dip is calculated by the correction engine. |
+| Limb | `limb` → `limb` | Required for Sun/Moon; lower limb is the initial default. Planets use centre; stars use not-applicable. |
+| Semidiameter | `semidiameterMinutes` → `semidiameter.magnitudeMinutes` | Required for Sun/Moon limb sights; no numeric default. Source selector currently defaults to `nautical-almanac`, even before a value is supplied. |
+| Horizontal parallax | `horizontalParallaxMinutes` → `horizontalParallaxMinutes` | Required for Moon limb augmentation; no numeric default. Source selector currently defaults to `nautical-almanac`. |
+| Pressure / temperature | `pressureHpa`, `temperatureCelsius` | Passed with defaults of 1010 hPa and 10°C. Used by the Bennett refraction approximation unless a supplied correction is entered. |
+| Tabular/manual refraction | `refractionMinutes` → `refractionCorrection.valueMinutes` | Optional; blank selects Bennett approximation. Source selector currently defaults to `nautical-almanac` when a value is manually entered. |
+
+The correction engine's input contract is defined in `src/utils/sightCalculations/types.ts`; validation and correction ordering are in `src/utils/sightCalculations/altitudeCorrections.ts`. The current test/build commands are `bun test`, `bun run lint` and `bun run build` (the latter includes the SEO check, TypeScript check and Vite build).
+
 ### Tests and reference material
 
 - `tests/sight-altitude-corrections.test.ts` covers correction signs, dip, Bennett refraction, parallax, limb rules, source provenance, lunar augmentation and input validation.
