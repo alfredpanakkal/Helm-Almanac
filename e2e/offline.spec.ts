@@ -1,7 +1,5 @@
 import { expect, test } from '@playwright/test';
 
-const CACHE_NAME = 'helm-almanac-shell-v5';
-
 async function openFreshApp(page: import('@playwright/test').Page) {
   // Keep optional feature prefetch disabled so this reflects a first visit on a
   // constrained connection, not an idle prefetch on a fast desktop connection.
@@ -14,24 +12,25 @@ async function openFreshApp(page: import('@playwright/test').Page) {
   await page.goto('/');
   await page.waitForFunction(
     () => Boolean(navigator.serviceWorker?.controller),
+    undefined,
     { timeout: 60_000 },
   );
   await expect(page.locator('#tab-almanac')).toBeVisible();
 }
 
 async function readAppCachePaths(page: import('@playwright/test').Page) {
-  return page.evaluate(async (cacheName) => {
+  return page.evaluate(async () => {
+    const cacheName = (await caches.keys()).find((name) => name.startsWith('helm-almanac-'));
+    if (!cacheName) return [];
     const cache = await caches.open(cacheName);
     return (await cache.keys()).map((request) => new URL(request.url).pathname);
-  }, CACHE_NAME);
+  });
 }
 
 test('first visit caches the shell and Almanac, not untouched lazy features', async ({ page }) => {
   await openFreshApp(page);
 
-  const manifestResponse = await page.request.get('/manifest.json');
-  expect(manifestResponse.ok()).toBeTruthy();
-  const manifest = await manifestResponse.json() as Record<string, { file?: string }>;
+  const manifest = await page.evaluate(async () => (await fetch('/manifest.json')).json()) as Record<string, { file?: string }>;
   const almanacEntry = Object.entries(manifest).find(([key]) => key.endsWith('/AlmanacTab.tsx'));
   const starEntry = Object.entries(manifest).find(([key]) => key.endsWith('/StarChartTab.tsx'));
   expect(almanacEntry?.[1].file).toBeTruthy();
@@ -61,8 +60,7 @@ test('a lazy feature works offline after its first online visit', async ({ page,
   await page.locator('#tab-stars').click();
   await expect(page.getByText('Sky View (Stereographic Polar Projection)')).toBeVisible();
 
-  const manifestResponse = await page.request.get('/manifest.json');
-  const manifest = await manifestResponse.json() as Record<string, { file?: string }>;
+  const manifest = await page.evaluate(async () => (await fetch('/manifest.json')).json()) as Record<string, { file?: string }>;
   const starEntry = Object.entries(manifest).find(([key]) => key.endsWith('/StarChartTab.tsx'));
   expect(starEntry?.[1].file).toBeTruthy();
 
