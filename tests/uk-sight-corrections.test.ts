@@ -96,6 +96,19 @@ describe('UK body-specific total correction convention', () => {
     assert.equal(jupiter.corrections.find(item => item.kind === 'parallax')!.valueMinutes, 0);
   });
 
+  it('requires explicit planet identity applicability in the UK convention', () => {
+    assert.throws(() => correctSextantAltitude({
+      correctionConvention: 'uk',
+      body: 'planet',
+      limb: 'center',
+      hsDegrees: 25,
+      indexCorrectionMinutes: 0,
+      heightOfEyeMeters: 0,
+      horizontalParallaxMinutes: 5,
+      horizontalParallaxSource: 'computed',
+    }), /must explicitly identify whether parallax applies/);
+  });
+
   it('applies horizontal parallax to Venus and Mars in the UK convention', () => {
     const result = correctSextantAltitude({
       correctionConvention: 'uk',
