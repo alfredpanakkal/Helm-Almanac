@@ -1,5 +1,3 @@
-import type { CelestialChoice } from './types';
-
 const ASTRONOMICAL_UNIT_KM = 149_597_870.7;
 const EARTH_EQUATORIAL_RADIUS_KM = 6_378.1366;
 const SUN_RADIUS_KM = 695_700;
@@ -11,7 +9,7 @@ export interface AutomaticSightCorrections {
   semidiameterMinutes?: number;
 }
 
-type EphemerisBody = Exclude<CelestialChoice, 'star'>;
+type EphemerisBody = 'sun' | 'moon' | 'venus' | 'mars' | 'jupiter' | 'saturn';
 
 /** Geocentric horizontal parallax using the adopted Earth equatorial radius. */
 export function calculateHorizontalParallaxMinutes(distanceAu: number): number {
