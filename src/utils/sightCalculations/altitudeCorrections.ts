@@ -91,7 +91,7 @@ function validateBodyAndLimb(input: CorrectSextantAltitudeInput): void {
   }
 
   if (input.horizontalParallaxMinutes !== undefined && input.horizontalParallaxSource === undefined) {
-    throw new RangeError('Horizontal parallax source must be identified as manual or Nautical Almanac.');
+    throw new RangeError('Horizontal parallax source must be identified as computed, manual or Nautical Almanac.');
   }
   if (input.horizontalParallaxMinutes !== undefined) {
     correctionSource(input.horizontalParallaxSource!);
