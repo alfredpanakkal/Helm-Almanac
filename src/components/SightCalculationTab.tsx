@@ -358,6 +358,53 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
         return;
       }
 
+      if (mode === 'reverse' && (reverseMethod === 'intercept' || reverseMethod === 'sextant')) {
+        const dateTime = correctedUtc ?? new Date().toISOString();
+        const warnings: string[] = [];
+        let rows: ResultRow[];
+        let correction: CorrectedSextantAltitude | undefined;
+        let raw: Record<string, unknown>;
+
+        if (reverseMethod === 'intercept') {
+          const value = reverseAltitudeFromIntercept({
+            computedAltitudeDegrees: parseNumber('Computed altitude (Hc)', reverseHcDegrees, -90, 90),
+            interceptNm: parseNumber('Signed intercept', reverseInterceptNm, -10800, 10800),
+          });
+          rows = [
+            { label: 'Computed altitude (Hc)', value: formatDegrees(parseNumber('Computed altitude (Hc)', reverseHcDegrees, -90, 90)) },
+            { label: 'Signed intercept', value: parseNumber('Signed intercept', reverseInterceptNm, -10800, 10800).toFixed(2) + ' NM' },
+            { label: 'Observed altitude (Ho)', value: formatDegrees(value.observedAltitudeDegrees) },
+          ];
+          raw = { result: value };
+        } else {
+          const reverseInput = buildCorrectionInput(false) as Omit<CorrectSextantAltitudeInput, 'hsDegrees'>;
+          const value = reverseSextantReading({
+            ...reverseInput,
+            targetHoDegrees: parseNumber('Target observed altitude (Ho)', targetHoDegrees, 0, 90),
+          });
+          correction = value.corrected;
+          rows = [
+            { label: 'Celestial body', value: bodyLabel },
+            { label: 'Target observed altitude (Ho)', value: formatDegrees(parseNumber('Target observed altitude (Ho)', targetHoDegrees, 0, 90)) },
+            { label: 'Calculated sextant altitude (Hs)', value: formatDegrees(value.hsDegrees) },
+            { label: 'Apparent altitude (Ha)', value: formatDegrees(value.corrected.haDegrees) },
+          ];
+          warnings.push(...value.corrected.warnings.map(item => item.message));
+          raw = { result: value };
+        }
+
+        setResult({
+          mode: 'reverse',
+          title: reverseMethodLabel(reverseMethod),
+          dateTime,
+          rows,
+          warnings,
+          correction,
+          raw,
+        });
+        return;
+      }
+
       if (!bodyData || !correctedUtc) {
         throw new RangeError('Enter a valid UTC date, time and chronometer error.');
       }
