@@ -104,3 +104,62 @@ Before locking method implementations, transcribe a small representative set of 
 - Moon and star tests require body-specific tolerances and documented coordinate/correction assumptions.
 
 A passed numerical test establishes agreement for that case only. It does not establish universal navigational accuracy.
+
+
+## Independently captured USNO sight-reduction fixtures
+
+The following fixtures were captured from the US Naval Observatory's Celestial
+Navigation Data service. The service reports GHA, declination, computed altitude
+(Hc), azimuth (Zn), and altitude-correction components for the selected assumed
+position and UT instant. They are now exercised by
+`tests/usno-sight-reference.test.ts`.
+
+### Case F — Sun, 2026-07-19 07:30:00 UT
+
+Source: https://aa.usno.navy.mil/calculated/celnav?ID=AA&date=2026-07-19&time=07%3A30%3A00&lat=0.0000&lon=0.0000&label=reference&submit=Get+Data
+
+Assumed position: 00°00.0′ N, 000°00.0′ E.
+
+| Quantity | USNO value |
+|---|---:|
+| GHA | 290° 55.0′ |
+| Declination | 20° 49.2′ N |
+| Hc | 19° 29.6′ |
+| Zn | 067.8° |
+| Refraction | −2.8′ |
+| Semidiameter | +15.7′ |
+| Parallax in altitude | +0.1′ |
+| Displayed correction sum | +13.1′ |
+
+The displayed correction components total +13.0′. The 0.1′ difference from the
+displayed sum is retained as a rounding note, not silently reconciled. The
+predicted apparent altitude is Hc minus the displayed sum, 19°16.5′.
+
+### Case G — Adhara, 2026-05-05 18:05:49 UT
+
+Source: https://aa.usno.navy.mil/calculated/celnav?ID=AA&date=2026-05-05&time=18%3A05%3A49&lat=0.0000&lon=0.0000&label=reference&submit=Get+Data
+
+Assumed position: 00°00.0′ N, 000°00.0′ E.
+
+| Quantity | USNO value |
+|---|---:|
+| GHA | 030° 10.0′ |
+| Declination | 29° 00.7′ S |
+| Hc | 49° 07.2′ |
+| Zn | 222.2° |
+| Refraction | −0.9′ |
+| Displayed correction sum | −0.9′ |
+
+### Interpretation and limits
+
+- The USNO table rounds GHA, declination and Hc to 0.1′ and Zn to 0.1°.
+  Tests therefore use tolerances appropriate to those displayed precisions.
+- The fixtures independently check spherical altitude, azimuth, PZX zenith
+  distance and a rounded Sun correction worksheet.
+- The Bennett refraction check is an approximation comparison; it does not
+  make Bennett refraction equivalent to the USNO or Nautical Almanac tables.
+- These snapshots do not validate lunar semidiameter augmentation, the
+  longitude-by-chronometer branch selection, meridian/ex-meridian tables, or
+  the date-specific star catalogue. Those remain explicit validation gaps.
+- USNO reference output is an independent comparison for these cases only.
+  It does not certify the application for operational navigation.
