@@ -217,6 +217,21 @@ Implemented in src/utils/sightCalculations/meridianPassage.ts and exMeridian.ts.
 
 References: Bowditch Chapter 20, Sections 2012–2013 (meridian altitude, reduction to meridian, transit time and star transit); Capt. H. Subramaniam, Practical Navigation, ex-meridian method and EML; MarineWise's explanation of the general limit and near-zenith caution.
 
+
+## Phase 4 implementation: longitude by chronometer
+
+Implemented in src/utils/sightCalculations/longitudeByChron.ts.
+
+Given corrected observed altitude Ho, signed latitude L, declination d and GHA:
+
+    cos(P) = (sin(Ho) - sin(L) sin(d)) / (cos(L) cos(d))
+    LHA candidates = P and 360° - P
+    east-positive longitude = wrapSigned(LHA - GHA)
+
+The observed body side of the meridian selects the branch: east of the meridian uses the 360° - P branch; west uses P. If the side is unknown, both valid longitudes are returned and the result is explicitly ambiguous.
+
+The method reuses the existing altitude/azimuth engine to calculate azimuth and the perpendicular position-line direction. The result is a longitude solution from a single time sight, not a complete position fix.
+
 ## Open research items before formula implementation
 
 - Confirm the exact edition in use and verify worked examples for Sections 14.4–14.6, 15.3–15.5, 16.3–16.5 and 17.4–17.6.
