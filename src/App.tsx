@@ -58,7 +58,7 @@ function UtcClock() {
     return () => clearInterval(timer);
   }, []);
 
-  return <UtcClock />;
+  return <span>UTC Clock: {utcClock} UTC</span>;
 }
 
 export default function App() {
@@ -234,7 +234,7 @@ export default function App() {
             </p>
           </div>
           <div>
-            <span>UTC Clock: {utcClock} UTC</span>
+            <UtcClock />
           </div>
           <nav
             aria-label="Public navigation resources"
