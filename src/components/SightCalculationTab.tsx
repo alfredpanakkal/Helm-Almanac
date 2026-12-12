@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { Calculator, Save, Check, AlertTriangle, ArrowLeftRight, Clock3, Info } from 'lucide-react';
+import { Calculator, Save, Check, AlertTriangle, ArrowLeftRight, Info } from 'lucide-react';
 import { ObserverPosition, NAV_STARS } from '../types';
 import { getGHAAries, getSunCoordinates, getMoonCoordinates, getPlanetCoordinates, getAltAz, norm360 } from '../utils/astronomy';
 import { formatNautical } from '../utils/formatNautical';
-import { isValidDateString, isValidObserverCoordinates } from '../utils/inputValidation';
+import { isValidDateString, isValidTimeString, isValidObserverCoordinates } from '../utils/inputValidation';
 import { saveCalculation } from '../utils/localStore';
 import { correctSextantAltitude } from '../utils/sightCalculations/altitudeCorrections';
 import { calculateExMeridian } from '../utils/sightCalculations/exMeridian';
@@ -104,12 +104,6 @@ function formatDegrees(value: number | null | undefined, decimals = 4): string {
     : value.toFixed(decimals) + '°';
 }
 
-function formatNauticalMiles(value: number | null | undefined): string {
-  return value === null || value === undefined || !Number.isFinite(value)
-    ? '—'
-    : Math.abs(value).toFixed(2) + ' NM';
-}
-
 function getBodyKind(body: CelestialChoice): 'sun' | 'moon' | 'planet' | 'star' {
   if (body === 'sun' || body === 'moon' || body === 'star') return body;
   return 'planet';
@@ -158,7 +152,7 @@ function reverseMethodLabel(method: ReverseMethod): string {
 }
 
 export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ observer }) => {
-  const initialUtc = useMemo(() => initialUtcFromObserver(observer), []);
+  const [initialUtc] = useState(() => initialUtcFromObserver(observer));
   const [mode, setMode] = useState<'reduction' | 'reverse'>('reduction');
   const [reductionMethod, setReductionMethod] = useState<ReductionMethod>('intercept');
   const [reverseMethod, setReverseMethod] = useState<ReverseMethod>('expected-altitude');
@@ -197,7 +191,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
   const correctedUtc = useMemo(() => {
     if (!isValidDateString(utcDate)) return null;
     const timePart = utcTime.length === 5 ? utcTime + ':00' : utcTime;
-    if (!/^\d{2}:\d{2}:\d{2}$/.test(timePart)) return null;
+    if (!isValidTimeString(timePart)) return null;
     const readingMs = Date.parse(utcDate + 'T' + timePart + 'Z');
     const errorSeconds = Number(chronometerErrorSeconds);
     if (!Number.isFinite(readingMs) || !Number.isFinite(errorSeconds) || Math.abs(errorSeconds) > 86400) return null;
@@ -220,11 +214,10 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
   const isLimbSight = isSunOrMoon && (limb === 'lower' || limb === 'upper');
   const needsMoonParallax = body === 'moon';
 
-  const buildCorrectionInput = (): CorrectSextantAltitudeInput => {
-    const input: CorrectSextantAltitudeInput = {
+  const buildCorrectionInput = (includeHs = true): CorrectSextantAltitudeInput | Omit<CorrectSextantAltitudeInput, 'hsDegrees'> => {
+    const input: Omit<CorrectSextantAltitudeInput, 'hsDegrees'> = {
       body: bodyKind,
       limb: body === 'star' ? 'not-applicable' : body === 'venus' || body === 'mars' || body === 'jupiter' || body === 'saturn' ? 'center' : limb,
-      hsDegrees: parseNumber('Sextant altitude', hsDegrees, 0, 90),
       indexCorrectionMinutes: parseNumber('Index correction', indexCorrectionMinutes, -120, 120),
       heightOfEyeMeters: parseNumber('Height of eye', heightOfEyeMeters, 0, 200),
       pressureHpa: parseNumber('Pressure', pressureHpa, 800, 1100),
@@ -249,7 +242,9 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
         note: 'Entered in the sight calculation workspace.',
       };
     }
-    return input;
+    return includeHs
+      ? { ...input, hsDegrees: parseNumber('Sextant altitude', hsDegrees, 0, 90) }
+      : input;
   };
 
   const addDiagram = (
@@ -295,7 +290,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
         : [];
 
       if (mode === 'reduction') {
-        const corrected = correctSextantAltitude(buildCorrectionInput());
+        const corrected = correctSextantAltitude(buildCorrectionInput(true) as CorrectSextantAltitudeInput);
         const ho = corrected.hoDegrees;
         let rows: ResultRow[] = commonRows.concat([
           { label: 'Sextant altitude (Hs)', value: formatDegrees(corrected.hsDegrees) },
@@ -421,7 +416,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
         return;
       }
 
-      const targetHo = parseNumber('Target observed altitude (Ho)', targetHoDegrees, 0, 90);
+      const getTargetHo = () => parseNumber('Target observed altitude (Ho)', targetHoDegrees, 0, 90);
       let title = reverseMethodLabel(reverseMethod);
       let rows: ResultRow[] = commonRows;
       let warnings: string[] = starWarnings;
@@ -445,14 +440,14 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
         raw = { bodyData: data, result: value };
       } else if (reverseMethod === 'longitude') {
         const value = reverseLongitudeByChronometer({
-          observedAltitudeDegrees: targetHo,
+          observedAltitudeDegrees: getTargetHo(),
           latitudeDegrees: observer.lat,
           ghaDegrees: data.gha,
           declinationDegrees: data.dec,
           bodyMeridianSide: bodyMeridianSide === 'unknown' ? undefined : bodyMeridianSide,
         });
         rows = rows.concat([
-          { label: 'Target Ho', value: formatDegrees(targetHo) },
+          { label: 'Target Ho', value: formatDegrees(getTargetHo()) },
           { label: 'Polar angle', value: formatDegrees(value.polarAngleDegrees) },
           ...value.solutions.map((solution, index) => ({
             label: 'Longitude solution ' + (index + 1),
@@ -492,11 +487,10 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
         ]);
         raw = { result: value };
       } else if (reverseMethod === 'sextant') {
-        const correctionInput = buildCorrectionInput();
-        const { hsDegrees: ignoredHs, ...reverseInput } = correctionInput;
+        const reverseInput = buildCorrectionInput(false) as Omit<CorrectSextantAltitudeInput, 'hsDegrees'>;
         const value = reverseSextantReading({
           ...reverseInput,
-          targetHoDegrees: targetHo,
+          targetHoDegrees: getTargetHo(),
         });
         correction = value.corrected;
         rows = rows.concat([
@@ -526,7 +520,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
         const value = reverseObservationTimeFromAltitude({
           dateUtc: utcDate,
           body,
-          targetAltitudeDegrees: targetHo,
+          targetAltitudeDegrees: getTargetHo(),
           latitudeDegrees: observer.lat,
           longitudeDegrees: observer.lon,
           shaDegrees: data.sha,
@@ -552,7 +546,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
             }
           : {
               kind: 'body',
-              body: body as MeridianBody,
+              body: body === 'sun' ? 'sun' : body === 'moon' ? 'moon' : 'planet',
               dateUtc: utcDate,
               latitudeDegrees: observer.lat,
               longitudeDegrees: observer.lon,
