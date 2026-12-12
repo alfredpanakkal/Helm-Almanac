@@ -7,7 +7,7 @@ These checks exercise the production Vite build, not the development server.
 The browser and Lighthouse tools are installed ephemerally in CI so they do not enlarge the app dependency graph or require changes to the Bun lockfile:
 
 ```sh
-npm install --no-save --package-lock=false @playwright/test@1.66.0 @lhci/cli@0.15.1
+npm install --no-save --package-lock=false @playwright/test@1.66.0 @lhci/cli@0.16.1
 npx playwright install --with-deps chromium
 ```
 
