@@ -6,7 +6,7 @@ import { formatNautical } from '../utils/formatNautical';
 import { isValidDateString, isValidTimeString, isValidObserverCoordinates } from '../utils/inputValidation';
 import { loadSightCalculationDefaults, saveCalculation, saveSightCalculationDefaults } from '../utils/localStore';
 import { correctSextantAltitude } from '../utils/sightCalculations/altitudeCorrections';
-import { getAutomaticSightCorrections } from '../utils/sightCalculations/automaticCorrections';
+import { calculateUkMoonSemidiameterMinutes, getAutomaticSightCorrections } from '../utils/sightCalculations/automaticCorrections';
 import { calculateExMeridian } from '../utils/sightCalculations/exMeridian';
 import { calculateIntercept } from '../utils/sightCalculations/interceptMethod';
 import { solveLongitudeByChronometer } from '../utils/sightCalculations/longitudeByChron';
@@ -277,18 +277,25 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
       pressureHpa: parseNumber('Pressure', pressureHpa, 800, 1100),
       temperatureCelsius: parseNumber('Temperature', temperatureCelsius, -80, 60),
     };
+    const manualHp = parseOptionalNumber('Horizontal parallax override', horizontalParallaxMinutes, 0.0001, 120);
+    const hp = manualHp ?? automaticCorrections?.horizontalParallaxMinutes;
     if (isLimbSight) {
       const manualSd = parseOptionalNumber('Semidiameter override', semidiameterMinutes, 0.0001, 60);
-      const sd = manualSd ?? automaticCorrections?.semidiameterMinutes;
+      const automaticSd = correctionConvention === 'uk' && body === 'moon' && hp !== undefined
+        ? calculateUkMoonSemidiameterMinutes(hp)
+        : automaticCorrections?.semidiameterMinutes;
+      const sd = manualSd ?? automaticSd;
       if (sd === undefined) throw new RangeError('Automatic semidiameter is unavailable. Enter a valid manual value.');
       input.semidiameter = {
         magnitudeMinutes: sd,
         source: manualSd === undefined ? 'computed' : semidiameterSource,
-        note: manualSd === undefined ? 'Derived from geocentric ephemeris distance and the adopted nominal body radius.' : 'User-supplied override.',
+        note: manualSd === undefined
+          ? correctionConvention === 'uk' && body === 'moon'
+            ? 'Derived from horizontal parallax using the UK geometric lunar semidiameter relation.'
+            : 'Derived from geocentric ephemeris distance and the adopted nominal body radius.'
+          : 'User-supplied override.',
       };
     }
-    const manualHp = parseOptionalNumber('Horizontal parallax override', horizontalParallaxMinutes, 0.0001, 120);
-    const hp = manualHp ?? automaticCorrections?.horizontalParallaxMinutes;
     if (hp !== undefined) {
       input.horizontalParallaxMinutes = hp;
       input.horizontalParallaxSource = manualHp === undefined ? 'computed' : horizontalParallaxSource;
