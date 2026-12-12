@@ -257,12 +257,16 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
     setHorizontalParallaxMinutes('');
     setSemidiameterSource('manual');
     setHorizontalParallaxSource('manual');
+    setRefractionMinutes('');
+    setRefractionSource('manual');
   }, [body, correctedUtc]);
 
   useEffect(() => {
     // A manual SD value belongs to its correction convention; do not carry it into the other workflow.
     setSemidiameterMinutes('');
     setSemidiameterSource('manual');
+    setRefractionMinutes('');
+    setRefractionSource('manual');
   }, [correctionConvention]);
 
   const bodyKind = getBodyKind(body);
