@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  calculateMoonSemidiameterAugmentationMinutes,
   calculateParallaxInAltitudeMinutes,
   calculateRefractionMagnitudeMinutes,
   correctSextantAltitude,
@@ -174,14 +175,32 @@ describe('body-specific limb and correction rules', () => {
     }), /source must be identified/);
   });
 
-  it('warns when a manually entered Moon semidiameter has no augmentation note', () => {
-    const result = correctSextantAltitude({
-      ...base, body: 'moon', limb: 'lower',
-      horizontalParallaxMinutes: 58,
-      horizontalParallaxSource: 'nautical-almanac',
-      semidiameter: { magnitudeMinutes: 16, source: 'manual' },
-    });
-    assert.ok(result.warnings.some(w => w.code === 'MOON_SEMIDIAMETER_AUGMENTATION_CHECK'));
+  it('calculates lunar semidiameter augmentation from apparent altitude and HP', () => {
+    const horizon = calculateMoonSemidiameterAugmentationMinutes(15.7, 57.5, 0);
+    const midAltitude = calculateMoonSemidiameterAugmentationMinutes(15.7, 57.5, 45);
+    const zenith = calculateMoonSemidiameterAugmentationMinutes(15.7, 57.5, 90);
+    assert.ok(horizon >= 0 && horizon < 0.01, 'horizon augmentation: ' + horizon);
+    assert.ok(midAltitude > 0.15 && midAltitude < 0.22, '45° augmentation: ' + midAltitude);
+    assert.ok(zenith > 0.24 && zenith < 0.30, 'zenith augmentation: ' + zenith);
+    assert.ok(horizon < midAltitude && midAltitude < zenith);
+  });
+
+  it('adds lunar augmentation to lower limb and subtracts it from upper limb', () => {
+    const input = {
+      ...base,
+      body: 'moon' as const,
+      horizontalParallaxMinutes: 57.5,
+      horizontalParallaxSource: 'nautical-almanac' as const,
+      semidiameter: { magnitudeMinutes: 15.7, source: 'nautical-almanac' as const },
+    };
+    const lower = correctSextantAltitude({ ...input, limb: 'lower' });
+    const upper = correctSextantAltitude({ ...input, limb: 'upper' });
+    const lowerAugmentation = lower.corrections.find(c => c.label === 'Lunar semidiameter augmentation')!;
+    const upperAugmentation = upper.corrections.find(c => c.label === 'Lunar semidiameter augmentation')!;
+    assert.ok(lowerAugmentation.valueMinutes > 0);
+    assert.ok(upperAugmentation.valueMinutes < 0);
+    assert.equal(lowerAugmentation.source, 'computed');
+    assert.ok(Math.abs(lowerAugmentation.valueMinutes + upperAugmentation.valueMinutes) < 1e-12);
   });
 
   it('marks computed refraction and missing atmosphere inputs as approximate', () => {
