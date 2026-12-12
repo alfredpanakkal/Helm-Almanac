@@ -54,6 +54,19 @@ describe('longitude by chronometer', () => {
     assert.equal(result.solutions[0].longitudeHemisphere, 'east');
   });
 
+
+  it('labels the antimeridian without forcing east or west', () => {
+    const result = solveLongitudeByChronometer({
+      observedAltitudeDegrees: 0,
+      latitudeDegrees: 0,
+      ghaDegrees: 270,
+      declinationDegrees: 0,
+      bodyMeridianSide: 'west',
+    });
+    assert.equal(result.selectedLongitudeDegrees, -180);
+    assert.equal(result.solutions[0].longitudeHemisphere, 'antimeridian');
+  });
+
   it('deduplicates the two branches at meridian passage', () => {
     const result = solveLongitudeByChronometer({
       observedAltitudeDegrees: 90,
