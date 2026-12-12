@@ -244,6 +244,13 @@ export function correctSextantAltitude(
       severity: 'warning',
       message: 'Refraction uses an empirical approximation. Use the applicable Nautical Almanac correction for a navigational result.',
     });
+    if (haDegrees < 5) {
+      warnings.push({
+        code: 'LOW_ALTITUDE_REFRACTION',
+        severity: 'warning',
+        message: 'Below 5° apparent altitude, refraction is especially sensitive to local atmospheric conditions; verify against the applicable Nautical Almanac correction.',
+      });
+    }
     if (input.pressureHpa === undefined || input.temperatureCelsius === undefined) {
       warnings.push({
         code: 'STANDARD_ATMOSPHERE_ASSUMED',
