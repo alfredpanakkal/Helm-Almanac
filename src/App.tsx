@@ -48,6 +48,19 @@ const TabLoadingFallback = () => (
   </div>
 );
 
+function UtcClock() {
+  const [utcClock, setUtcClock] = useState(() => new Date().toISOString().substring(11, 19));
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setUtcClock(new Date().toISOString().substring(11, 19));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  return <UtcClock />;
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<'almanac' | 'stars' | 'compass' | 'myhelm' | 'about'>(() => {
     const cached = loadCachedTab();
@@ -101,15 +114,6 @@ export default function App() {
       media.removeEventListener('change', applyTheme);
       unsubscribe();
     };
-  }, []);
-
-  const [utcClock, setUtcClock] = useState(() => new Date().toISOString().substring(11, 19));
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setUtcClock(new Date().toISOString().substring(11, 19));
-    }, 1000);
-    return () => clearInterval(timer);
   }, []);
 
   return (
