@@ -113,20 +113,35 @@ function getBodyLabel(body: CelestialChoice, starName: string): string {
   return body === 'star' ? starName : body.charAt(0).toUpperCase() + body.slice(1);
 }
 
-function getBodyData(body: CelestialChoice, starName: string, julianDate: number): BodyData {
+function getStarValues(starName: string, shaOverride: string, declinationOverride: string): { sha: number; dec: number; approximate: boolean } {
+  const star = NAV_STARS.find(item => item.name === starName);
+  if (!star) throw new RangeError('Select a valid navigational star.');
+  const hasSha = shaOverride.trim().length > 0;
+  const hasDeclination = declinationOverride.trim().length > 0;
+  if (hasSha !== hasDeclination) throw new RangeError('Enter both SHA and declination overrides, or leave both blank.');
+  if (hasSha) {
+    return {
+      sha: parseNumber('Star SHA', shaOverride, 0, 360),
+      dec: parseNumber('Star declination', declinationOverride, -90, 90),
+      approximate: false,
+    };
+  }
+  return { sha: star.sha, dec: star.dec, approximate: true };
+}
+
+function getBodyData(body: CelestialChoice, starName: string, julianDate: number, shaOverride: string, declinationOverride: string): BodyData {
   if (body === 'sun') return { ...getSunCoordinates(julianDate), sourceLabel: 'Astronomy Engine ephemeris' };
   if (body === 'moon') return { ...getMoonCoordinates(julianDate), sourceLabel: 'Astronomy Engine geocentric ephemeris' };
   if (body === 'venus' || body === 'mars' || body === 'jupiter' || body === 'saturn') {
     return { ...getPlanetCoordinates(body, julianDate), sourceLabel: 'Astronomy Engine ephemeris' };
   }
-  const star = NAV_STARS.find(item => item.name === starName);
-  if (!star) throw new RangeError('Select a valid navigational star.');
+  const star = getStarValues(starName, shaOverride, declinationOverride);
   return {
     gha: norm360(getGHAAries(julianDate) + star.sha),
     dec: star.dec,
     sha: star.sha,
-    shaSource: 'rounded-catalogue',
-    sourceLabel: 'Static rounded star catalogue; approximate SHA and declination',
+    shaSource: star.approximate ? 'rounded-catalogue' : undefined,
+    sourceLabel: star.approximate ? 'Static rounded star catalogue' : 'User-supplied Nautical Almanac SHA and declination',
   };
 }
 
@@ -158,6 +173,8 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
   const [reverseMethod, setReverseMethod] = useState<ReverseMethod>('expected-altitude');
   const [body, setBody] = useState<CelestialChoice>('sun');
   const [starName, setStarName] = useState('Sirius');
+  const [starShaOverride, setStarShaOverride] = useState('');
+  const [starDeclinationOverride, setStarDeclinationOverride] = useState('');
   const [utcDate, setUtcDate] = useState(initialUtc.date);
   const [utcTime, setUtcTime] = useState(initialUtc.time);
   const [chronometerErrorSeconds, setChronometerErrorSeconds] = useState('0');
@@ -197,7 +214,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
     chronometerErrorSeconds, hsDegrees, indexCorrectionMinutes, heightOfEyeMeters,
     pressureHpa, temperatureCelsius, limb, semidiameterMinutes, horizontalParallaxMinutes,
     refractionMinutes, bodyMeridianSide, transit, bodyBearing, exMeridianLimitMinutes,
-    targetHoDegrees, reverseHcDegrees, reverseInterceptNm, meridianAltitudeDegrees,
+    targetHoDegrees, reverseHcDegrees, reverseInterceptNm, meridianAltitudeDegrees, starShaOverride, starDeclinationOverride,
     timeScanStepMinutes, observer.lat, observer.lon,
   ]);
 
@@ -215,11 +232,11 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
     if (!correctedUtc) return null;
     const julianDate = new Date(correctedUtc).getTime() / DAY_MS + JULIAN_UNIX_EPOCH;
     try {
-      return getBodyData(body, starName, julianDate);
+      return getBodyData(body, starName, julianDate, starShaOverride, starDeclinationOverride);
     } catch {
       return null;
     }
-  }, [correctedUtc, body, starName]);
+  }, [correctedUtc, body, starName, starShaOverride, starDeclinationOverride]);
 
   const bodyKind = getBodyKind(body);
   const bodyLabel = getBodyLabel(body, starName);
@@ -292,15 +309,14 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
       // Time searches and meridian-passage predictions need a UTC date, not
       // a chronometer reading. They deliberately do not depend on the time field.
       if (mode === 'reverse' && (reverseMethod === 'time' || reverseMethod === 'meridian')) {
-        const selectedStar = body === 'star' ? NAV_STARS.find(item => item.name === starName) : undefined;
-        if (body === 'star' && !selectedStar) throw new RangeError('Select a valid navigational star.');
+        const selectedStar = body === 'star' ? getStarValues(starName, starShaOverride, starDeclinationOverride) : undefined;
         const dateTime = utcDate + 'T00:00:00.000Z';
         const baseRows: ResultRow[] = [
           { label: 'Celestial body', value: bodyLabel },
           { label: 'UTC date', value: utcDate },
         ];
-        const warnings: string[] = selectedStar
-          ? ['Star SHA and declination use rounded static catalogue values. Use date-specific Nautical Almanac data for precise work.']
+        const warnings: string[] = selectedStar?.approximate
+          ? ['Star SHA and declination use rounded static catalogue values. Enter date-specific Nautical Almanac values for precise work.']
           : [];
         let rows = baseRows;
         let raw: Record<string, unknown>;
@@ -314,7 +330,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
             longitudeDegrees: observer.lon,
             shaDegrees: selectedStar?.sha,
             declinationDegrees: selectedStar?.dec,
-            shaSource: selectedStar ? 'rounded-catalogue' : undefined,
+            shaSource: selectedStar?.approximate ? 'rounded-catalogue' : undefined,
             scanStepMinutes: parseNumber('Time search interval', timeScanStepMinutes, 1, 15),
           });
           rows = rows.concat(value.solutions.map((solution, index) => ({
@@ -331,7 +347,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                 dateUtc: utcDate,
                 longitudeDegrees: observer.lon,
                 shaDegrees: selectedStar!.sha,
-                shaSource: 'rounded-catalogue',
+                shaSource: selectedStar!.approximate ? 'rounded-catalogue' : undefined,
               }
             : {
                 kind: 'body',
@@ -407,6 +423,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
         return;
       }
 
+      if (body === 'star') getStarValues(starName, starShaOverride, starDeclinationOverride);
       if (!bodyData || !correctedUtc) {
         throw new RangeError('Enter a valid UTC date, time and chronometer error.');
       }
