@@ -124,6 +124,15 @@ describe('body-specific limb and correction rules', () => {
     }), /semidiameter/);
   });
 
+
+  it('rejects zero horizontal parallax for the Moon', () => {
+    assert.throws(() => correctSextantAltitude({
+      ...base, body: 'moon', limb: 'center',
+      horizontalParallaxMinutes: 0,
+      horizontalParallaxSource: 'nautical-almanac',
+    }), /greater than zero/);
+  });
+
   it('does not apply semidiameter to centre sights or stars', () => {
     const sun = correctSextantAltitude({ ...base, body: 'sun', limb: 'center' });
     const star = correctSextantAltitude({
