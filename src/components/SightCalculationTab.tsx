@@ -960,12 +960,22 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                             <option value="nautical-almanac">Nautical Almanac</option><option value="manual">Manual</option>
                           </select>
                         </label>
+                        <label className="text-xs text-[var(--ink-soft)]">SD source
+                          <select value={semidiameterSource} onChange={event => setSemidiameterSource(event.target.value as 'nautical-almanac' | 'manual')} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
+                            <option value="nautical-almanac">Nautical Almanac</option><option value="manual">Manual</option>
+                          </select>
+                        </label>
                       </>
                     )}
                     {needsParallaxInput && (
                       <>
                         <label className="text-xs text-[var(--ink-soft)]">Horizontal parallax (′)
                           <input type="number" step="0.01" value={horizontalParallaxMinutes} onChange={event => setHorizontalParallaxMinutes(event.target.value)} placeholder={body === 'moon' ? 'Required for Moon' : 'Optional'} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                        </label>
+                        <label className="text-xs text-[var(--ink-soft)]">HP source
+                          <select value={horizontalParallaxSource} onChange={event => setHorizontalParallaxSource(event.target.value as 'nautical-almanac' | 'manual')} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
+                            <option value="nautical-almanac">Nautical Almanac</option><option value="manual">Manual</option>
+                          </select>
                         </label>
                         <label className="text-xs text-[var(--ink-soft)]">HP source
                           <select value={horizontalParallaxSource} onChange={event => setHorizontalParallaxSource(event.target.value as 'nautical-almanac' | 'manual')} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
