@@ -104,6 +104,7 @@ export function reverseSextantReading(
   }
 
   let correctedAtSolution: CorrectedSextantAltitude | null = null;
+  let exactSolutionHs: number | null = null;
   for (let iteration = 0; iteration < 60 && high - low > 1e-9; iteration += 1) {
     const middle = (low + high) / 2;
     const corrected = evaluate(middle);
@@ -113,7 +114,10 @@ export function reverseSextantReading(
     const difference = corrected.hoDegrees - targetHoDegrees;
     correctedAtSolution = corrected;
 
-    if (Math.abs(difference) < 1e-9) break;
+    if (Math.abs(difference) < 1e-9) {
+      exactSolutionHs = middle;
+      break;
+    }
     if (lowDifference * difference <= 0) {
       high = middle;
     } else {
@@ -122,7 +126,7 @@ export function reverseSextantReading(
     }
   }
 
-  const hsDegrees = (low + high) / 2;
+  const hsDegrees = exactSolutionHs ?? (low + high) / 2;
   correctedAtSolution = evaluate(hsDegrees) ?? correctedAtSolution;
   if (!correctedAtSolution) {
     throw new RangeError('Could not resolve a valid sextant reading.');
