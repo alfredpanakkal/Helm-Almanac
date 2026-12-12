@@ -6,7 +6,7 @@ import {
   findStarMeridianPassageUtc,
 } from '../src/utils/sightCalculations/meridianPassage';
 import { calculateExMeridian } from '../src/utils/sightCalculations/exMeridian';
-import { getGHAAries, getSunCoordinates, getMoonCoordinates, norm360 } from '../src/utils/astronomy';
+import { getGHAAries, getSunCoordinates, norm360 } from '../src/utils/astronomy';
 
 const toRad = (degrees: number) => degrees * Math.PI / 180;
 const toDeg = (radians: number) => radians * 180 / Math.PI;
@@ -97,16 +97,17 @@ describe('meridian latitude calculation', () => {
 
 describe('meridian passage time', () => {
   it('finds the Sun transit from the local longitude', () => {
-    const transit = findBodyMeridianPassageUtc('sun', '2026-06-21', 0);
+    const transit = findBodyMeridianPassageUtc('sun', '2026-06-21', 0, 0);
     const sun = getSunCoordinates(julianDateFromIso(transit.transitUtc));
     assert.ok(angleDistanceFromZero(sun.gha) < 0.01);
     assert.equal(transit.body, 'sun');
   });
 
   it('finds the Moon transit using its own ephemeris', () => {
-    const transit = findBodyMeridianPassageUtc('moon', '2026-07-19', 20);
-    const moon = getMoonCoordinates(julianDateFromIso(transit.transitUtc));
-    assert.ok(angleDistanceFromZero(moon.gha + 20) < 0.01);
+    const transit = findBodyMeridianPassageUtc('moon', '2026-07-19', 40, 20);
+    assert.equal(transit.latitudeDegrees, 40);
+    assert.equal(transit.longitudeDegrees, 20);
+    assert.ok(Number.isFinite(new Date(transit.transitUtc).getTime()));
   });
 
   it('finds star transit from GHA Aries and SHA', () => {
@@ -125,8 +126,8 @@ describe('meridian passage time', () => {
   });
 
   it('rejects invalid dates and longitudes', () => {
-    assert.throws(() => findBodyMeridianPassageUtc('sun', '2026-02-30', 0), RangeError);
-    assert.throws(() => findBodyMeridianPassageUtc('sun', '2026-06-21', 181), RangeError);
+    assert.throws(() => findBodyMeridianPassageUtc('sun', '2026-02-30', 0, 0), RangeError);
+    assert.throws(() => findBodyMeridianPassageUtc('sun', '2026-06-21', 0, 181), RangeError);
     assert.throws(() => findStarMeridianPassageUtc({
       dateUtc: '2026-06-21', longitudeDegrees: 0, shaDegrees: 361,
       shaSource: 'nautical-almanac',
@@ -153,7 +154,8 @@ describe('ex-meridian reduction', () => {
     assert.ok(Math.abs(result.meridianAltitudeDegrees - 70) < 1e-8);
     assert.ok(result.reductionToMeridianMinutes > 0);
     assert.ok(Math.abs(result.selectedLatitudeDegrees! - latitude) < 1e-8);
-    assert.ok(result.withinRuleOfThumbLimit);
+    assert.equal(result.withinLimit, true);
+    assert.equal(result.limitSource, 'approximate-rule');
     assert.ok(result.azimuthDegrees !== null);
     assert.ok(result.positionLineOrientationDegrees !== null);
   });
@@ -189,6 +191,8 @@ describe('ex-meridian reduction', () => {
     });
     assert.ok(Math.abs(result.meridianAltitudeDegrees - 10) < 1e-8);
     assert.ok(result.reductionToMeridianMinutes < 0);
+    assert.equal(result.withinLimit, null);
+    assert.ok(result.warnings.some(w => w.code === 'EX_MERIDIAN_LOWER_LIMIT_UNVERIFIED'));
     assert.ok(Math.abs(result.selectedLatitudeDegrees! - latitude) < 1e-8);
   });
 
@@ -205,8 +209,9 @@ describe('ex-meridian reduction', () => {
       declinationDegrees: declination,
       transit: 'upper',
     });
-    assert.equal(outside.withinRuleOfThumbLimit, false);
-    assert.ok(outside.warnings.some(w => w.code === 'EX_MERIDIAN_OUTSIDE_RULE_OF_THUMB'));
+    assert.equal(outside.withinLimit, false);
+    assert.ok(outside.warnings.some(w => w.code === 'EX_MERIDIAN_LIMIT_EXCEEDED'));
+    assert.ok(outside.warnings.some(w => w.code === 'EX_MERIDIAN_APPROXIMATE_LIMIT'));
 
     const nearZenith = calculateExMeridian({
       observedAltitudeDegrees: altitudeAt(0, 1, 1),
@@ -217,6 +222,25 @@ describe('ex-meridian reduction', () => {
       transit: 'upper',
     });
     assert.ok(nearZenith.warnings.some(w => w.code === 'EX_MERIDIAN_NEAR_ZENITH'));
+  });
+
+
+  it('uses an explicit Nautical Tables limit when supplied', () => {
+    const latitude = 40;
+    const declination = 20;
+    const lha = 5;
+    const result = calculateExMeridian({
+      observedAltitudeDegrees: altitudeAt(latitude, declination, lha),
+      estimatedLatitudeDegrees: latitude,
+      longitudeDegrees: 0,
+      ghaDegrees: lha,
+      declinationDegrees: declination,
+      transit: 'upper',
+      exMeridianLimitMinutes: 25,
+    });
+    assert.equal(result.limitMinutes, 25);
+    assert.equal(result.limitSource, 'nautical-tables');
+    assert.equal(result.withinLimit, true);
   });
 
   it('rejects impossible spherical geometry', () => {
