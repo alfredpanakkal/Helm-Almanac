@@ -14,7 +14,7 @@ function addAsset(assets, value) {
 function isCacheableStaticRequest(request, url) {
   if (['script', 'style', 'image', 'font'].includes(request.destination)) return true;
   if (!url.pathname.startsWith('/assets/')) return false;
-  return /\\.(?:js|mjs|css|svg|png|jpe?g|webp|avif|ico|woff2?|ttf|otf)$/i.test(url.pathname);
+  return /\.(?:js|mjs|css|svg|png|jpe?g|webp|avif|ico|woff2?|ttf|otf)$/i.test(url.pathname);
 }
 
 function findEntryKey(manifest) {
