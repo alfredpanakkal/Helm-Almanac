@@ -38,13 +38,16 @@ jobs:
       - name: Build
         run: bun run build
       - name: Install browser verification tools
-        run: npm install --no-save --package-lock=false @playwright/test@1.66.0 @lhci/cli@0.15.1
+        run: npm install --no-save --package-lock=false --legacy-peer-deps @playwright/test@1.66.0 @lhci/cli@0.15.1
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run offline and constrained-network browser tests
         run: bun run test:e2e
       - name: Run Lighthouse mobile audit
-        run: bun run perf:lighthouse
+        run: |
+          export CHROME_PATH="$(find "$HOME/.cache/ms-playwright" -type f -name chrome -perm -111 -print -quit)"
+          test -n "$CHROME_PATH"
+          bun run perf:lighthouse
       - name: Upload browser and Lighthouse reports
         if: always()
         uses: actions/upload-artifact@v4
