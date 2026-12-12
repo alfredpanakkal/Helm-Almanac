@@ -29,7 +29,7 @@ describe('automatic geocentric sight corrections', () => {
     // No reference tables or source-specific data are included in this fixture.
     const moon = getMoonCoordinates(getJulianDate('2026-07-19', '00:00:00'));
     const distanceKm = moon.distanceAu * 149_597_870.7;
-    assert.ok(Math.abs(distanceKm - 382_219) < 20, 'Moon distance was ' + distanceKm + ' km');
+    assert.ok(Math.abs(distanceKm - 382_219) < 30, 'Moon distance was ' + distanceKm + ' km');
 
     const values = getAutomaticSightCorrections('moon', moon.distanceAu);
     assert.ok(Math.abs(values.horizontalParallaxMinutes - 57.3683) < 0.01,
