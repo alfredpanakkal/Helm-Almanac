@@ -29,7 +29,7 @@ export interface CorrectSextantAltitudeInput {
   body: SightBodyKind;
   /** US preserves the existing correction sequence; UK uses a distinct body-specific main correction. */
   correctionConvention?: SightCorrectionConvention;
-  /** UK parallax applies to Venus and Mars, not Jupiter or Saturn. */
+  /** Required for UK planet sights: true for Venus/Mars, false for Jupiter/Saturn. */
   planetParallaxApplicable?: boolean;
   limb: SightLimb;
   hsDegrees: number;
