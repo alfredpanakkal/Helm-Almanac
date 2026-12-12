@@ -251,6 +251,21 @@ The executable implementations are src/utils/sightCalculations/meridianPassage.t
 - Ex-meridian returns signed reduction, meridian altitude, LHA, azimuth, position-line bearing and latitude branches.
 - Ex-meridian observed sextant altitude must be at or above the horizon. An exact EML from Nautical Tables overrides the approximate upper-transit rule based on the DR latitude/declination difference. Lower-transit EML is unverified unless the exact table limit is supplied.
 
+
+## Phase 4 method contract
+
+The longitude-by-chronometer solver is implemented in src/utils/sightCalculations/longitudeByChron.ts.
+
+    interface LongitudeByChronInput {
+      observedAltitudeDegrees: number;
+      latitudeDegrees: number;
+      ghaDegrees: number;
+      declinationDegrees: number;
+      bodyMeridianSide?: 'east' | 'west';
+    }
+
+The result contains the polar angle, all valid LHA/longitude branches, longitude hemisphere, computed altitude, azimuth, position-line bearing and warnings. If the body side of the meridian is unknown, both branches are returned; do not silently choose one.
+
 ## Validation rules
 
 - Reject non-finite values.
