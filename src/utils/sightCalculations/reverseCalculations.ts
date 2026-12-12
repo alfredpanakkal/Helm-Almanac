@@ -377,9 +377,12 @@ export function reverseObservationTimeFromAltitude(
 
   const roots: Array<{ timeMs: number; direction: ReverseTimeSolution['direction'] }> = [];
   const addRoot = (timeMs: number, direction: ReverseTimeSolution['direction']) => {
-    if (!roots.some(root => Math.abs(root.timeMs - timeMs) < 30000)) {
-      roots.push({ timeMs, direction });
+    const existing = roots.find(root => Math.abs(root.timeMs - timeMs) < 30000);
+    if (existing) {
+      if (direction === 'tangent') existing.direction = 'tangent';
+      return;
     }
+    roots.push({ timeMs, direction });
   };
 
   for (let index = 0; index < sampleTimes.length - 1; index += 1) {
@@ -431,8 +434,40 @@ export function reverseObservationTimeFromAltitude(
       input,
     );
     const extremumAltitude = altitudeAt(extremumTime, input);
-    if (Math.abs(extremumAltitude - input.targetAltitudeDegrees) < 0.0001) {
+    const extremumValue = extremumAltitude - input.targetAltitudeDegrees;
+    const previousValue = sampleValues[index - 1];
+    const nextValue = sampleValues[index + 1];
+
+    if (Math.abs(extremumValue) < 0.0001) {
       addRoot(extremumTime, 'tangent');
+    } else if (isMaximum && extremumValue > 0) {
+      // The true maximum can exceed the target even when the nearest time-grid
+      // sample does not. Bracket both roots around the refined maximum.
+      if (previousValue < 0) {
+        addRoot(
+          bisectAltitudeRoot(sampleTimes[index - 1], extremumTime, previousValue, input),
+          'rising',
+        );
+      }
+      if (nextValue < 0) {
+        addRoot(
+          bisectAltitudeRoot(extremumTime, sampleTimes[index + 1], extremumValue, input),
+          'setting',
+        );
+      }
+    } else if (isMinimum && extremumValue < 0) {
+      if (previousValue > 0) {
+        addRoot(
+          bisectAltitudeRoot(sampleTimes[index - 1], extremumTime, previousValue, input),
+          'setting',
+        );
+      }
+      if (nextValue > 0) {
+        addRoot(
+          bisectAltitudeRoot(extremumTime, sampleTimes[index + 1], extremumValue, input),
+          'rising',
+        );
+      }
     }
   }
 
