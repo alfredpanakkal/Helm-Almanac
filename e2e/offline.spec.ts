@@ -125,6 +125,15 @@ test('Sight Calculation accepts Almanac star data and reverses a sextant sight',
   await page.getByTestId('sight-calculate').click();
   await expect(page.getByTestId('sight-calculation-result')).toBeVisible();
   await expect(page.getByText('Calculated sextant altitude (Hs)')).toBeVisible();
+
+  await page.getByTestId('sight-reverse-method').selectOption('time');
+  await page.getByTestId('sight-calculate').click();
+  await expect(page.getByText(/Time solution/).first()).toBeVisible();
+
+  await page.getByTestId('sight-reverse-method').selectOption('meridian');
+  await page.getByTestId('sight-calculate').click();
+  await expect(page.getByText('Meridian passage UTC')).toBeVisible();
+  await expect(page.getByText('Precision')).toBeVisible();
 });
 
 test('first visit renders the Almanac under a reproducible 2G-like network profile', async ({ page }) => {
