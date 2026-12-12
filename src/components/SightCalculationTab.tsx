@@ -918,7 +918,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                 </select>
               </section>
 
-              {(reverseMethod === 'longitude' || reverseMethod === 'latitude' || reverseMethod === 'time') && (
+              {(reverseMethod === 'longitude' || reverseMethod === 'latitude' || reverseMethod === 'time' || reverseMethod === 'sextant') && (
                 <label className="block text-xs text-[var(--ink-soft)]">Known corrected observed altitude (Ho) °
                   <input type="number" step="0.0001" value={targetHoDegrees} onChange={event => setTargetHoDegrees(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
                 </label>
