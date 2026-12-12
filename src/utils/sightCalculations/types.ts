@@ -35,6 +35,8 @@ export interface CorrectSextantAltitudeInput {
   temperatureCelsius?: number;
   /** Horizontal parallax from the applicable almanac, in arcminutes. */
   horizontalParallaxMinutes?: number;
+  /** Required when horizontalParallaxMinutes is supplied. */
+  horizontalParallaxSource?: 'nautical-almanac' | 'manual';
   /** Manual or Nautical Almanac refraction correction, signed in arcminutes. */
   refractionCorrection?: SuppliedAltitudeCorrection;
   /** Manual or Nautical Almanac parallax-in-altitude correction, signed in arcminutes. */
