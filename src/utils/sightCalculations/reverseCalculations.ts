@@ -27,6 +27,7 @@ const DAY_MS = 86400000;
 const JULIAN_UNIX_EPOCH = 2440587.5;
 const ROOT_TIME_TOLERANCE_MS = 100;
 const ROOT_ALTITUDE_TOLERANCE_DEGREES = 1e-7;
+const TANGENT_ALTITUDE_TOLERANCE_DEGREES = 1e-6;
 
 export type ReverseEphemerisBody =
   | 'sun'
@@ -436,7 +437,7 @@ export function reverseObservationTimeFromAltitude(
     const previousValue = sampleValues[index - 1];
     const nextValue = sampleValues[index + 1];
 
-    if (Math.abs(extremumValue) < 0.0001) {
+    if (Math.abs(extremumValue) < TANGENT_ALTITUDE_TOLERANCE_DEGREES) {
       addRoot(extremumTime, 'tangent');
     } else if (isMaximum && extremumValue > 0) {
       // The true maximum can exceed the target even when the nearest time-grid
