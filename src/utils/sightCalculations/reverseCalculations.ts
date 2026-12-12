@@ -458,10 +458,12 @@ export function reverseObservationTimeFromAltitude(
   const startMs = new Date(input.dateUtc + 'T00:00:00Z').getTime();
   const endMs = startMs + DAY_MS - 1;
   const stepMs = scanStepMinutes * 60000;
+  const scanStartMs = startMs - stepMs;
+  const scanEndMs = endMs + stepMs;
   const sampleTimes: number[] = [];
   const sampleValues: number[] = [];
 
-  for (let time = startMs; time <= endMs; time += stepMs) {
+  for (let time = scanStartMs; time <= scanEndMs; time += stepMs) {
     const sampleTime = Math.min(time, endMs);
     if (sampleTimes.length > 0 && sampleTimes[sampleTimes.length - 1] === sampleTime) break;
     sampleTimes.push(sampleTime);
@@ -488,8 +490,8 @@ export function reverseObservationTimeFromAltitude(
     const highValue = sampleValues[index + 1];
     if (Math.abs(lowValue) < ROOT_ALTITUDE_TOLERANCE_DEGREES) {
       const time = sampleTimes[index];
-      const before = altitudeAt(Math.max(startMs, time - 1000), input);
-      const after = altitudeAt(Math.min(endMs, time + 1000), input);
+      const before = altitudeAt(time - 1000, input);
+      const after = altitudeAt(time + 1000, input);
       addRoot(time, Math.abs(after - before) < 1e-7 ? 'tangent' : after > before ? 'rising' : 'setting');
     }
     if (lowValue * highValue < 0) {
@@ -506,8 +508,8 @@ export function reverseObservationTimeFromAltitude(
   const finalIndex = sampleTimes.length - 1;
   if (Math.abs(sampleValues[finalIndex]) < ROOT_ALTITUDE_TOLERANCE_DEGREES) {
     const finalTime = sampleTimes[finalIndex];
-    const before = altitudeAt(Math.max(startMs, finalTime - 1000), input);
-    const after = altitudeAt(Math.min(endMs, finalTime + 1000), input);
+    const before = altitudeAt(finalTime - 1000, input);
+    const after = altitudeAt(finalTime + 1000, input);
     addRoot(finalTime, Math.abs(after - before) < 1e-7 ? 'tangent' : after > before ? 'rising' : 'setting');
   }
 
@@ -568,11 +570,13 @@ export function reverseObservationTimeFromAltitude(
   }
 
   roots.sort((a, b) => a.timeMs - b.timeMs);
-  const solutions = roots.map(root => ({
-    utc: new Date(root.timeMs).toISOString(),
-    altitudeDegrees: altitudeAt(root.timeMs, input),
-    direction: root.direction,
-  }));
+  const solutions = roots
+    .filter(root => root.timeMs >= startMs && root.timeMs <= endMs)
+    .map(root => ({
+      utc: new Date(root.timeMs).toISOString(),
+      altitudeDegrees: altitudeAt(root.timeMs, input),
+      direction: root.direction,
+    }));
   const warnings: ReverseTimeWarning[] = [];
 
   if (solutions.length === 0) {
