@@ -18,6 +18,8 @@ export interface ExMeridianInput {
   declinationDegrees: number;
   transit: MeridianTransit;
   bodyBearing?: MeridianBearing;
+  /** Exact ex-meridian limit from the applicable Nautical Tables, in minutes of time. */
+  exMeridianLimitMinutes?: number;
 }
 
 export interface ExMeridianResult {
@@ -29,8 +31,9 @@ export interface ExMeridianResult {
   reductionToMeridianDegrees: number;
   reductionToMeridianMinutes: number;
   actualHourAngleMinutes: number;
-  ruleOfThumbLimitMinutes: number;
-  withinRuleOfThumbLimit: boolean;
+  limitMinutes: number | null;
+  limitSource: 'nautical-tables' | 'approximate-rule' | 'unverified';
+  withinLimit: boolean | null;
   azimuthDegrees: number | null;
   positionLineBearingDegrees: number | null;
   positionLineOrientationDegrees: number | null;
@@ -74,6 +77,11 @@ export function calculateExMeridian(input: ExMeridianInput): ExMeridianResult {
       input.bodyBearing !== 'north' && input.bodyBearing !== 'south') {
     throw new RangeError('Meridian bearing must be north or south.');
   }
+  if (input.exMeridianLimitMinutes !== undefined &&
+      (!Number.isFinite(input.exMeridianLimitMinutes) ||
+       input.exMeridianLimitMinutes < 0 || input.exMeridianLimitMinutes > 180)) {
+    throw new RangeError('Ex-meridian table limit must be between 0 and 180 minutes of time.');
+  }
 
   const latitudeRadians = input.estimatedLatitudeDegrees * DEG_TO_RAD;
   const declinationRadians = input.declinationDegrees * DEG_TO_RAD;
@@ -104,12 +112,20 @@ export function calculateExMeridian(input: ExMeridianInput): ExMeridianResult {
     trueZenithDistanceDegrees - meridianZenithDistanceDegrees;
   const reductionToMeridianMinutes = reductionToMeridianDegrees * 60;
 
-  // Educational rule of thumb: minutes of time from transit should not exceed
-  // degrees of meridian zenith distance. This is advisory, not a replacement
-  // for the applicable textbook/table limit.
+  // Subramaniam's approximate EML rule rounds meridian zenith distance
+  // (degrees) to a limit in minutes of time. Exact Nautical Tables values take
+  // precedence. Lower-transit limits are not inferred from the upper rule.
   const actualHourAngleMinutes = polarAngleDegrees * 4;
-  const ruleOfThumbLimitMinutes = meridianZenithDistanceDegrees;
-  const withinRuleOfThumbLimit = actualHourAngleMinutes <= ruleOfThumbLimitMinutes + 1e-9;
+  const limitSource = input.exMeridianLimitMinutes !== undefined
+    ? 'nautical-tables'
+    : input.transit === 'upper'
+      ? 'approximate-rule'
+      : 'unverified';
+  const limitMinutes = input.exMeridianLimitMinutes ??
+    (input.transit === 'upper' ? Math.round(meridianZenithDistanceDegrees) : null);
+  const withinLimit = limitMinutes === null
+    ? null
+    : actualHourAngleMinutes <= limitMinutes + 1e-9;
 
   const latitudeResult = calculateMeridianLatitude({
     transit: input.transit,
@@ -134,11 +150,25 @@ export function calculateExMeridian(input: ExMeridianInput): ExMeridianResult {
     : norm360(azimuthDegrees + 90) % 180;
 
   const warnings = [...latitudeResult.warnings];
-  if (!withinRuleOfThumbLimit) {
+  if (withinLimit === false) {
     warnings.push({
-      code: 'EX_MERIDIAN_OUTSIDE_RULE_OF_THUMB',
+      code: 'EX_MERIDIAN_LIMIT_EXCEEDED',
       severity: 'warning',
-      message: 'The sight exceeds the general ex-meridian rule of thumb. Use the textbook/Nautical Almanac limits or reduce it by the general intercept method.',
+      message: 'The sight exceeds the configured ex-meridian limit. Use the applicable Nautical Tables limit or reduce the sight by the general intercept method.',
+    });
+  }
+  if (limitSource === 'approximate-rule') {
+    warnings.push({
+      code: 'EX_MERIDIAN_APPROXIMATE_LIMIT',
+      severity: 'warning',
+      message: 'The limit is an approximate Subramaniam rule, not a lookup from the full ex-meridian limit tables.',
+    });
+  }
+  if (limitSource === 'unverified') {
+    warnings.push({
+      code: 'EX_MERIDIAN_LOWER_LIMIT_UNVERIFIED',
+      severity: 'warning',
+      message: 'A lower-transit ex-meridian limit has not been configured. Enter the applicable Nautical Tables limit before relying on this reduction.',
     });
   }
   if (meridianZenithDistanceDegrees < 4) {
@@ -165,8 +195,9 @@ export function calculateExMeridian(input: ExMeridianInput): ExMeridianResult {
     reductionToMeridianDegrees,
     reductionToMeridianMinutes,
     actualHourAngleMinutes,
-    ruleOfThumbLimitMinutes,
-    withinRuleOfThumbLimit,
+    limitMinutes,
+    limitSource,
+    withinLimit,
     azimuthDegrees,
     positionLineBearingDegrees,
     positionLineOrientationDegrees,
