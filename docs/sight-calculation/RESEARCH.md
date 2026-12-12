@@ -174,6 +174,22 @@ Return all valid mathematical branches, with labels (east/west, morning/evening,
 7. Capt. H. Subramaniam, Practical Navigation, Nutshell Series Book 1. Repository precedent cites the third edition, Chapter 14 for amplitude and azimuth; an indexed contents listing indicates the Sun, stars, planets and Moon method chapters described above. Edition-specific pages remain to be checked against an authorized copy.
 8. Existing Helm Almanac worked guides: [Intercept method](../../public/guides/sight-reduction-intercept-method/index.html) and [Sun sights](../../public/guides/sun-sights/index.html).
 
+
+## Phase 2 correction-engine implementation
+
+The shared engine is implemented in src/utils/sightCalculations/altitudeCorrections.ts.
+
+- Dip uses the standard marine approximation: negative 1.76 × square root of height of eye in metres.
+- Refraction uses Bennett's apparent-altitude formula, scaled by pressure and temperature: R = cot(Ha + 7.31 / (Ha + 4.4)) arcminutes, multiplied by (P / 1010) × (283 / (273 + T)). The engine applies this magnitude as a negative correction.
+- Parallax in altitude is calculated from horizontal parallax: sin(PA) = sin(HP) × cos(Ha). Moon sights require horizontal parallax or a directly supplied parallax-in-altitude correction.
+- Semidiameter is a supplied Nautical Almanac/manual magnitude. Lower limb is added; upper limb is subtracted. Moon manual semidiameter without an augmentation note produces a warning.
+- A supplied Nautical Almanac correction is kept distinct from an empirical calculation. Bennett refraction is always labelled approximate and emits a warning.
+- If pressure or temperature is omitted, the engine uses 1010 hPa and 10°C and identifies the default in its warning.
+
+Reference for Bennett's apparent-altitude formula and pressure/temperature scaling: Jean Meeus, Astronomical Algorithms, Chapter 16 (formula 16.3), and the British Astronomical Association's summary: https://britastro.org/2019/atmospheric-refraction. The USNO Celestial Navigation Data page remains the reference for Nautical Almanac-style correction output: https://aa.usno.navy.mil/data/celnav.
+
+This approximation is a calculation aid, not a replacement for the correction values in the applicable Nautical Almanac, particularly at low altitude or in unusual atmospheric conditions.
+
 ## Open research items before formula implementation
 
 - Confirm the exact edition in use and verify worked examples for Sections 14.4–14.6, 15.3–15.5, 16.3–16.5 and 17.4–17.6.
