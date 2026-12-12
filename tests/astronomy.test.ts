@@ -198,30 +198,22 @@ describe('nautical almanac benchmarks', () => {
 describe('geocentric ephemeris distance', () => {
   it('exposes GeoVector distance in astronomical units without changing its vector magnitude', () => {
     const cases = [
-      { name: 'Sun', body: Body.Sun, result: getSunCoordinates(getJulianDate('2026-01-01', '00:00:00')) },
-      { name: 'Moon', body: Body.Moon, result: getMoonCoordinates(getJulianDate('2026-07-19', '07:30:00')) },
-      { name: 'Venus', body: Body.Venus, result: getPlanetCoordinates('venus', getJulianDate('2026-10-15', '06:00:00')) },
-      { name: 'Mars', body: Body.Mars, result: getPlanetCoordinates('mars', getJulianDate('2026-06-21', '12:00:00')) },
-      { name: 'Jupiter', body: Body.Jupiter, result: getPlanetCoordinates('jupiter', getJulianDate('2026-06-21', '12:00:00')) },
-      { name: 'Saturn', body: Body.Saturn, result: getPlanetCoordinates('saturn', getJulianDate('2026-06-21', '12:00:00')) },
+      { name: 'Sun', body: Body.Sun, jd: getJulianDate('2026-01-01', '00:00:00'), result: getSunCoordinates(getJulianDate('2026-01-01', '00:00:00')) },
+      { name: 'Moon', body: Body.Moon, jd: getJulianDate('2026-07-19', '07:30:00'), result: getMoonCoordinates(getJulianDate('2026-07-19', '07:30:00')) },
+      { name: 'Venus', body: Body.Venus, jd: getJulianDate('2026-10-15', '06:00:00'), result: getPlanetCoordinates('venus', getJulianDate('2026-10-15', '06:00:00')) },
+      { name: 'Mars', body: Body.Mars, jd: getJulianDate('2026-06-21', '12:00:00'), result: getPlanetCoordinates('mars', getJulianDate('2026-06-21', '12:00:00')) },
+      { name: 'Jupiter', body: Body.Jupiter, jd: getJulianDate('2026-06-21', '12:00:00'), result: getPlanetCoordinates('jupiter', getJulianDate('2026-06-21', '12:00:00')) },
+      { name: 'Saturn', body: Body.Saturn, jd: getJulianDate('2026-06-21', '12:00:00'), result: getPlanetCoordinates('saturn', getJulianDate('2026-06-21', '12:00:00')) },
     ];
 
     for (const item of cases) {
-      const jd = item.name === 'Sun'
-        ? getJulianDate('2026-01-01', '00:00:00')
-        : item.name === 'Moon'
-          ? getJulianDate('2026-07-19', '07:30:00')
-          : item.name === 'Venus'
-            ? getJulianDate('2026-10-15', '06:00:00')
-            : getJulianDate('2026-06-21', '12:00:00');
-      const vector = GeoVector(item.body, MakeTime(jd - 2451545.0), true);
+      const vector = GeoVector(item.body, MakeTime(item.jd - 2451545.0), true);
       const expectedAu = Math.sqrt(vector.x * vector.x + vector.y * vector.y + vector.z * vector.z);
       assert.ok(Number.isFinite(item.result.distanceAu), item.name + ' distance must be finite');
       assert.ok(item.result.distanceAu > 0, item.name + ' distance must be positive');
       assert.ok(Math.abs(item.result.distanceAu - expectedAu) < 1e-12, item.name + ' distance must equal GeoVector magnitude in AU');
     }
   });
-
   it('keeps the Sun distance within the independent 2026 geocentric ephemeris reference range', () => {
     // JPL DE405-derived geocentric ephemeris, 2026-01-01 00:00 UTC: 0.983327 AU.
     // This is a broad model sanity check, not a precision certification.
