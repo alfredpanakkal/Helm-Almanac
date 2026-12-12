@@ -377,7 +377,7 @@ export function reverseObservationTimeFromAltitude(
 
   const roots: Array<{ timeMs: number; direction: ReverseTimeSolution['direction'] }> = [];
   const addRoot = (timeMs: number, direction: ReverseTimeSolution['direction']) => {
-    const existing = roots.find(root => Math.abs(root.timeMs - timeMs) < 30000);
+    const existing = roots.find(root => Math.abs(root.timeMs - timeMs) < 2000);
     if (existing) {
       if (direction === 'tangent') existing.direction = 'tangent';
       return;
@@ -390,8 +390,8 @@ export function reverseObservationTimeFromAltitude(
     const highValue = sampleValues[index + 1];
     if (Math.abs(lowValue) < ROOT_ALTITUDE_TOLERANCE_DEGREES) {
       const time = sampleTimes[index];
-      const before = altitudeAt(Math.max(startMs, time - 30000), input);
-      const after = altitudeAt(Math.min(endMs, time + 30000), input);
+      const before = altitudeAt(Math.max(startMs, time - 1000), input);
+      const after = altitudeAt(Math.min(endMs, time + 1000), input);
       addRoot(time, Math.abs(after - before) < 1e-7 ? 'tangent' : after > before ? 'rising' : 'setting');
     }
     if (lowValue * highValue < 0) {
@@ -401,17 +401,17 @@ export function reverseObservationTimeFromAltitude(
         lowValue,
         input,
       );
-      const before = altitudeAt(Math.max(startMs, root - 30000), input);
-      const after = altitudeAt(Math.min(endMs, root + 30000), input);
-      addRoot(root, after > before ? 'rising' : 'setting');
+      const before = altitudeAt(Math.max(startMs, root - 1000), input);
+      const after = altitudeAt(Math.min(endMs, root + 1000), input);
+      addRoot(root, lowValue < highValue ? 'rising' : 'setting');
     }
   }
 
   const finalIndex = sampleTimes.length - 1;
   if (Math.abs(sampleValues[finalIndex]) < ROOT_ALTITUDE_TOLERANCE_DEGREES) {
     const finalTime = sampleTimes[finalIndex];
-    const before = altitudeAt(Math.max(startMs, finalTime - 30000), input);
-    const after = altitudeAt(Math.min(endMs, finalTime + 30000), input);
+    const before = altitudeAt(Math.max(startMs, finalTime - 1000), input);
+    const after = altitudeAt(Math.min(endMs, finalTime + 1000), input);
     addRoot(finalTime, Math.abs(after - before) < 1e-7 ? 'tangent' : after > before ? 'rising' : 'setting');
   }
 
