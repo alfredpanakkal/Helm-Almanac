@@ -13,7 +13,7 @@ import {
 import { calculateExMeridian } from '../src/utils/sightCalculations/exMeridian';
 import { correctSextantAltitude } from '../src/utils/sightCalculations/altitudeCorrections';
 import { calculateIntercept } from '../src/utils/sightCalculations/interceptMethod';
-import { getSunCoordinates, getAltAz } from '../src/utils/astronomy';
+import { getSunCoordinates, getAltAz, getGHAAries, norm360 } from '../src/utils/astronomy';
 import { findStarMeridianPassageUtc } from '../src/utils/sightCalculations/meridianPassage';
 
 const toRad = (degrees: number) => degrees * Math.PI / 180;
@@ -236,10 +236,19 @@ describe('reverse observation time', () => {
 
 
   it('returns a tangent solution when the target is exactly at culmination', () => {
+    const transit = findStarMeridianPassageUtc({
+      dateUtc: '2026-06-21',
+      longitudeDegrees: 10,
+      shaDegrees: 100,
+      shaSource: 'nautical-almanac',
+    });
+    const transitJd = new Date(transit.transitUtc).getTime() / 86400000 + 2440587.5;
+    const transitGha = norm360(getGHAAries(transitJd) + 100);
+    const targetAltitude = getAltAz(transitGha, 20, 20, 10).alt;
     const result = reverseObservationTimeFromAltitude({
       dateUtc: '2026-06-21',
       body: 'star',
-      targetAltitudeDegrees: 90,
+      targetAltitudeDegrees: targetAltitude,
       latitudeDegrees: 20,
       longitudeDegrees: 10,
       shaDegrees: 100,
