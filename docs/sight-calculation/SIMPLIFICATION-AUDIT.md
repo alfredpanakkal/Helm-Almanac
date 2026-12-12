@@ -62,7 +62,7 @@ The correction engine's input contract is defined in `src/utils/sightCalculation
 - `tests/astronomy.test.ts` and the recent USNO reference tests validate selected coordinate and sight-reduction cases.
 - `docs/sight-calculation/REFERENCE-CASES.md` records existing astronomy/navigation fixtures and a single-epoch independent Moon range/HP/SD geometry check.
 - A single-epoch Moon distance/HP/SD comparison is now included. A complete independent Moon altitude-correction worked example remains outstanding.
-- Existing reference cases do not yet validate a complete UKHO Total Correction workflow.
+- Existing reference cases do not yet validate a complete UK Total Correction table workflow.
 
 ## Phase 2 implementation record
 
