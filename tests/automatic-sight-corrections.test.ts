@@ -28,7 +28,7 @@ describe('automatic geocentric sight corrections', () => {
     const solarHp = calculateHorizontalParallaxMinutes(sun.distanceAu);
     assert.ok(solarHp > 0.14 && solarHp < 0.16);
     const venus = getAutomaticSightCorrections('venus', 0.3);
-    assert.ok(venus.horizontalParallaxMinutes > 1.4 && venus.horizontalParallaxMinutes < 1.6);
+    assert.ok(venus.horizontalParallaxMinutes > 0.47 && venus.horizontalParallaxMinutes < 0.51);
     assert.equal(venus.semidiameterMinutes, undefined);
   });
 
