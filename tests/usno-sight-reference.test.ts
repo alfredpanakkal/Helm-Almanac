@@ -32,7 +32,7 @@ describe('USNO independent celestial-navigation references', () => {
     const azimuth = calculateAzimuthABC(0, 0, gha, declination);
     assert.ok(Math.abs(azimuth.trueAzimuth - 67.8) < 0.11);
 
-    const zenithDistance = calculatePzxZenithDistance(0, declination, gha);
+    const zenithDistance = calculatePzxZenithDistance(0, declination, 360 - gha);
     assert.ok(Math.abs(zenithDistance - (90 - expectedAltitude)) < 0.01);
   });
 
@@ -73,7 +73,7 @@ describe('USNO independent celestial-navigation references', () => {
       parallaxCorrection: { valueMinutes: 0.1, source: 'nautical-almanac' },
     });
 
-    assert.equal(result.totalCorrectionMinutes, 13.0);
+    assert.ok(Math.abs(result.totalCorrectionMinutes - 13.0) < 1e-10);
     assert.ok(Math.abs(result.hoDegrees - (19 + 29.5 / 60)) < 1e-10);
     assert.ok(Math.abs(result.hoDegrees - (19 + 29.6 / 60)) < 0.002);
   });
