@@ -282,6 +282,19 @@ The intercept engine is implemented in src/utils/sightCalculations/interceptMeth
 
 The result includes Hc, LHA, Zn, signed intercept, towards/away, intercept point, position-line bearing/orientation, short segment endpoints and warnings. Position-line coordinates are explicitly marked as a local tangent approximation.
 
+
+## Phase 6 reverse contracts
+
+Reverse methods are implemented in src/utils/sightCalculations/reverseCalculations.ts.
+
+- reverseExpectedAltitude accepts GHA, declination and position and returns Hc, azimuth and LHA.
+- reverseAltitudeFromIntercept accepts Hc and a signed intercept and returns Ho.
+- reverseObservedAltitudeFromExMeridian inverts the upper/lower ex-meridian reduction.
+- reverseObservationTimeFromAltitude accepts a UTC date, body, corrected target altitude and position. It returns every rising, setting or tangent solution.
+- reverseMeridianPassageTime delegates to the body ephemeris or star GHA Aries/SHA transit engine.
+
+Reverse time input is corrected Ho, not raw Hs. Apply the shared sextant correction engine before using the result.
+
 ## Validation rules
 
 - Reject non-finite values.
