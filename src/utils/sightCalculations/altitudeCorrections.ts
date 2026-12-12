@@ -237,8 +237,12 @@ export function correctSextantAltitude(
   validateBodyAndLimb(input);
   const convention = input.correctionConvention ?? 'us';
   if (convention !== 'us' && convention !== 'uk') throw new RangeError('Correction convention must be us or uk.');
-  if (input.planetParallaxApplicable !== undefined && input.body !== 'planet') {
-    throw new RangeError('Planet parallax applicability can only be set for planet sights.');
+  if (input.planetParallaxApplicable !== undefined &&
+      (input.body !== 'planet' || typeof input.planetParallaxApplicable !== 'boolean')) {
+    throw new RangeError('Planet parallax applicability must be a boolean supplied only for planet sights.');
+  }
+  if (convention === 'uk' && input.body === 'planet' && input.planetParallaxApplicable === undefined) {
+    throw new RangeError('UK planet sights must explicitly identify whether parallax applies (Venus/Mars: yes; Jupiter/Saturn: no).');
   }
 
   assertRange('Sextant altitude', input.hsDegrees, 0, 90);
