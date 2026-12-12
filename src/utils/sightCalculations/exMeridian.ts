@@ -60,8 +60,8 @@ export function calculateExMeridian(input: ExMeridianInput): ExMeridianResult {
     throw new RangeError('Transit must be upper or lower.');
   }
   if (!Number.isFinite(input.observedAltitudeDegrees) ||
-      input.observedAltitudeDegrees < -90 || input.observedAltitudeDegrees > 90) {
-    throw new RangeError('Observed altitude must be between −90° and +90°.');
+      input.observedAltitudeDegrees < 0 || input.observedAltitudeDegrees > 90) {
+    throw new RangeError('An observed sextant altitude must be between 0° and +90°.');
   }
   if (!isValidObserverCoordinates(input.estimatedLatitudeDegrees, input.longitudeDegrees)) {
     throw new RangeError('Estimated latitude and longitude must be valid geographic coordinates.');
