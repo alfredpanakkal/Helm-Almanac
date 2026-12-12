@@ -45,10 +45,12 @@ test('first visit caches the shell and Almanac, not untouched lazy features', as
 test('Almanac survives an offline reload and an unopened feature reports its first-download requirement', async ({ page, context }) => {
   await openFreshApp(page);
 
+  await page.evaluate(() => localStorage.setItem('phase5-user-data-check', 'preserved'));
   await context.setOffline(true);
   await page.reload();
   await expect(page.locator('#tab-almanac')).toBeVisible();
   await expect(page.locator('#tab-almanac')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('phase5-user-data-check'))).toBe('preserved');
 
   await page.locator('#tab-stars').click();
   await expect(page.getByRole('alert')).toContainText('needs one initial download');
