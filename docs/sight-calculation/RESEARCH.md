@@ -270,6 +270,7 @@ The workspace is integrated as a lazy-loaded Sight Calculation tab in the main a
 - Forward reduction exposes Longitude by Chronometer, Meridian Passage, Ex-Meridian and Intercept.
 - Reverse mode exposes expected altitude, longitude, latitude, reverse intercept, reverse sextant reading, reverse ex-meridian altitude, observation time and meridian passage time.
 - The observation clock is entered as UTC. Positive chronometer error is treated as fast and subtracted from the reading.
+- Moon limb sights use geocentric semidiameter input; the engine calculates topocentric augmentation automatically from HP and Ha.
 - DR latitude and longitude come from the existing observer controls.
 - Sun/Moon limb sights require user-supplied semidiameter. Moon sights require horizontal parallax. Parallax can also be supplied for Sun and planets.
 - Star SHA and declination can be entered from the Nautical Almanac. If both overrides are blank, the rounded built-in catalogue is used and the result is marked approximate.
