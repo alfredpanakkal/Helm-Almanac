@@ -359,7 +359,7 @@ export function reverseObservationTimeFromAltitude(
   }
 
   const startMs = new Date(input.dateUtc + 'T00:00:00Z').getTime();
-  const endMs = startMs + DAY_MS;
+  const endMs = startMs + DAY_MS - 1;
   const stepMs = scanStepMinutes * 60000;
   const sampleTimes: number[] = [];
   const sampleValues: number[] = [];
