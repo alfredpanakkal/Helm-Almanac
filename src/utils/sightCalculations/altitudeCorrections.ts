@@ -105,11 +105,6 @@ function validateBodyAndLimb(input: CorrectSextantAltitudeInput): void {
   if (input.parallaxCorrection !== undefined && input.horizontalParallaxMinutes !== undefined) {
     throw new RangeError('Supply either a direct parallax-in-altitude correction or horizontal parallax, not both.');
   }
-  if (convention === 'uk' && input.body === 'planet' &&
-      input.planetParallaxApplicable === false && input.parallaxCorrection?.valueMinutes !== undefined &&
-      input.parallaxCorrection.valueMinutes !== 0) {
-    throw new RangeError('The UK correction convention does not apply parallax to Jupiter or Saturn.');
-  }
 }
 
 function calculateDipMinutes(heightOfEyeMeters: number): number {
@@ -248,6 +243,11 @@ export function correctSextantAltitude(
   }
   if (convention === 'uk' && input.body === 'planet' && input.planetParallaxApplicable === undefined) {
     throw new RangeError('UK planet sights must explicitly identify whether parallax applies (Venus/Mars: yes; Jupiter/Saturn: no).');
+  }
+  if (convention === 'uk' && input.body === 'planet' &&
+      input.planetParallaxApplicable === false && input.parallaxCorrection?.valueMinutes !== undefined &&
+      input.parallaxCorrection.valueMinutes !== 0) {
+    throw new RangeError('The UK correction convention does not apply parallax to Jupiter or Saturn.');
   }
 
   assertRange('Sextant altitude', input.hsDegrees, 0, 90);
