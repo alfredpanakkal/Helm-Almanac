@@ -80,6 +80,30 @@ test('a lazy feature works offline after its first online visit', async ({ page,
   await expect(page.getByText('Sky View (Stereographic Polar Projection)')).toBeVisible();
 });
 
+
+test('Sight Calculation loads, runs a reverse sight and remains available offline', async ({ page, context }) => {
+  await openFreshApp(page);
+
+  await page.locator('#tab-sight').click();
+  await expect(page.getByTestId('sight-calculation-heading')).toBeVisible();
+
+  await page.getByTestId('sight-mode-reverse').click();
+  await page.getByTestId('sight-calculate').click();
+  await expect(page.getByTestId('sight-calculation-result')).toBeVisible();
+  await expect(page.getByText('Computed altitude (Hc)')).toBeVisible();
+
+  const manifest = await page.evaluate(async () => (await fetch('/manifest.json')).json()) as Record<string, { file?: string }>;
+  const sightEntry = Object.entries(manifest).find(([key]) => key.endsWith('/SightCalculationTab.tsx'));
+  expect(sightEntry?.[1].file).toBeTruthy();
+
+  const cachedPaths = await readAppCachePaths(page);
+  expect(cachedPaths).toContain('/' + sightEntry![1].file);
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByTestId('sight-calculation-heading')).toBeVisible();
+});
+
 test('first visit renders the Almanac under a reproducible 2G-like network profile', async ({ page }) => {
   const session = await page.context().newCDPSession(page);
   await session.send('Network.enable');
