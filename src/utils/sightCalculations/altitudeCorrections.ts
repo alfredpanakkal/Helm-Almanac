@@ -91,6 +91,9 @@ function validateBodyAndLimb(input: CorrectSextantAltitudeInput): void {
   }
   if (input.horizontalParallaxMinutes !== undefined) {
     correctionSource(input.horizontalParallaxSource!);
+    if (input.body === 'moon' && input.horizontalParallaxMinutes <= 0) {
+      throw new RangeError('Moon horizontal parallax must be greater than zero.');
+    }
   }
   if (input.horizontalParallaxMinutes === undefined && input.horizontalParallaxSource !== undefined) {
     throw new RangeError('Horizontal parallax source cannot be supplied without a horizontal parallax value.');
@@ -165,7 +168,7 @@ function addCorrection(
   if (!Number.isFinite(valueMinutes)) {
     throw new RangeError(label + ' correction must be finite.');
   }
-  corrections.push({ kind, label, valueMinutes, source, note });
+  corrections.push({ kind, label, valueMinutes: Object.is(valueMinutes, -0) ? 0 : valueMinutes, source, note });
 }
 
 function correctionSource(source: 'manual' | 'nautical-almanac'): AltitudeCorrectionEntry['source'] {
@@ -252,10 +255,11 @@ export function correctSextantAltitude(
       });
     }
     if (input.pressureHpa === undefined || input.temperatureCelsius === undefined) {
+      const missingAtmosphereInputs = [input.pressureHpa === undefined ? 'pressure' : '', input.temperatureCelsius === undefined ? 'temperature' : ''].filter(Boolean);
       warnings.push({
         code: 'STANDARD_ATMOSPHERE_ASSUMED',
         severity: 'warning',
-        message: 'Missing ' + [input.pressureHpa === undefined ? 'pressure' : '', input.temperatureCelsius === undefined ? 'temperature' : ''].filter(Boolean).join(' and ') + ' was defaulted to ' + (input.pressureHpa === undefined ? '1010 hPa' : 'the supplied pressure') + ' and ' + (input.temperatureCelsius === undefined ? '10°C' : 'the supplied temperature') + '.',
+        message: 'Missing ' + missingAtmosphereInputs.join(' and ') + (missingAtmosphereInputs.length === 1 ? ' was' : ' were') + ' defaulted to ' + (input.pressureHpa === undefined ? '1010 hPa' : 'the supplied pressure') + ' and ' + (input.temperatureCelsius === undefined ? '10°C' : 'the supplied temperature') + '.',
       });
     }
   }
