@@ -270,7 +270,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
     const input: Omit<CorrectSextantAltitudeInput, 'hsDegrees'> = {
       body: bodyKind,
       correctionConvention,
-      planetParallaxApplicable: body === 'venus' || body === 'mars',
+      planetParallaxApplicable: body === 'venus' || body === 'mars' ? true : body === 'jupiter' || body === 'saturn' ? false : undefined,
       limb: body === 'star' ? 'not-applicable' : body === 'venus' || body === 'mars' || body === 'jupiter' || body === 'saturn' ? 'center' : limb,
       indexCorrectionMinutes: parseNumber('Index correction', indexCorrectionMinutes, -120, 120),
       heightOfEyeMeters: parseNumber('Height of eye', heightOfEyeMeters, 0, 200),
