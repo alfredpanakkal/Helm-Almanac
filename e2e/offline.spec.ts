@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 async function openFreshApp(page: import('@playwright/test').Page) {
@@ -104,12 +105,18 @@ test('first visit renders the Almanac under a reproducible 2G-like network profi
     };
   });
 
+  const metricsReport = {
+    profile: { latencyMs: 800, downloadKbps: 256, uploadKbps: 64 },
+    timeToAlmanacMs: elapsedMs,
+    ...metrics,
+  };
+  await writeFile(
+    test.info().outputPath('2g-first-visit-metrics.json'),
+    JSON.stringify(metricsReport, null, 2),
+    'utf8',
+  );
   await test.info().attach('2g-first-visit-metrics.json', {
-    body: JSON.stringify({
-      profile: { latencyMs: 800, downloadKbps: 256, uploadKbps: 64 },
-      timeToAlmanacMs: elapsedMs,
-      ...metrics,
-    }, null, 2),
+    body: JSON.stringify(metricsReport, null, 2),
     contentType: 'application/json',
   });
 
