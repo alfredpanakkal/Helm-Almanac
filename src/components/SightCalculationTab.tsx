@@ -781,6 +781,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                     <input type="number" data-testid="sight-star-dec" min="-90" max="90" step="0.0001" value={starDeclinationOverride} onChange={event => setStarDeclinationOverride(event.target.value)} placeholder="Optional Almanac Dec" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
                   </label>
                   <p className="col-span-2 text-[10px] leading-relaxed text-[var(--ink-soft)]">Enter both date-specific SHA and declination from the Nautical Almanac. Leave both blank to use the rounded built-in star catalogue.</p>
+                  <p className="col-span-2 text-[10px] font-medium text-[var(--ink-soft)]" aria-live="polite">Data source: {bodyData?.sourceLabel ?? 'Waiting for valid UTC date and time'}</p>
                 </div>
               )}
               {needsUtcDate && (
