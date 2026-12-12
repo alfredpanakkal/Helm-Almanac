@@ -13,6 +13,8 @@ export class FeatureLoadErrorBoundary extends Component<
   FeatureLoadErrorBoundaryProps,
   FeatureLoadErrorBoundaryState
 > {
+  declare readonly props: Readonly<FeatureLoadErrorBoundaryProps>;
+
   state: FeatureLoadErrorBoundaryState = { hasError: false };
 
   static getDerivedStateFromError(): FeatureLoadErrorBoundaryState {
