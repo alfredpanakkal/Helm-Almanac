@@ -206,3 +206,20 @@ test('Sight Calculation defaults to the existing US correction convention', asyn
   await expect(page.getByText('Observed altitude (Ho)')).toBeVisible();
   await expect(page.getByText('UK Total Correction (Ha → Ho)')).toHaveCount(0);
 });
+
+
+test('UK lunar SD summary follows a manually overridden HP', async ({ page }) => {
+  await openFreshApp(page);
+  await page.locator('#tab-sight').click();
+  await expect(page.getByTestId('sight-calculation-heading')).toBeVisible();
+
+  await page.getByTestId('sight-body-select').selectOption('moon');
+  await page.getByTestId('sight-convention-uk').click();
+  await page.getByTestId('sight-overrides-toggle').click();
+  const overrides = page.getByPlaceholder('Automatic value used; enter override');
+  await expect(overrides).toHaveCount(2);
+  await overrides.nth(1).fill('58');
+
+  await expect(page.getByText('HP override')).toBeVisible();
+  await expect(page.getByText('15.80′')).toBeVisible();
+});
