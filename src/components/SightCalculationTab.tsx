@@ -609,29 +609,6 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
         ]);
         warnings = warnings.concat(value.warnings.map(item => item.message));
         raw = { bodyData: data, result: value };
-      } else if (reverseMethod === 'intercept') {
-        const value = reverseAltitudeFromIntercept({
-          computedAltitudeDegrees: parseNumber('Computed altitude (Hc)', reverseHcDegrees, -90, 90),
-          interceptNm: parseNumber('Signed intercept', reverseInterceptNm, -10800, 10800),
-        });
-        rows = rows.concat([
-          { label: 'Observed altitude (Ho)', value: formatDegrees(value.observedAltitudeDegrees) },
-        ]);
-        raw = { result: value };
-      } else if (reverseMethod === 'sextant') {
-        const reverseInput = buildCorrectionInput(false) as Omit<CorrectSextantAltitudeInput, 'hsDegrees'>;
-        const value = reverseSextantReading({
-          ...reverseInput,
-          targetHoDegrees: getTargetHo(),
-        });
-        correction = value.corrected;
-        rows = rows.concat([
-          { label: 'Target Ho', value: formatDegrees(getTargetHo()) },
-          { label: 'Calculated sextant altitude (Hs)', value: formatDegrees(value.hsDegrees) },
-          { label: 'Apparent altitude (Ha)', value: formatDegrees(value.corrected.haDegrees) },
-        ]);
-        warnings = warnings.concat(value.corrected.warnings.map(item => item.message));
-        raw = { result: value };
       } else if (reverseMethod === 'exmeridian') {
         const value = reverseObservedAltitudeFromExMeridian({
           meridianAltitudeDegrees: parseNumber('Meridian altitude', meridianAltitudeDegrees, -90, 90),
