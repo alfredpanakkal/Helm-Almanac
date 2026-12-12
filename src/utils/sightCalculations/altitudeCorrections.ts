@@ -75,6 +75,10 @@ function validateBodyAndLimb(input: CorrectSextantAltitudeInput): void {
     if ((input.limb === 'lower' || input.limb === 'upper') && !input.semidiameter) {
       throw new RangeError('A Nautical Almanac or manual semidiameter is required for a limb sight.');
     }
+    if (input.body === 'moon' && (input.limb === 'lower' || input.limb === 'upper') &&
+        input.horizontalParallaxMinutes === undefined) {
+      throw new RangeError('Moon limb sights require horizontal parallax to calculate semidiameter augmentation.');
+    }
   }
 
   if (input.body === 'planet') {
@@ -157,6 +161,43 @@ export function calculateParallaxInAltitudeMinutes(
   return Math.asin(Math.max(-1, Math.min(1, sinParallax))) * RAD_TO_DEG * ARC_MINUTES_PER_DEGREE;
 }
 
+
+/**
+ * Calculates lunar semidiameter augmentation from geocentric SD, horizontal
+ * parallax and apparent altitude. Uses sin(s') = sin(s) cos(h) / cos(h + p),
+ * where p is parallax in altitude and s' is the topocentric semidiameter.
+ */
+export function calculateMoonSemidiameterAugmentationMinutes(
+  semidiameterMinutes: number,
+  horizontalParallaxMinutes: number,
+  apparentAltitudeDegrees: number,
+): number {
+  assertRange('Moon semidiameter', semidiameterMinutes, 0.0001, 60);
+  assertRange('Moon horizontal parallax', horizontalParallaxMinutes, 0.0001, 120);
+  assertRange('Apparent altitude for lunar augmentation', apparentAltitudeDegrees, -1, 90);
+
+  const hpRadians = (horizontalParallaxMinutes / ARC_MINUTES_PER_DEGREE) * DEG_TO_RAD;
+  const altitudeRadians = apparentAltitudeDegrees * DEG_TO_RAD;
+  const parallaxRadians = Math.asin(Math.sin(hpRadians) * Math.cos(altitudeRadians));
+  const geocentricAltitudeRadians = altitudeRadians + parallaxRadians;
+
+  const distanceRatio = apparentAltitudeDegrees >= 89.999999
+    ? 1 / (1 - Math.sin(hpRadians))
+    : Math.cos(altitudeRadians) / Math.cos(geocentricAltitudeRadians);
+  const sinTopocentricSemidiameter =
+    Math.sin((semidiameterMinutes / ARC_MINUTES_PER_DEGREE) * DEG_TO_RAD) * distanceRatio;
+
+  if (!Number.isFinite(sinTopocentricSemidiameter) ||
+      sinTopocentricSemidiameter < 0 ||
+      sinTopocentricSemidiameter > 1) {
+    throw new RangeError('Lunar semidiameter augmentation is outside the valid geometric range.');
+  }
+
+  const topocentricSemidiameterMinutes =
+    Math.asin(sinTopocentricSemidiameter) * RAD_TO_DEG * ARC_MINUTES_PER_DEGREE;
+  return Math.max(0, topocentricSemidiameterMinutes - semidiameterMinutes);
+}
+
 function addCorrection(
   corrections: AltitudeCorrectionEntry[],
   kind: AltitudeCorrectionEntry['kind'],
@@ -221,6 +262,7 @@ export function correctSextantAltitude(
 
   const warnings: AltitudeCorrectionWarning[] = [];
   const corrections: AltitudeCorrectionEntry[] = [];
+  let parallaxInAltitudeMinutes = 0;
 
   addCorrection(corrections, 'index', 'Index correction', input.indexCorrectionMinutes, 'manual',
     'Signed correction supplied for this sextant.');
@@ -265,6 +307,7 @@ export function correctSextantAltitude(
   }
 
   if (input.parallaxCorrection) {
+    parallaxInAltitudeMinutes = input.parallaxCorrection.valueMinutes;
     addCorrection(corrections, 'parallax', 'Parallax in altitude',
       input.parallaxCorrection.valueMinutes, correctionSource(input.parallaxCorrection.source),
       input.parallaxCorrection.note ?? 'Supplied correction; positive values raise the altitude.');
@@ -273,6 +316,7 @@ export function correctSextantAltitude(
       'Neglected for ordinary navigational stars.');
   } else if (input.horizontalParallaxMinutes !== undefined) {
     const parallaxMinutes = calculateParallaxInAltitudeMinutes(input.horizontalParallaxMinutes, haDegrees);
+    parallaxInAltitudeMinutes = parallaxMinutes;
     const parallaxInputSource = input.horizontalParallaxSource === 'nautical-almanac'
       ? 'Nautical Almanac horizontal parallax'
       : 'manually entered horizontal parallax';
@@ -297,15 +341,19 @@ export function correctSextantAltitude(
       const signedSemidiameter = input.limb === 'lower'
         ? semidiameter.magnitudeMinutes
         : -semidiameter.magnitudeMinutes;
-      addCorrection(corrections, 'semidiameter', 'Semidiameter (' + input.limb + ' limb)',
+      addCorrection(corrections, 'semidiameter', 'Geocentric semidiameter (' + input.limb + ' limb)',
         signedSemidiameter, correctionSource(semidiameter.source),
-        semidiameter.note ?? 'Lower limb is added; upper limb is subtracted.');
-      if (input.body === 'moon' && semidiameter.source === 'manual' && !semidiameter.note) {
-        warnings.push({
-          code: 'MOON_SEMIDIAMETER_AUGMENTATION_CHECK',
-          severity: 'warning',
-          message: 'Confirm that the manually entered Moon semidiameter includes the applicable augmentation.',
-        });
+        semidiameter.note ?? 'Geocentric value; lower limb is added and upper limb is subtracted.');
+      if (input.body === 'moon') {
+        const augmentation = calculateMoonSemidiameterAugmentationMinutes(
+          semidiameter.magnitudeMinutes,
+          input.horizontalParallaxMinutes!,
+          haDegrees,
+        );
+        const signedAugmentation = input.limb === 'lower' ? augmentation : -augmentation;
+        addCorrection(corrections, 'semidiameter', 'Lunar semidiameter augmentation',
+          signedAugmentation, 'computed',
+          'Calculated from geocentric semidiameter, horizontal parallax and apparent altitude.');
       }
     } else {
       addCorrection(corrections, 'semidiameter', 'Semidiameter (centre observed)', 0, 'computed',
