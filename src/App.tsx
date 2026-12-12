@@ -3,7 +3,7 @@ import { ObserverPosition } from './types';
 import { HeaderControls } from './components/HeaderControls';
 import { FeatureLoadErrorBoundary } from './components/FeatureLoadErrorBoundary';
 import { formatNautical } from './utils/formatNautical';
-import { Compass, MapPin, Calendar, Clock, Info, Navigation, Bookmark } from 'lucide-react';
+import { Compass, MapPin, Calendar, Clock, Info, Navigation, Bookmark, Calculator } from 'lucide-react';
 import { 
   loadCachedObserver, 
   saveCachedObserver, 
@@ -22,6 +22,9 @@ const StarChartTab = lazy(() =>
 );
 const CompassTab = lazy(() =>
   import('./components/CompassTab').then(({ CompassTab }) => ({ default: CompassTab }))
+);
+const SightCalculationTab = lazy(() =>
+  import('./components/SightCalculationTab').then(({ SightCalculationTab }) => ({ default: SightCalculationTab }))
 );
 const AboutTab = lazy(() =>
   import('./components/AboutTab').then(({ AboutTab }) => ({ default: AboutTab }))
@@ -62,9 +65,9 @@ function UtcClock() {
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'almanac' | 'stars' | 'compass' | 'myhelm' | 'about'>(() => {
+  const [activeTab, setActiveTab] = useState<'almanac' | 'stars' | 'compass' | 'sight' | 'myhelm' | 'about'>(() => {
     const cached = loadCachedTab();
-    if (cached && ['almanac', 'stars', 'compass', 'myhelm', 'accuracy', 'about'].includes(cached)) {
+    if (cached && ['almanac', 'stars', 'compass', 'sight', 'myhelm', 'accuracy', 'about'].includes(cached)) {
       return (cached === 'accuracy' ? 'about' : cached) as any;
     }
     return 'almanac';
@@ -160,6 +163,7 @@ export default function App() {
               { id: 'almanac', label: 'Celestial Almanac', icon: Calendar },
               { id: 'stars', label: 'Interactive Star Chart', icon: Compass },
               { id: 'compass', label: 'Compass Error', icon: Navigation },
+              { id: 'sight', label: 'Sight Calculation', icon: Calculator },
               { id: 'myhelm', label: 'My Helm', icon: Bookmark },
               { id: 'about', label: 'About', icon: Info }
             ].map((tab) => {
@@ -212,6 +216,7 @@ export default function App() {
                     azimuthTransfer={azimuthTransfer}
                   />
                 )}
+                {activeTab === 'sight' && <SightCalculationTab observer={observer} />}
                 {activeTab === 'myhelm' && (
                   <MyHelmTab observer={observer} onChangeObserver={setObserver} />
                 )}

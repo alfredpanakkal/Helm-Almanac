@@ -542,7 +542,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
 
           {history.length === 0 ? (
             <div className="py-8 text-center text-xs font-mono text-[var(--ink-soft)] border border-dashed border-[var(--line)] rounded-lg">
-              No recent activity recorded. Run an almanac or compass calculation to populate history.
+              No recent activity recorded. Run an almanac, compass, or sight calculation to populate history.
             </div>
           ) : (
             <div className="space-y-2">

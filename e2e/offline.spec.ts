@@ -80,6 +80,62 @@ test('a lazy feature works offline after its first online visit', async ({ page,
   await expect(page.getByText('Sky View (Stereographic Polar Projection)')).toBeVisible();
 });
 
+
+test('Sight Calculation loads, runs a reverse sight and remains available offline', async ({ page, context }) => {
+  await openFreshApp(page);
+
+  await page.locator('#tab-sight').click();
+  await expect(page.getByTestId('sight-calculation-heading')).toBeVisible();
+
+  await page.getByTestId('sight-mode-reverse').click();
+  await page.getByTestId('sight-calculate').click();
+  await expect(page.getByTestId('sight-calculation-result')).toBeVisible();
+  await expect(page.getByText('Computed altitude (Hc)')).toBeVisible();
+  await page.getByRole('button', { name: 'Position line' }).click();
+  await expect(page.getByRole('img', { name: /Position line diagram/ })).toBeVisible();
+
+  const manifest = await page.evaluate(async () => (await fetch('/manifest.json')).json()) as Record<string, { file?: string }>;
+  const sightEntry = Object.entries(manifest).find(([key]) => key.endsWith('/SightCalculationTab.tsx'));
+  expect(sightEntry?.[1].file).toBeTruthy();
+
+  const cachedPaths = await readAppCachePaths(page);
+  expect(cachedPaths).toContain('/' + sightEntry![1].file);
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByTestId('sight-calculation-heading')).toBeVisible();
+});
+
+
+test('Sight Calculation accepts Almanac star data and reverses a sextant sight', async ({ page }) => {
+  await openFreshApp(page);
+  await page.locator('#tab-sight').click();
+  await expect(page.getByTestId('sight-calculation-heading')).toBeVisible();
+
+  await page.getByTestId('sight-body-select').selectOption('star');
+  await page.getByTestId('sight-star-sha').fill('100');
+  await page.getByTestId('sight-star-dec').fill('20');
+  await page.getByTestId('sight-calculate').click();
+  await expect(page.getByTestId('sight-calculation-result')).toBeVisible();
+  await expect(page.getByText('User-supplied Nautical Almanac SHA and declination')).toBeVisible();
+  await expect(page.getByText(/rounded static star catalogue/)).toHaveCount(0);
+
+  await page.getByTestId('sight-mode-reverse').click();
+  await page.getByTestId('sight-reverse-method').selectOption('sextant');
+  await page.getByTestId('sight-calculate').click();
+  await expect(page.getByTestId('sight-calculation-result')).toBeVisible();
+  await expect(page.getByText('Calculated sextant altitude (Hs)')).toBeVisible();
+
+  await page.getByTestId('sight-reverse-method').selectOption('time');
+  await page.getByTestId('sight-calculate').click();
+  await expect(page.getByText(/Time solution/).first()).toBeVisible();
+
+  await page.getByTestId('sight-reverse-method').selectOption('meridian');
+  await page.getByTestId('sight-calculate').click();
+  await expect(page.getByText('Meridian passage UTC')).toBeVisible();
+  await expect(page.getByText('Precision')).toBeVisible();
+});
+
 test('first visit renders the Almanac under a reproducible 2G-like network profile', async ({ page }) => {
   const session = await page.context().newCDPSession(page);
   await session.send('Network.enable');
