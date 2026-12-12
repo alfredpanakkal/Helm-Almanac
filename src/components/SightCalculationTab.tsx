@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Calculator, Save, Check, AlertTriangle, ArrowLeftRight, Info } from 'lucide-react';
 import { ObserverPosition, NAV_STARS } from '../types';
 import { getGHAAries, getSunCoordinates, getMoonCoordinates, getPlanetCoordinates, getAltAz, norm360 } from '../utils/astronomy';
@@ -188,6 +188,19 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
   const [error, setError] = useState<string | null>(null);
   const [savedFeedback, setSavedFeedback] = useState(false);
 
+  useEffect(() => {
+    setResult(null);
+    setError(null);
+    setSavedFeedback(false);
+  }, [
+    mode, reductionMethod, reverseMethod, body, starName, utcDate, utcTime,
+    chronometerErrorSeconds, hsDegrees, indexCorrectionMinutes, heightOfEyeMeters,
+    pressureHpa, temperatureCelsius, limb, semidiameterMinutes, horizontalParallaxMinutes,
+    refractionMinutes, bodyMeridianSide, transit, bodyBearing, exMeridianLimitMinutes,
+    targetHoDegrees, reverseHcDegrees, reverseInterceptNm, meridianAltitudeDegrees,
+    timeScanStepMinutes, observer.lat, observer.lon,
+  ]);
+
   const correctedUtc = useMemo(() => {
     if (!isValidDateString(utcDate)) return null;
     const timePart = utcTime.length === 5 ? utcTime + ':00' : utcTime;
@@ -212,7 +225,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
   const bodyLabel = getBodyLabel(body, starName);
   const isSunOrMoon = body === 'sun' || body === 'moon';
   const isLimbSight = isSunOrMoon && (limb === 'lower' || limb === 'upper');
-  const needsMoonParallax = body === 'moon';
+  const needsParallaxInput = body !== 'star';
 
   const buildCorrectionInput = (includeHs = true): CorrectSextantAltitudeInput | Omit<CorrectSextantAltitudeInput, 'hsDegrees'> => {
     const input: Omit<CorrectSextantAltitudeInput, 'hsDegrees'> = {
@@ -760,9 +773,9 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                     </label>
                   </div>
                 )}
-                {needsMoonParallax && (
+                {needsParallaxInput && (
                   <div className="grid grid-cols-2 gap-3 rounded-lg bg-[var(--paper-dim)] p-3">
-                    <label className="text-xs text-[var(--ink-soft)]">Moon horizontal parallax (′)
+                    <label className="text-xs text-[var(--ink-soft)]">Horizontal parallax (′) · required for Moon
                       <input type="number" step="0.01" value={horizontalParallaxMinutes} onChange={event => setHorizontalParallaxMinutes(event.target.value)} placeholder="Required from Nautical Almanac" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
                     </label>
                     <label className="text-xs text-[var(--ink-soft)]">HP source
