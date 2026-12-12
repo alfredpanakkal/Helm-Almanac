@@ -42,7 +42,7 @@ interface BodyData {
   gha: number;
   dec: number;
   sha?: number;
-  shaSource?: 'rounded-catalogue';
+  shaSource?: 'rounded-catalogue' | 'nautical-almanac';
   sourceLabel: string;
 }
 
@@ -140,7 +140,7 @@ function getBodyData(body: CelestialChoice, starName: string, julianDate: number
     gha: norm360(getGHAAries(julianDate) + star.sha),
     dec: star.dec,
     sha: star.sha,
-    shaSource: star.approximate ? 'rounded-catalogue' : undefined,
+    shaSource: star.approximate ? 'rounded-catalogue' : 'nautical-almanac',
     sourceLabel: star.approximate ? 'Static rounded star catalogue' : 'User-supplied Nautical Almanac SHA and declination',
   };
 }
@@ -337,7 +337,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
             longitudeDegrees: observer.lon,
             shaDegrees: selectedStar?.sha,
             declinationDegrees: selectedStar?.dec,
-            shaSource: selectedStar?.approximate ? 'rounded-catalogue' : undefined,
+            shaSource: selectedStar?.approximate ? 'rounded-catalogue' : 'nautical-almanac',
             scanStepMinutes: parseNumber('Time search interval', timeScanStepMinutes, 1, 15),
           });
           rows = rows.concat(value.solutions.map((solution, index) => ({
@@ -354,7 +354,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                 dateUtc: utcDate,
                 longitudeDegrees: observer.lon,
                 shaDegrees: selectedStar!.sha,
-                shaSource: selectedStar!.approximate ? 'rounded-catalogue' : undefined,
+                shaSource: selectedStar!.approximate ? 'rounded-catalogue' : 'nautical-almanac',
               }
             : {
                 kind: 'body',
@@ -444,7 +444,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
         { label: 'Declination', value: formatDegrees(data.dec) },
       ];
       if (data.sha !== undefined) commonRows.push({ label: 'SHA', value: formatDegrees(data.sha) });
-      const starWarnings = data.shaSource
+      const starWarnings = data.shaSource === 'rounded-catalogue'
         ? ['Star SHA and declination use rounded static catalogue values. Use date-specific Nautical Almanac data for precise work.']
         : [];
 
