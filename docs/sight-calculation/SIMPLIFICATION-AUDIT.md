@@ -1,6 +1,6 @@
 # Simplified sight calculation — Phase 1 audit
 
-**Status:** Phase 1 audit and Phase 2 distance exposure complete; Phase 3 automatic SD/HP and local defaults implemented. UK correction-profile work remains outstanding.
+**Status:** Phases 1–4 implemented. Phase 4 adds a separate UK body-specific formula workflow; independent validation and US regression protection remain in the later phases.
 **Base:** `main` at `407aa1bb0181ec03525e9d0b3b5fa4448adef45e`.
 
 ## Objective
@@ -27,7 +27,7 @@ Reduce manual entry in Sight Calculation while preserving the existing US correc
 - Parallax in altitude can be calculated from horizontal parallax and apparent altitude.
 - Sun and Moon limb sights calculate geocentric semidiameter automatically; manual and Nautical Almanac overrides remain available.
 - Horizontal parallax is calculated automatically for the Sun, Moon and supported planets. Moon limb sights use this HP in the existing geometric augmentation path.
-- Total correction is currently the algebraic sum of the generic correction engine's entries. It is not a verified UKHO Total Correction implementation. There is no explicit US/UK convention selector or separate UKHO table workflow.
+- Phase 4 adds an explicit US/UK convention selector. The UK profile calculates the main Ha-to-Ho correction from the visible signed components; it does not reproduce printed correction-table lookups or embed table data.
 
 ### User interface
 
@@ -85,8 +85,8 @@ The correction engine's input contract is defined in `src/utils/sightCalculation
 ## Gaps to address in later phases
 
 1. **Moon validation:** compare the geometric SD/HP/augmentation path against a complete independent, date-specific worked example.
-2. **Correction profiles:** define separate US and UK workflows. Do not combine UK Nautical Almanac tabular lunar M/L/U corrections with the geometric HP/SD/augmentation path.
-3. **UK Total Correction:** establish exact UK convention, correction ordering, signs, applicability and rounding before implementation.
+2. **UK lunar validation:** verify the UK geometric HP/SD path against independent worked cases; do not combine a table-based lunar correction with the geometric HP/SD path.
+3. **UK formula validation:** independently verify body applicability, correction signs, refraction assumptions, and rounding before treating the calculated UK profile as a navigationally validated result.
 4. **Refraction disclosure:** preserve the distinction between computed approximation and tabular correction; never label the approximation as an official table value.
 5. **Regression protection:** keep existing US behaviour and reference cases passing. Add explicit tests for automatic corrections and local defaults.
 6. **Planet phase:** Venus phase correction remains unsupported and is disclosed in the UI/result warning.
