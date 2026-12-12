@@ -1,4 +1,4 @@
-const CACHE_NAME = 'helm-almanac-shell-v5';
+const CACHE_NAME = 'helm-almanac-shell-v6';
 const APP_SHELL = '/';
 
 function addAsset(assets, value) {
