@@ -837,6 +837,11 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                         <option value="nautical-almanac">Nautical Almanac</option><option value="manual">Manual</option>
                       </select>
                     </label>
+                    <label className="text-xs text-[var(--ink-soft)]">Refraction source
+                      <select value={refractionSource} onChange={event => setRefractionSource(event.target.value as 'nautical-almanac' | 'manual')} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
+                        <option value="nautical-almanac">Nautical Almanac</option><option value="manual">Manual</option>
+                      </select>
+                    </label>
                   </div>
                 )}
               </section>
