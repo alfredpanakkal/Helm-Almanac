@@ -274,7 +274,7 @@ The workspace is integrated as a lazy-loaded Sight Calculation tab in the main a
 - Sun/Moon limb sights require user-supplied semidiameter. Moon sights require horizontal parallax. Parallax can also be supplied for Sun and planets.
 - Star SHA and declination can be entered from the Nautical Almanac. If both overrides are blank, the rounded built-in catalogue is used and the result is marked approximate.
 - Results expose the altitude correction ledger, calculation rows, warnings, a two-view PZX/position-line schematic and local save to the existing sight history.
-- The feature performs no network requests. Its lazy-loaded code is cached by the existing service worker after the tab is visited.
+- The calculation engines perform no external network requests. The lazy-loaded interface code is cached by the existing service worker after the tab is visited.
 
 The PZX display is a two-dimensional teaching schematic, not a navigational plotting chart or a 3D spherical model. The user must verify all results against the applicable Nautical Almanac, tables and vessel procedures.
 
