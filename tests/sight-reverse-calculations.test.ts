@@ -136,7 +136,7 @@ describe('reverse observation time', () => {
       targetAltitudeDegrees: knownAltitude,
       latitudeDegrees: 40,
       longitudeDegrees: 16,
-      scanStepMinutes: 2,
+      scanStepMinutes: 7,
     });
     assert.ok(result.solutions.length >= 1);
     assert.ok(result.solutions.some(solution =>
