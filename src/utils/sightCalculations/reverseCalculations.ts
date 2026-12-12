@@ -25,7 +25,7 @@ const DEG_TO_RAD = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;
 const DAY_MS = 86400000;
 const JULIAN_UNIX_EPOCH = 2440587.5;
-const ROOT_TIME_TOLERANCE_MS = 1000;
+const ROOT_TIME_TOLERANCE_MS = 100;
 const ROOT_ALTITUDE_TOLERANCE_DEGREES = 1e-7;
 
 export type ReverseEphemerisBody =
@@ -377,7 +377,7 @@ export function reverseObservationTimeFromAltitude(
 
   const roots: Array<{ timeMs: number; direction: ReverseTimeSolution['direction'] }> = [];
   const addRoot = (timeMs: number, direction: ReverseTimeSolution['direction']) => {
-    const existing = roots.find(root => Math.abs(root.timeMs - timeMs) < 2000);
+    const existing = roots.find(root => Math.abs(root.timeMs - timeMs) < 500);
     if (existing) {
       if (direction === 'tangent') existing.direction = 'tangent';
       return;
