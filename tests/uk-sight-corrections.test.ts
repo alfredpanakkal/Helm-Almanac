@@ -60,6 +60,7 @@ describe('UK body-specific total correction convention', () => {
     const us = correctSextantAltitude({ ...input, correctionConvention: 'us' });
 
     assert.equal(uk.corrections.some(item => item.label === 'Lunar semidiameter augmentation'), false);
+    assert.equal(uk.corrections.some(item => item.label === 'UK lunar semidiameter (lower limb)'), true);
     // Independent direct-formula check: −1.7218′ refraction +49.8288′
     // parallax in altitude +15.7′ lower-limb semidiameter.
     assert.ok(Math.abs(uk.mainCorrectionMinutes - 63.80695) < 0.002);
