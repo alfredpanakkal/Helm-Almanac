@@ -768,7 +768,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
       {
         mode: result.mode,
         body,
-        correctionConvention,
+        correctionConvention: result.correction ? correctionConvention : undefined,
         starName: body === 'star' ? starName : undefined,
         utcDate,
         utcTime,
@@ -798,7 +798,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
         reductionMethod,
         reverseMethod,
       },
-      { correctionConvention, rows: result.rows, warnings: result.warnings, raw: result.raw, correction: result.correction },
+      { correctionConvention: result.correction ? correctionConvention : undefined, rows: result.rows, warnings: result.warnings, raw: result.raw, correction: result.correction },
       'Calculated locally in Helm Almanac. Verify against the applicable Nautical Almanac and vessel procedures.',
     );
     setSavedFeedback(true);
