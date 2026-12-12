@@ -261,9 +261,20 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
 
   const bodyKind = getBodyKind(body);
   const bodyLabel = getBodyLabel(body, starName);
-  const calculatedSemidiameterMinutes = correctionConvention === 'uk' && body === 'moon' && automaticCorrections
-    ? calculateUkMoonSemidiameterMinutes(automaticCorrections.horizontalParallaxMinutes)
-    : automaticCorrections?.semidiameterMinutes;
+  const parsedHpOverride = horizontalParallaxMinutes.trim() === '' ? undefined : Number(horizontalParallaxMinutes);
+  const validHpOverride = parsedHpOverride !== undefined && Number.isFinite(parsedHpOverride) &&
+    parsedHpOverride >= 0.0001 && parsedHpOverride <= 120;
+  const horizontalParallaxToDisplay = validHpOverride
+    ? parsedHpOverride
+    : automaticCorrections?.horizontalParallaxMinutes;
+  const parsedSdOverride = semidiameterMinutes.trim() === '' ? undefined : Number(semidiameterMinutes);
+  const validSdOverride = parsedSdOverride !== undefined && Number.isFinite(parsedSdOverride) &&
+    parsedSdOverride >= 0.0001 && parsedSdOverride <= 60;
+  const calculatedSemidiameterMinutes = validSdOverride
+    ? parsedSdOverride
+    : correctionConvention === 'uk' && body === 'moon' && horizontalParallaxToDisplay !== undefined
+      ? calculateUkMoonSemidiameterMinutes(horizontalParallaxToDisplay)
+      : automaticCorrections?.semidiameterMinutes;
   const isSunOrMoon = body === 'sun' || body === 'moon';
   const isLimbSight = isSunOrMoon && (limb === 'lower' || limb === 'upper');
   const needsParallaxInput = body !== 'star';
@@ -887,8 +898,8 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                 <div><span className="block text-[10px] text-[var(--ink-soft)]">Declination</span><strong className="font-mono">{formatDegrees(bodyData.dec, 3)}</strong></div>
                 <div><span className="block text-[10px] text-[var(--ink-soft)]">Corrected UTC</span><strong className="font-mono">{correctedUtc?.slice(11, 19) ?? '—'}</strong></div>
                 {bodyData.distanceAu !== undefined && <div><span className="block text-[10px] text-[var(--ink-soft)]">Geocentric distance</span><strong className="font-mono">{bodyData.distanceAu.toFixed(6)} AU</strong></div>}
-                {calculatedSemidiameterMinutes !== undefined && <div><span className="block text-[10px] text-[var(--ink-soft)]">Calculated SD</span><strong className="font-mono">{calculatedSemidiameterMinutes.toFixed(2)}′</strong></div>}
-                {automaticCorrections && <div><span className="block text-[10px] text-[var(--ink-soft)]">Calculated HP</span><strong className="font-mono">{automaticCorrections.horizontalParallaxMinutes.toFixed(3)}′</strong></div>}
+                {calculatedSemidiameterMinutes !== undefined && <div><span className="block text-[10px] text-[var(--ink-soft)]">{validSdOverride ? 'SD override' : 'Calculated SD'}</span><strong className="font-mono">{calculatedSemidiameterMinutes.toFixed(2)}′</strong></div>}
+                {horizontalParallaxToDisplay !== undefined && <div><span className="block text-[10px] text-[var(--ink-soft)]">{validHpOverride ? 'HP override' : 'Calculated HP'}</span><strong className="font-mono">{horizontalParallaxToDisplay.toFixed(3)}′</strong></div>}
               </div>
             )}
           </section>
