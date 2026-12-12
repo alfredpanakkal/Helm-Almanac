@@ -902,10 +902,43 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                 </label>
               )}
               {reverseMethod === 'sextant' && (
-                <div className="rounded-lg bg-[var(--paper-dim)] p-3 text-xs text-[var(--ink-soft)]">
-                  The same body, limb, index correction, height of eye, atmosphere, semidiameter and parallax inputs above are used. Hs is solved backwards from the target Ho.
-                  <button type="button" onClick={() => setShowAdvancedCorrections(true)} className="block mt-2 text-[var(--primary)] underline underline-offset-2">Review correction inputs</button>
-                </div>
+                <section className="space-y-3 rounded-lg bg-[var(--paper-dim)] p-3">
+                  <p className="text-xs text-[var(--ink-soft)]">Enter the same corrections used in a forward sight. Hs is solved backwards from the target Ho.</p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="text-xs text-[var(--ink-soft)]">Index correction (′)
+                      <input type="number" step="0.1" value={indexCorrectionMinutes} onChange={event => setIndexCorrectionMinutes(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                    </label>
+                    <label className="text-xs text-[var(--ink-soft)]">Height of eye (m)
+                      <input type="number" step="0.1" value={heightOfEyeMeters} onChange={event => setHeightOfEyeMeters(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                    </label>
+                    {isSunOrMoon && (
+                      <label className="text-xs text-[var(--ink-soft)]">Limb
+                        <select value={limb} onChange={event => setLimb(event.target.value as Limb)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
+                          <option value="lower">Lower limb</option><option value="upper">Upper limb</option><option value="center">Centre</option>
+                        </select>
+                      </label>
+                    )}
+                    {isLimbSight && (
+                      <label className="text-xs text-[var(--ink-soft)]">Semidiameter (′)
+                        <input type="number" step="0.01" value={semidiameterMinutes} onChange={event => setSemidiameterMinutes(event.target.value)} placeholder="From Nautical Almanac" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                      </label>
+                    )}
+                    {needsParallaxInput && (
+                      <label className="text-xs text-[var(--ink-soft)]">Horizontal parallax (′)
+                        <input type="number" step="0.01" value={horizontalParallaxMinutes} onChange={event => setHorizontalParallaxMinutes(event.target.value)} placeholder={body === 'moon' ? 'Required for Moon' : 'Optional'} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                      </label>
+                    )}
+                    <label className="text-xs text-[var(--ink-soft)]">Pressure (hPa)
+                      <input type="number" step="1" value={pressureHpa} onChange={event => setPressureHpa(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                    </label>
+                    <label className="text-xs text-[var(--ink-soft)]">Temperature (°C)
+                      <input type="number" step="1" value={temperatureCelsius} onChange={event => setTemperatureCelsius(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                    </label>
+                    <label className="text-xs text-[var(--ink-soft)]">Tabular refraction (′)
+                      <input type="number" step="0.01" value={refractionMinutes} onChange={event => setRefractionMinutes(event.target.value)} placeholder="Optional negative value" className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                    </label>
+                  </div>
+                </section>
               )}
             </>
           )}
