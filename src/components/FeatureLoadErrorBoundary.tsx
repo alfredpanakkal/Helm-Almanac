@@ -1,7 +1,7 @@
-import React from 'react';
+import { Component, type ReactNode } from 'react';
 
 interface FeatureLoadErrorBoundaryProps {
-  children: React.ReactNode;
+  children: ReactNode;
 }
 
 interface FeatureLoadErrorBoundaryState {
@@ -9,7 +9,7 @@ interface FeatureLoadErrorBoundaryState {
 }
 
 /** Keeps an unavailable lazy feature from taking down the rest of the app. */
-export class FeatureLoadErrorBoundary extends React.Component<
+export class FeatureLoadErrorBoundary extends Component<
   FeatureLoadErrorBoundaryProps,
   FeatureLoadErrorBoundaryState
 > {
