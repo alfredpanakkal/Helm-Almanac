@@ -222,6 +222,35 @@ The production TypeScript definitions are in src/utils/sightCalculations/types.t
 
 The executable result includes Ha and Ho separately. This is necessary because refraction and parallax are calculated from apparent altitude Ha, not from Hs.
 
+
+## Phase 3 method contracts
+
+The executable implementations are src/utils/sightCalculations/meridianPassage.ts and exMeridian.ts.
+
+    interface MeridianLatitudeInput {
+      transit: 'upper' | 'lower';
+      observedAltitudeDegrees: number;
+      declinationDegrees: number;
+      bodyBearing?: 'north' | 'south';
+      estimatedLatitudeDegrees?: number;
+    }
+
+    interface ExMeridianInput {
+      observedAltitudeDegrees: number;
+      estimatedLatitudeDegrees: number;
+      longitudeDegrees: number;
+      ghaDegrees: number;
+      declinationDegrees: number;
+      transit: 'upper' | 'lower';
+      bodyBearing?: 'north' | 'south';
+      exMeridianLimitMinutes?: number;
+    }
+
+- Meridian latitude returns every valid branch, a selected latitude only when the branch is resolved, and warnings when ambiguity remains.
+- Body transit uses both observer latitude and longitude. Star transit uses date-appropriate GHA Aries and supplied SHA; rounded catalogue SHA is marked approximate.
+- Ex-meridian returns signed reduction, meridian altitude, LHA, azimuth, position-line bearing and latitude branches.
+- An exact EML from Nautical Tables overrides the approximate upper-transit rule. Lower-transit EML is unverified unless the exact table limit is supplied.
+
 ## Validation rules
 
 - Reject non-finite values.
