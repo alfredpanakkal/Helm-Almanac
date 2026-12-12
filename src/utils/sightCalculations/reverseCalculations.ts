@@ -370,6 +370,10 @@ export function reverseObservationTimeFromAltitude(
     sampleValues.push(altitudeAt(sampleTime, input) - input.targetAltitudeDegrees);
     if (sampleTime === endMs) break;
   }
+  if (sampleTimes[sampleTimes.length - 1] !== endMs) {
+    sampleTimes.push(endMs);
+    sampleValues.push(altitudeAt(endMs, input) - input.targetAltitudeDegrees);
+  }
 
   const roots: Array<{ timeMs: number; direction: ReverseTimeSolution['direction'] }> = [];
   const addRoot = (timeMs: number, direction: ReverseTimeSolution['direction']) => {
@@ -398,6 +402,14 @@ export function reverseObservationTimeFromAltitude(
       const after = altitudeAt(Math.min(endMs, root + 30000), input);
       addRoot(root, after > before ? 'rising' : 'setting');
     }
+  }
+
+  const finalIndex = sampleTimes.length - 1;
+  if (Math.abs(sampleValues[finalIndex]) < ROOT_ALTITUDE_TOLERANCE_DEGREES) {
+    const finalTime = sampleTimes[finalIndex];
+    const before = altitudeAt(Math.max(startMs, finalTime - 30000), input);
+    const after = altitudeAt(Math.min(endMs, finalTime + 30000), input);
+    addRoot(finalTime, Math.abs(after - before) < 1e-7 ? 'tangent' : after > before ? 'rising' : 'setting');
   }
 
   // A target exactly at culmination/anti-culmination is a tangent root and does
