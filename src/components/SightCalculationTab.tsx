@@ -41,6 +41,7 @@ type Limb = 'lower' | 'upper' | 'center' | 'not-applicable';
 interface BodyData {
   gha: number;
   dec: number;
+  distanceAu?: number;
   sha?: number;
   shaSource?: 'rounded-catalogue' | 'nautical-almanac';
   sourceLabel: string;
