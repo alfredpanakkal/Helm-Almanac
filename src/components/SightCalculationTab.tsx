@@ -1199,10 +1199,10 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
             <ul className="space-y-2 text-xs leading-relaxed text-[var(--ink-soft)]">
               <li>Enter chronometer time in UTC. Positive chronometer error means fast and is subtracted.</li>
               <li>Use the vessel DR position shown above. The sight calculator does not obtain a GPS fix.</li>
-              <li>Sun and Moon semidiameter, and solar-system body horizontal parallax, are calculated from geocentric ephemeris distance. You may enter an almanac or manual override.</li>
-              <li>Moon limb sights also apply geometric semidiameter augmentation from the calculated horizontal parallax. Do not add a separate augmentation a second time.</li>
-              <li>Automatic refraction uses an approximation unless you enter the applicable tabular correction.</li>
-              <li>Venus phase correction is not automatic; the result includes a warning when Venus is selected.</li>
+              <li>Sun semidiameter and solar-system body horizontal parallax are calculated from geocentric distance. Moon HP is calculated from distance; Moon SD uses the selected correction convention. You may enter an almanac or manual override.</li>
+              <li>{correctionConvention === 'uk' ? 'UK Moon limb SD is derived from 0.2724 × HP; no separate US lunar augmentation is added.' : 'US Moon limb sights apply geometric semidiameter augmentation from HP. Do not add a separate augmentation a second time.'}</li>
+              <li>Automatic refraction uses an approximation at 1010 hPa and 10°C unless you adjust the atmosphere or enter the applicable tabular correction.</li>
+              <li>Venus/Mars phase and centre-of-light corrections are not automatic; the result includes a warning for either body.</li>
               <li>Static star SHA and declination are rounded catalogue values, not a date-specific Nautical Almanac.</li>
             </ul>
           </section>
