@@ -260,3 +260,17 @@ test('clears tabular refraction override when the sight inputs or convention cha
   await page.getByTestId('sight-convention-uk').click();
   await expect(refraction).toHaveValue('');
 });
+
+
+test('shows correction convention only for calculations that apply sight corrections', async ({ page }) => {
+  await openFreshApp(page);
+  await page.locator('#tab-sight').click();
+  await page.getByTestId('sight-mode-reverse').click();
+
+  const usConvention = page.getByTestId('sight-convention-us');
+  await page.getByTestId('sight-reverse-method').selectOption('intercept');
+  await expect(usConvention).toHaveCount(0);
+
+  await page.getByTestId('sight-reverse-method').selectOption('sextant');
+  await expect(usConvention).toBeVisible();
+});
