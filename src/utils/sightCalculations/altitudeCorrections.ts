@@ -17,8 +17,14 @@ function assertRange(name: string, value: number, minimum: number, maximum: numb
   }
 }
 
+function validateSource(source: string): asserts source is 'manual' | 'nautical-almanac' {
+  if (source !== 'manual' && source !== 'nautical-almanac') {
+    throw new RangeError('Correction source must be manual or nautical-almanac.');
+  }
+}
+
 function validateAdditionalCorrections(corrections: AdditionalAltitudeCorrection[] | undefined): void {
-  if (!corrections) return;
+  if (corrections === undefined) return;
   if (!Array.isArray(corrections) || corrections.length > 10) {
     throw new RangeError('At most 10 additional altitude corrections are supported.');
   }
@@ -29,19 +35,28 @@ function validateAdditionalCorrections(corrections: AdditionalAltitudeCorrection
       throw new RangeError('Each additional correction must have a label of 1 to 80 characters.');
     }
     assertRange('Additional correction', correction.valueMinutes, -120, 120);
-    if (correction.source !== 'manual' && correction.source !== 'nautical-almanac') {
-      throw new RangeError('Additional correction source must be manual or nautical-almanac.');
-    }
+    validateSource(correction.source);
   }
 }
 
 function validateBodyAndLimb(input: CorrectSextantAltitudeInput): void {
-  const body: SightBodyKind = input.body;
-  if (body === 'star') {
+  const validBodies: SightBodyKind[] = ['sun', 'moon', 'star', 'planet'];
+  if (!validBodies.includes(input.body)) {
+    throw new RangeError('Celestial body must be Sun, Moon, star or planet.');
+  }
+
+  const validLimbs = ['lower', 'upper', 'center', 'not-applicable'];
+  if (!validLimbs.includes(input.limb)) {
+    throw new RangeError('Invalid limb selection.');
+  }
+
+  if (input.body === 'star') {
     if (input.limb !== 'not-applicable') {
       throw new RangeError('Star sights must use limb not-applicable.');
     }
-    if (input.horizontalParallaxMinutes !== undefined || input.parallaxCorrection !== undefined) {
+    if (input.horizontalParallaxMinutes !== undefined ||
+        input.horizontalParallaxSource !== undefined ||
+        input.parallaxCorrection !== undefined) {
       throw new RangeError('Parallax correction is not accepted for navigational star sights.');
     }
     if (input.semidiameter !== undefined) {
@@ -50,7 +65,7 @@ function validateBodyAndLimb(input: CorrectSextantAltitudeInput): void {
     return;
   }
 
-  if (body === 'sun' || body === 'moon') {
+  if (input.body === 'sun' || input.body === 'moon') {
     if (input.limb !== 'lower' && input.limb !== 'upper' && input.limb !== 'center') {
       throw new RangeError('Sun and Moon sights must specify lower limb, upper limb or centre.');
     }
@@ -62,13 +77,23 @@ function validateBodyAndLimb(input: CorrectSextantAltitudeInput): void {
     }
   }
 
-  if (body === 'planet') {
+  if (input.body === 'planet') {
     if (input.limb !== 'center' && input.limb !== 'not-applicable') {
       throw new RangeError('Planet sights must use centre or not-applicable limb selection.');
     }
     if (input.semidiameter !== undefined) {
       throw new RangeError('Planet semidiameter and phase corrections must be supplied as an explicit additional correction.');
     }
+  }
+
+  if (input.horizontalParallaxMinutes !== undefined && input.horizontalParallaxSource === undefined) {
+    throw new RangeError('Horizontal parallax source must be identified as manual or Nautical Almanac.');
+  }
+  if (input.horizontalParallaxMinutes === undefined && input.horizontalParallaxSource !== undefined) {
+    throw new RangeError('Horizontal parallax source cannot be supplied without a horizontal parallax value.');
+  }
+  if (input.parallaxCorrection !== undefined && input.horizontalParallaxMinutes !== undefined) {
+    throw new RangeError('Supply either a direct parallax-in-altitude correction or horizontal parallax, not both.');
   }
 }
 
@@ -141,6 +166,7 @@ function addCorrection(
 }
 
 function correctionSource(source: 'manual' | 'nautical-almanac'): AltitudeCorrectionEntry['source'] {
+  validateSource(source);
   return source;
 }
 
@@ -156,6 +182,9 @@ function correctionSource(source: 'manual' | 'nautical-almanac'): AltitudeCorrec
 export function correctSextantAltitude(
   input: CorrectSextantAltitudeInput,
 ): CorrectedSextantAltitude {
+  if (!input || typeof input !== 'object') {
+    throw new RangeError('Sight altitude correction input is required.');
+  }
   validateBodyAndLimb(input);
 
   assertRange('Sextant altitude', input.hsDegrees, 0, 90);
@@ -171,16 +200,16 @@ export function correctSextantAltitude(
     assertRange('Horizontal parallax', input.horizontalParallaxMinutes, 0, 120);
   }
   if (input.semidiameter) {
-    assertRange('Semidiameter magnitude', input.semidiameter.magnitudeMinutes, 0, 60);
-    if (input.semidiameter.source !== 'manual' && input.semidiameter.source !== 'nautical-almanac') {
-      throw new RangeError('Semidiameter source must be manual or nautical-almanac.');
-    }
+    assertRange('Semidiameter magnitude', input.semidiameter.magnitudeMinutes, 0.0001, 60);
+    correctionSource(input.semidiameter.source);
   }
   if (input.refractionCorrection) {
     assertRange('Refraction correction', input.refractionCorrection.valueMinutes, -60, 0);
+    correctionSource(input.refractionCorrection.source);
   }
   if (input.parallaxCorrection) {
     assertRange('Parallax correction', input.parallaxCorrection.valueMinutes, 0, 120);
+    correctionSource(input.parallaxCorrection.source);
   }
   validateAdditionalCorrections(input.additionalCorrections);
 
@@ -230,8 +259,11 @@ export function correctSextantAltitude(
       'Neglected for ordinary navigational stars.');
   } else if (input.horizontalParallaxMinutes !== undefined) {
     const parallaxMinutes = calculateParallaxInAltitudeMinutes(input.horizontalParallaxMinutes, haDegrees);
+    const parallaxInputSource = input.horizontalParallaxSource === 'nautical-almanac'
+      ? 'Nautical Almanac horizontal parallax'
+      : 'manually entered horizontal parallax';
     addCorrection(corrections, 'parallax', 'Parallax in altitude', parallaxMinutes, 'computed',
-      'Calculated from supplied horizontal parallax and apparent altitude.');
+      'Calculated from ' + parallaxInputSource + ' and apparent altitude.');
   } else {
     if (input.body === 'moon') {
       throw new RangeError('Moon sights require horizontal parallax or an explicit parallax-in-altitude correction.');
@@ -247,11 +279,20 @@ export function correctSextantAltitude(
 
   if (input.body === 'sun' || input.body === 'moon') {
     if (input.limb === 'lower' || input.limb === 'upper') {
-      const magnitude = input.semidiameter!.magnitudeMinutes;
-      const signedSemidiameter = input.limb === 'lower' ? magnitude : -magnitude;
+      const semidiameter = input.semidiameter!;
+      const signedSemidiameter = input.limb === 'lower'
+        ? semidiameter.magnitudeMinutes
+        : -semidiameter.magnitudeMinutes;
       addCorrection(corrections, 'semidiameter', 'Semidiameter (' + input.limb + ' limb)',
-        signedSemidiameter, correctionSource(input.semidiameter!.source),
-        input.semidiameter!.note ?? 'Lower limb is added; upper limb is subtracted.');
+        signedSemidiameter, correctionSource(semidiameter.source),
+        semidiameter.note ?? 'Lower limb is added; upper limb is subtracted.');
+      if (input.body === 'moon' && semidiameter.source === 'manual' && !semidiameter.note) {
+        warnings.push({
+          code: 'MOON_SEMIDiameter_AUGMENTATION_CHECK',
+          severity: 'warning',
+          message: 'Confirm that the manually entered Moon semidiameter includes the applicable augmentation.',
+        });
+      }
     } else {
       addCorrection(corrections, 'semidiameter', 'Semidiameter (centre observed)', 0, 'computed',
         'No semidiameter correction when the centre is observed.');
