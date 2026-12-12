@@ -90,6 +90,7 @@ describe('meridian latitude calculation', () => {
     });
     assert.equal(result.solutions.length, 2);
     assert.ok(Math.abs(result.selectedLatitudeDegrees! - 40) < 1e-10);
+    assert.ok(result.warnings.some(w => w.code === 'MERIDIAN_BRANCH_SELECTED_BY_DR'));
   });
 
   it('rejects invalid altitude, declination and branch inputs', () => {
@@ -252,6 +253,18 @@ describe('ex-meridian reduction', () => {
     assert.equal(result.limitMinutes, 25);
     assert.equal(result.limitSource, 'nautical-tables');
     assert.equal(result.withinLimit, true);
+  });
+
+
+  it('rejects a below-horizon ex-meridian observation', () => {
+    assert.throws(() => calculateExMeridian({
+      observedAltitudeDegrees: -1,
+      estimatedLatitudeDegrees: 40,
+      longitudeDegrees: 0,
+      ghaDegrees: 5,
+      declinationDegrees: 20,
+      transit: 'upper',
+    }), /between 0° and \+90°/);
   });
 
   it('rejects impossible spherical geometry', () => {
