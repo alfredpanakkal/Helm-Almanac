@@ -135,7 +135,8 @@ When changing the interface, verify both themes and check:
 
 - 1440px, 1024px, 768px, 390px and the 320px minimum supported width.
 - Use compact tab labels below 1024px and full tab names at desktop widths.
-- No horizontal overflow or clipped coordinates.
+- No document-level horizontal overflow or clipped coordinates.
+- Multi-column nautical data tables scroll within their panel on narrow screens instead of wrapping numeric values.
 - Controls remain labelled, reachable and usable by keyboard.
 - Focus indicators remain visible.
 - Panels and grid children can shrink without forcing overflow.
