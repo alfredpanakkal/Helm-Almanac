@@ -44,6 +44,7 @@ const PRESET_LOCATIONS = [
 
 export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onChange }) => {
   const [showWaypoints, setShowWaypoints] = useState(false);
+  const [isObserverExpanded, setIsObserverExpanded] = useState(true);
   const [waypointName, setWaypointName] = useState('');
   const [savedWaypoints, setSavedWaypoints] = useState<SavedWaypoint[]>([]);
   const [isOnline, setIsOnline] = useState<boolean>(navigator.onLine);
@@ -99,8 +100,7 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
     setTimeout(() => setShowSavedFeedback(false), 2500);
   };
 
-  const handleDeleteWaypoint = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleDeleteWaypoint = (id: string) => {
     const updated = deleteWaypointFromCache(id);
     setSavedWaypoints(updated);
   };
@@ -260,6 +260,15 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
           </button>
 
           <button
+            type="button"
+            onClick={() => setIsObserverExpanded((expanded) => !expanded)}
+            aria-expanded={isObserverExpanded}
+            aria-controls="observer-input-controls"
+            className="sm:hidden min-h-11 inline-flex items-center gap-1 text-xs font-mono px-2.5 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] text-[var(--ink-soft)]"
+          >
+            {isObserverExpanded ? 'Collapse' : 'Edit position'}
+          </button>
+          <button
             onClick={getGeoLocation}
             disabled={isLocating}
             className="min-h-11 text-xs font-mono px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] hover:border-[var(--brass)] text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer transition-all flex items-center gap-1.5 disabled:opacity-60"
@@ -295,7 +304,7 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
             />
             <button
               type="submit"
-              className="px-3 py-1.5 bg-[var(--brass)] text-amber-950 font-semibold rounded hover:opacity-90 cursor-pointer flex items-center gap-1 text-xs transition-opacity shrink-0"
+              className="px-3 py-1.5 bg-[var(--brass)] text-[var(--on-primary)] font-semibold rounded hover:opacity-90 cursor-pointer flex items-center gap-1 text-xs transition-opacity shrink-0"
             >
               {showSavedFeedback ? <Check className="w-3.5 h-3.5 text-emerald-800" /> : <Save className="w-3.5 h-3.5" />}
               <span>{showSavedFeedback ? 'Cached!' : 'Cache Waypoint'}</span>
@@ -310,27 +319,30 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
               </span>
               <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1">
                 {savedWaypoints.map((wp) => (
-                  <div
-                    key={wp.id}
-                    onClick={() => {
-                      onChange({ ...observer, lat: wp.lat, lon: wp.lon, timezone: wp.timezone });
-                      setIsAutoSynced(false);
-                    }}
-                    className="group flex items-center gap-2 px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--line)] hover:border-[var(--brass)] cursor-pointer transition-all text-xs font-mono"
-                  >
-                    <span className="font-medium text-[var(--ink)]">{wp.name}</span>
-                    <span className="text-[10px] text-[var(--ink-soft)]">
-                      ({formatNautical(wp.lat, true)}, {formatNautical(wp.lon, false)})
-                    </span>
-                    {wp.source && (
-                      <span className="text-[9px] font-mono px-1 py-0.2 rounded border border-[var(--line)] bg-[var(--paper-dim)] text-[var(--ink-soft)]">
-                        {wp.source}
-                      </span>
-                    )}
+                  <div key={wp.id} className="group flex items-center gap-2 rounded bg-[var(--card)] border border-[var(--line)] px-2.5 py-1 text-xs font-mono">
                     <button
                       type="button"
-                      onClick={(e) => handleDeleteWaypoint(wp.id, e)}
-                      className="text-red-400 hover:text-red-600 opacity-60 hover:opacity-100 transition-opacity"
+                      onClick={() => {
+                        onChange({ ...observer, lat: wp.lat, lon: wp.lon, timezone: wp.timezone });
+                        setIsAutoSynced(false);
+                      }}
+                      className="min-h-11 flex min-w-0 flex-1 items-center gap-2 text-left rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                      aria-label={`Use waypoint ${wp.name}: ${formatNautical(wp.lat, true)}, ${formatNautical(wp.lon, false)}`}
+                    >
+                      <span className="font-medium text-[var(--ink)]">{wp.name}</span>
+                      <span className="text-[10px] text-[var(--ink-soft)]">
+                        ({formatNautical(wp.lat, true)}, {formatNautical(wp.lon, false)})
+                      </span>
+                      {wp.source && (
+                        <span className="text-[9px] font-mono px-1 py-0.2 rounded border border-[var(--line)] bg-[var(--paper-dim)] text-[var(--ink-soft)]">
+                          {wp.source}
+                        </span>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteWaypoint(wp.id)}
+                      className="min-h-11 min-w-11 inline-flex items-center justify-center rounded text-[var(--ink-soft)] hover:text-[var(--accent-red)]"
                       title="Remove from Cache"
                       aria-label={`Remove waypoint ${wp.name} from cache`}
                     >
@@ -366,8 +378,15 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
         </div>
       )}
 
+      {!isObserverExpanded && (
+        <div className="sm:hidden mb-3 rounded-lg bg-[var(--paper-dim)] px-3 py-2 text-xs font-mono text-[var(--ink-soft)]" aria-live="polite">
+          <div className="font-semibold text-[var(--ink)]">{formatNautical(observer.lat, true)} · {formatNautical(observer.lon, false)}</div>
+          <div>{observer.date} @ {observer.time} LT (UTC{formatUTCOffset(observer.timezone)})</div>
+        </div>
+      )}
+
       {/* INPUT CONTROLS SECTION */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+      <div id="observer-input-controls" className={`${isObserverExpanded ? 'grid' : 'hidden sm:grid'} grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6`}>
         {/* LEFT COLUMN: LATITUDE & LONGITUDE DMS INPUTS */}
         <div className="grid min-w-0 grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
           {/* Latitude DMS inputs */}
@@ -611,7 +630,7 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
                   setIsAutoSynced(true);
                   setMismatchModal(null);
                 }}
-                className="min-h-11 flex-1 px-3 py-2 bg-[var(--brass)] text-amber-950 font-semibold text-xs rounded-lg hover:opacity-90 transition-opacity cursor-pointer text-center font-mono"
+                className="min-h-11 flex-1 px-3 py-2 bg-[var(--brass)] text-[var(--on-primary)] font-semibold text-xs rounded-lg hover:opacity-90 transition-opacity cursor-pointer text-center font-mono"
               >
                 Use Location Offset ({formatUTCOffset(mismatchModal.locationOffset)})
               </button>
