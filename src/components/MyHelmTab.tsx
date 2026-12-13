@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   ObserverPosition, 
   SavedPosition, 
@@ -27,6 +27,7 @@ import {
 import { formatNautical, degToDMS, dmsToDeg } from '../utils/astronomy';
 import { createLocalBackup, restoreLocalBackup } from '../utils/backup';
 import { loadCachedObserver } from '../utils/storage';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 import { 
   Anchor, 
   Bookmark, 
@@ -70,6 +71,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
 
   // Position Modal/Form state
   const [isEditingPosition, setIsEditingPosition] = useState(false);
+  const positionDialogRef = useRef<HTMLDivElement>(null);
   const [positionForm, setPositionForm] = useState<{
     id?: string;
     name: string;
@@ -97,6 +99,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
 
   // Vessel Form state
   const [isEditingVessel, setIsEditingVessel] = useState(false);
+  const vesselDialogRef = useRef<HTMLDivElement>(null);
   const [vesselForm, setVesselForm] = useState<{
     id?: string;
     name: string;
@@ -117,6 +120,9 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
     draft: undefined,
     notes: ''
   });
+
+  useDialogFocus(isEditingPosition, positionDialogRef, () => setIsEditingPosition(false));
+  useDialogFocus(isEditingVessel, vesselDialogRef, () => setIsEditingVessel(false));
 
   const refreshAllData = () => {
     setPositions(loadSavedPositions());
@@ -737,9 +743,16 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
       {/* ------------------------------------------------------------- */}
       {isEditingPosition && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-[var(--card)] border border-[var(--brass)] rounded-xl max-w-md w-full p-5 shadow-2xl space-y-4">
+          <div
+            ref={positionDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="position-editor-title"
+            tabIndex={-1}
+            className="bg-[var(--card)] border border-[var(--brass)] rounded-xl max-w-md w-full p-5 shadow-2xl space-y-4"
+          >
             <div className="flex items-center justify-between pb-3 border-b border-[var(--line)]">
-              <h3 className="font-serif font-semibold text-base text-[var(--ink)]">
+              <h3 id="position-editor-title" className="font-serif font-semibold text-base text-[var(--ink)]">
                 {positionForm.id ? 'Edit Saved Position' : 'Save Observer Position'}
               </h3>
               <button
@@ -898,9 +911,16 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
       {/* ------------------------------------------------------------- */}
       {isEditingVessel && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-[var(--card)] border border-[var(--brass)] rounded-xl max-w-md w-full p-5 shadow-2xl space-y-4">
+          <div
+            ref={vesselDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="vessel-editor-title"
+            tabIndex={-1}
+            className="bg-[var(--card)] border border-[var(--brass)] rounded-xl max-w-md w-full p-5 shadow-2xl space-y-4"
+          >
             <div className="flex items-center justify-between pb-3 border-b border-[var(--line)]">
-              <h3 className="font-serif font-semibold text-base text-[var(--ink)]">Add Vessel Profile</h3>
+              <h3 id="vessel-editor-title" className="font-serif font-semibold text-base text-[var(--ink)]">Add Vessel Profile</h3>
               <button
                 onClick={() => setIsEditingVessel(false)}
                 className="text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer"
