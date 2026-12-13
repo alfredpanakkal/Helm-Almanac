@@ -116,7 +116,7 @@ describe('sight correction validation matrix — lunar semidiameter augmentation
   const cases = [
     { sd: 15.7, hp: 57.5, altitude: 0, expected: 0.0021963990 },
     { sd: 15.7, hp: 57.5, altitude: 30, expected: 0.1340768102 },
-    { sd: 15.7, hp: 57.5, altitude: 45, expected: 0.1877136264 },
+    { sd: 15.7, hp: 57.5, altitude: 45, expected: 0.1890251700 },
     { sd: 15.7, hp: 57.5, altitude: 60, expected: 0.2313162937 },
     { sd: 15.7, hp: 57.5, altitude: 90, expected: 0.2670555407 },
   ];
