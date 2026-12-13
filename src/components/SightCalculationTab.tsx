@@ -704,6 +704,10 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
           declinationDegrees: data.dec,
           transit,
         });
+        const meridianLha = norm360(data.gha + observer.lon);
+        const transitOffsetDegrees = transit === 'upper'
+          ? Math.min(meridianLha, 360 - meridianLha)
+          : Math.abs(180 - meridianLha);
         const correctionInput = buildCorrectionInput(false) as Omit<CorrectSextantAltitudeInput, 'hsDegrees'>;
         const value = reverseSextantReading({ ...correctionInput, targetHoDegrees: meridianAltitude.altitudeDegrees });
         correction = value.corrected;
@@ -712,6 +716,8 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
           { label: 'Latitude source', value: meridianLatitudeSource === 'observed' ? 'Known observed latitude' : 'DR latitude' },
           { label: 'Transit', value: transit === 'upper' ? 'Upper meridian' : 'Lower meridian' },
           { label: 'Declination', value: formatDegrees(data.dec) },
+          { label: 'LHA at entered UTC', value: formatDegrees(meridianLha, 3) },
+          { label: 'Distance from selected meridian', value: formatDegrees(transitOffsetDegrees, 3) },
           { label: 'Meridian altitude / expected Ho', value: formatDegrees(meridianAltitude.altitudeDegrees) },
           { label: 'Apparent altitude (Ha)', value: formatDegrees(value.corrected.haDegrees) },
           { label: 'Expected sextant altitude (Hs)', value: formatDegrees(value.hsDegrees) },
@@ -722,6 +728,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
         }
         warnings = warnings.concat(
           value.corrected.warnings.map(item => item.message),
+          ...(transitOffsetDegrees > 0.25 ? ['Entered UTC is more than one minute of time from the selected meridian. Check the meridian-passage time before relying on this result.'] : []),
           ...(correctionConvention === 'uk' ? ['UK correction components are calculated directly; printed total-correction table lookups are not embedded. Verify any required tabular adjustment before relying on the sight.'] : []),
           ...(body === 'venus' || body === 'mars' ? [bodyLabel + ' phase / centre-of-light correction is not applied automatically.'] : []),
         );
@@ -764,7 +771,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
           const manualLongitude = parseNumber('Your calculated longitude', manualCheckValue, -180, 180);
           value.solutions.forEach((solution, index) => rows.push({
             label: 'Longitude difference · solution ' + (index + 1),
-            value: formatDegrees(manualLongitude - solution.longitudeDegrees, 4),
+            value: formatDegrees(((manualLongitude - solution.longitudeDegrees + 540) % 360) - 180, 4),
           }));
         }
         warnings = warnings.concat(value.warnings.map(item => item.message));
