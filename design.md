@@ -134,6 +134,7 @@ Use panels to group related controls or instrument output. Do not wrap every row
 When changing the interface, verify both themes and check:
 
 - 1440px, 1024px, 768px, 390px and the 320px minimum supported width.
+- Use compact tab labels below 1024px and full tab names at desktop widths.
 - No horizontal overflow or clipped coordinates.
 - Controls remain labelled, reachable and usable by keyboard.
 - Focus indicators remain visible.
