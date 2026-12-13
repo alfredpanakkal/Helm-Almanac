@@ -182,7 +182,7 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
           <button
             onClick={handleSaveAlmanac}
             disabled={isRiseSetLoading || isRiseSetError}
-            className="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--line)] bg-[var(--card)] hover:border-[var(--brass)] text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer flex items-center gap-1 transition-all"
+            className="min-h-11 text-[10px] font-mono px-3 py-2 rounded border border-[var(--line)] bg-[var(--card)] hover:border-[var(--brass)] text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer flex items-center gap-1 transition-all"
             title={isRiseSetLoading ? "Waiting for rise/set calculation" : isRiseSetError ? "Rise/set calculation failed" : "Save this ephemeris calculation to My Helm"}
           >
             {savedFeedback ? (
@@ -400,7 +400,7 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
                           onSelectStar(s.name);
                           setStarSearch("");
                         }}
-                        className="w-full text-left p-2 hover:bg-[var(--paper-dim)] text-xs font-mono text-[var(--ink)] transition-colors cursor-pointer flex justify-between"
+                        className="min-h-11 w-full text-left px-3 py-2 hover:bg-[var(--paper-dim)] text-xs font-mono text-[var(--ink)] transition-colors cursor-pointer flex justify-between items-center"
                       >
                         <span>{s.name}</span>
                         <span className="text-[10px] text-[var(--ink-soft)]">mag {s.mag}</span>
@@ -419,7 +419,7 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
                   <button
                     key={name}
                     onClick={() => onSelectStar(name)}
-                    className={`text-[10px] font-mono px-2.5 py-1 rounded-full border cursor-pointer transition-all ${
+                    className={`min-h-11 text-[10px] font-mono px-3 py-2 rounded-full border cursor-pointer transition-all ${
                       selectedStarName === name
                         ? "bg-[var(--brass)] text-white border-[var(--brass)]"
                         : "bg-[var(--paper-dim)] border-[var(--line)] text-[var(--ink-soft)] hover:border-[var(--brass)]"
@@ -459,7 +459,7 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
                 </span>
               </div>
               <div className="col-span-2">
-                <button type="button" disabled={starAltAz.alt <= 0 || starAltAz.az === null} onClick={() => handleUseAzimuth(activeStar.name, starAltAz.az)} className="w-full px-3 py-2 rounded-lg border border-[var(--brass)] text-[var(--brass)] text-xs font-mono font-semibold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[var(--paper)] cursor-pointer transition-colors">
+                <button type="button" disabled={starAltAz.alt <= 0 || starAltAz.az === null} onClick={() => handleUseAzimuth(activeStar.name, starAltAz.az)} className="min-h-11 w-full px-3 py-2.5 rounded-lg border border-[var(--brass)] text-[var(--brass)] text-xs font-mono font-semibold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[var(--paper)] cursor-pointer transition-colors">
                   Use {activeStar.name} Azimuth for Compass Error
                 </button>
               </div>
