@@ -466,7 +466,7 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
             <button
               type="button"
               onClick={handleReSyncDeviceClock}
-              className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--line)] bg-[var(--paper-dim)] hover:border-[var(--brass)] text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer transition-all"
+              className="min-h-11 inline-flex items-center gap-1 text-[10px] font-mono px-3 py-2 rounded border border-[var(--line)] bg-[var(--paper-dim)] hover:border-[var(--brass)] text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer transition-all"
               title="Re-sync with current live device clock"
             >
               <RotateCw className="w-2.5 h-2.5 text-[var(--brass)]" />
@@ -593,7 +593,7 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
                   setIsAutoSynced(true);
                   setMismatchModal(null);
                 }}
-                className="flex-1 px-3 py-2 bg-[var(--brass)] text-amber-950 font-semibold text-xs rounded-lg hover:opacity-90 transition-opacity cursor-pointer text-center font-mono"
+                className="min-h-11 flex-1 px-3 py-2 bg-[var(--brass)] text-amber-950 font-semibold text-xs rounded-lg hover:opacity-90 transition-opacity cursor-pointer text-center font-mono"
               >
                 Use Location Offset ({formatUTCOffset(mismatchModal.locationOffset)})
               </button>
@@ -611,7 +611,7 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
                   setIsAutoSynced(true);
                   setMismatchModal(null);
                 }}
-                className="flex-1 px-3 py-2 border border-[var(--line)] bg-[var(--paper-dim)] text-[var(--ink)] font-medium text-xs rounded-lg hover:border-[var(--brass)] transition-colors cursor-pointer text-center font-mono"
+                className="min-h-11 flex-1 px-3 py-2 border border-[var(--line)] bg-[var(--paper-dim)] text-[var(--ink)] font-medium text-xs rounded-lg hover:border-[var(--brass)] transition-colors cursor-pointer text-center font-mono"
               >
                 Keep Device Time ({formatUTCOffset(mismatchModal.deviceOffset)})
               </button>
