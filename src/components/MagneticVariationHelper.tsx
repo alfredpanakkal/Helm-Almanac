@@ -130,7 +130,7 @@ export const MagneticVariationHelper: React.FC<MagneticVariationHelperProps> = (
               <input type="number" min="0" max="59.999" step="0.1" inputMode="decimal" value={initialMinutes} onChange={event => setInitialMinutes(event.target.value)} className={fieldClass} />
             </label>
             <label className="block text-[10px] font-mono text-[var(--ink-soft)]">
-              Dir.
+              Initial direction
               <select value={initialDirection} onChange={event => setInitialDirection(event.target.value as MagneticDirection)} className={fieldClass}>
                 <option value="E">E</option>
                 <option value="W">W</option>
@@ -144,7 +144,7 @@ export const MagneticVariationHelper: React.FC<MagneticVariationHelperProps> = (
               <input type="number" min="0" step="0.1" inputMode="decimal" value={annualChange} onChange={event => setAnnualChange(event.target.value)} className={fieldClass} />
             </label>
             <label className="block text-[10px] font-mono text-[var(--ink-soft)]">
-              Dir.
+              Change direction
               <select value={annualDirection} onChange={event => setAnnualDirection(event.target.value as MagneticDirection)} className={fieldClass}>
                 <option value="E">E</option>
                 <option value="W">W</option>
