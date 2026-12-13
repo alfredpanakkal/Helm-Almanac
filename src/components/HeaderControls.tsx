@@ -367,9 +367,9 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
       )}
 
       {/* INPUT CONTROLS SECTION */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         {/* LEFT COLUMN: LATITUDE & LONGITUDE DMS INPUTS */}
-        <div className="grid min-w-0 grid-cols-2 gap-2 sm:gap-3">
+        <div className="grid min-w-0 grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
           {/* Latitude DMS inputs */}
           <div>
             <label className="block text-[9px] font-mono uppercase tracking-wider text-[var(--ink-soft)] mb-1 flex items-center gap-1">
