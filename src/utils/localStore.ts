@@ -166,6 +166,9 @@ export function saveCalculation(title: string, type: 'almanac' | 'compass' | 'si
     observerPosition, inputParameters, resultSummary, notes: notes?.trim() || undefined, createdAt: now, updatedAt: now
   };
   saveSavedCalculations([calculation, ...loadSavedCalculations()].slice(0, 50));
+  if (!loadSavedCalculations().some(item => item.id === calculation.id)) {
+    throw new Error('Could not save the calculation to browser storage. Check available storage space and try again.');
+  }
   addRecentHistory(title, type, typeof resultSummary === 'string' ? resultSummary : JSON.stringify(resultSummary), observerPosition);
   return calculation;
 }
