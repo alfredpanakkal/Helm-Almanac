@@ -47,3 +47,21 @@ export function sameCalculationInstant(
 ): boolean {
   return first.date === second.date && first.time === second.time && first.timezone === second.timezone;
 }
+
+
+export type AccuracyBody = 'sun' | 'moon' | 'aries' | 'venus';
+
+/** Aries comparisons always use GHA, regardless of the previously selected factor. */
+export function getAccuracyParameter(body: AccuracyBody, selected: 'gha' | 'dec'): 'gha' | 'dec' {
+  return body === 'aries' ? 'gha' : selected;
+}
+
+/** Parses a decimal GHA or declination reference without treating blank input as zero. */
+export function parseAngularReferenceValue(value: string, parameter: 'gha' | 'dec'): number | null {
+  if (value.trim() === '') return null;
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return null;
+  if (parameter === 'gha' && (parsed < 0 || parsed >= 360)) return null;
+  if (parameter === 'dec' && (parsed < -90 || parsed > 90)) return null;
+  return parsed;
+}
