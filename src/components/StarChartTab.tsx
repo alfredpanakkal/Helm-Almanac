@@ -290,7 +290,7 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
               <button
                 aria-pressed={filterVisible}
                 onClick={() => setFilterVisible(!filterVisible)}
-                className={`text-[10px] font-mono px-2 py-1 rounded border cursor-pointer transition-all flex items-center gap-1 ${
+                className={`min-h-11 text-[10px] font-mono px-3 py-2 rounded border cursor-pointer transition-all flex items-center gap-1 ${
                   filterVisible
                     ? "bg-[var(--accent-green)] text-white border-[var(--accent-green)]"
                     : "bg-[var(--paper-dim)] border-[var(--line)] text-[var(--ink-soft)]"
@@ -312,7 +312,7 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
                   key={star.name}
                   aria-pressed={isSelected}
                   onClick={() => onSelectStar(star.name)}
-                  className={`w-full text-left py-2 px-2 flex justify-between items-center cursor-pointer hover:bg-[var(--paper-dim)] transition-colors rounded ${
+                  className={`min-h-11 w-full text-left py-2 px-2 flex justify-between items-center cursor-pointer hover:bg-[var(--paper-dim)] transition-colors rounded ${
                     isSelected ? "bg-[var(--paper-dim)]" : ""
                   }`}
                 >
