@@ -13,7 +13,7 @@ describe('atmospheric inputs through the complete sight correction workflow', ()
     const ha = hs + (indexMinutes - 1.76 * 3) / 60;
     const expectedRefraction = -calculateRefractionMagnitudeMinutes(ha, 995, 18);
     const result = correctSextantAltitude({
-      body: 'star',
+      body: 'planet',
       limb: 'not-applicable',
       hsDegrees: hs,
       indexCorrectionMinutes: indexMinutes,
@@ -30,7 +30,7 @@ describe('atmospheric inputs through the complete sight correction workflow', ()
 
   it('changes only the refraction component when pressure or temperature changes', () => {
     const base = {
-      body: 'star' as const,
+      body: 'planet' as const,
       limb: 'not-applicable' as const,
       hsDegrees: 20,
       indexCorrectionMinutes: 0,
@@ -57,7 +57,7 @@ describe('atmospheric inputs through the complete sight correction workflow', ()
 
   it('uses a supplied refraction correction without applying atmospheric defaults', () => {
     const result = correctSextantAltitude({
-      body: 'star',
+      body: 'planet',
       limb: 'not-applicable',
       hsDegrees: 8,
       indexCorrectionMinutes: 0,
@@ -74,7 +74,7 @@ describe('atmospheric inputs through the complete sight correction workflow', ()
 
   it('reports which atmospheric inputs were defaulted', () => {
     const pressureOnly = correctSextantAltitude({
-      body: 'star',
+      body: 'planet',
       limb: 'not-applicable',
       hsDegrees: 25,
       indexCorrectionMinutes: 0,
@@ -91,7 +91,7 @@ describe('atmospheric inputs through the complete sight correction workflow', ()
 
   it('rejects atmospheric values outside the declared operating envelope', () => {
     const base = {
-      body: 'star' as const,
+      body: 'planet' as const,
       limb: 'not-applicable' as const,
       hsDegrees: 25,
       indexCorrectionMinutes: 0,
