@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ObserverPosition } from '../types';
 import {
   getJulianDate,
@@ -13,7 +13,7 @@ import {
   toRad
 } from '../utils/astronomy';
 import { CheckCircle, ShieldAlert, Award, Compass, RotateCcw, HelpCircle, Activity, ChevronRight, HelpCircle as HelpIcon } from 'lucide-react';
-import { averageOrNull, calculateAngularDifferenceArcminutes, circularMinuteDifference, maximumOrNull, parseLocalTimeToMinutes } from '../utils/accuracy';
+import { averageOrNull, calculateAngularDifferenceArcminutes, circularMinuteDifference, maximumOrNull, parseLocalTimeToMinutes, sameCalculationInstant } from '../utils/accuracy';
 
 interface AccuracyTabProps {
   observer: ObserverPosition;
@@ -126,7 +126,14 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
   const [userOfficialVal, setUserOfficialVal] = useState<string>("");
   const [userParamType, setUserParamType] = useState<'gha' | 'dec'>('gha');
   const [userBody, setUserBody] = useState<'sun' | 'moon' | 'aries' | 'venus'>('sun');
-  const [userResult, setUserResult] = useState<{ computed: string; official: string; delta: string; rating: string } | null>(null);
+  const [userResult, setUserResult] = useState<{ computed: string; official: string; delta: string; rating: string; observerInstant: Pick<ObserverPosition, 'date' | 'time' | 'timezone'> } | null>(null);
+
+  // A result is valid only for the exact UTC instant used to calculate it.
+  useEffect(() => {
+    setUserResult(null);
+  }, [observer.date, observer.time, observer.timezone]);
+
+  const isUserResultCurrent = userResult !== null && sameCalculationInstant(userResult.observerInstant, observer);
 
   const activeCase = BENCHMARK_CASES.find(c => c.id === selectedCaseId) || BENCHMARK_CASES[0];
 
@@ -294,7 +301,8 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
       computed: computedStr,
       official: `${rawVal.toFixed(3)}°`,
       delta: `${delta.toFixed(2)}′`,
-      rating
+      rating,
+      observerInstant: { date: observer.date, time: observer.time, timezone: observer.timezone }
     });
   };
 
@@ -543,7 +551,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
           </div>
 
           <div className="bg-[var(--paper-dim)] border border-[var(--line)] rounded-lg p-3 font-mono text-xs flex flex-col justify-between" id="manual-results-panel">
-            {userResult ? (
+            {userResult && isUserResultCurrent ? (
               <div className="space-y-2.5">
                 <div className="text-[10px] text-[var(--brass)] font-bold tracking-wider uppercase border-b border-[var(--line)] pb-1">
                   Manual Cross-Check Results
