@@ -58,6 +58,24 @@ describe('calculateMagneticVariation', () => {
     assert.equal(result.direction, 'W');
   });
 
+  it('changes from west to east when annual change crosses zero', () => {
+    const result = calculateMagneticVariation({
+      referenceYear: 2025,
+      targetYear: 2026,
+      targetMonth: 7,
+      initialDegrees: 0,
+      initialMinutes: 5,
+      initialDirection: 'W',
+      annualChangeMinutes: 10,
+      annualChangeDirection: 'E'
+    });
+
+    assert.equal(result.finalSignedMinutes, 10);
+    assert.equal(result.degrees, 0);
+    assert.equal(result.minutes, 10);
+    assert.equal(result.direction, 'E');
+  });
+
   it('supports historical target dates', () => {
     const result = calculateMagneticVariation({
       referenceYear: 2025,
