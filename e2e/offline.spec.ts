@@ -180,3 +180,104 @@ test('first visit renders the Almanac under a reproducible 2G-like network profi
   expect(elapsedMs).toBeLessThan(120_000);
   await session.detach();
 });
+
+
+test('Sight Calculation defaults to the existing US correction convention', async ({ page }) => {
+  await openFreshApp(page);
+  await page.locator('#tab-sight').click();
+  await expect(page.getByTestId('sight-calculation-heading')).toBeVisible();
+
+  await expect(page.getByTestId('sight-convention-us')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('sight-convention-uk')).toHaveAttribute('aria-pressed', 'false');
+
+  await expect(page.getByTestId('sight-overrides-toggle')).toBeVisible();
+  await expect(page.getByPlaceholder('Automatic value used; enter override')).toHaveCount(0);
+  await page.getByTestId('sight-overrides-toggle').click();
+  await expect(page.getByPlaceholder('Automatic value used; enter override')).toHaveCount(2);
+  await page.getByTestId('sight-overrides-toggle').click();
+  await expect(page.getByPlaceholder('Automatic value used; enter override')).toHaveCount(0);
+
+  await expect(page.getByText('Pressure (hPa)')).toHaveCount(0);
+  await page.getByTestId('sight-advanced-toggle').click();
+  await expect(page.getByText('Pressure (hPa)')).toBeVisible();
+
+  await page.getByTestId('sight-calculate').click();
+  await expect(page.getByTestId('sight-calculation-result')).toBeVisible();
+  await expect(page.getByText('Observed altitude (Ho)')).toBeVisible();
+  await expect(page.getByText('UK Total Correction (Ha → Ho)')).toHaveCount(0);
+});
+
+
+test('UK lunar SD summary follows a manually overridden HP', async ({ page }) => {
+  await openFreshApp(page);
+  await page.locator('#tab-sight').click();
+  await expect(page.getByTestId('sight-calculation-heading')).toBeVisible();
+
+  await page.getByTestId('sight-body-select').selectOption('moon');
+  await page.getByTestId('sight-convention-uk').click();
+  await page.getByTestId('sight-overrides-toggle').click();
+  const overrides = page.getByPlaceholder('Automatic value used; enter override');
+  await expect(overrides).toHaveCount(2);
+  await overrides.nth(1).fill('58');
+
+  await expect(page.getByText('HP override', { exact: true })).toBeVisible();
+  await expect(page.getByText('15.80′')).toBeVisible();
+
+  await overrides.nth(0).fill('16.2');
+  await expect(page.getByText('SD override', { exact: true })).toBeVisible();
+  await overrides.nth(1).fill('59');
+  await expect(overrides.nth(0)).toHaveValue('');
+  await expect(page.getByText('SD override', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('16.07′')).toBeVisible();
+});
+
+
+test('changing correction convention clears SD override but retains date-specific HP override', async ({ page }) => {
+  await openFreshApp(page);
+  await page.locator('#tab-sight').click();
+  await page.getByTestId('sight-body-select').selectOption('moon');
+  await page.getByTestId('sight-overrides-toggle').click();
+
+  const overrides = page.getByPlaceholder('Automatic value used; enter override');
+  await expect(overrides).toHaveCount(2);
+  await overrides.nth(0).fill('16');
+  await overrides.nth(1).fill('58');
+
+  await page.getByTestId('sight-convention-uk').click();
+  await expect(overrides.nth(0)).toHaveValue('');
+  await expect(overrides.nth(1)).toHaveValue('58');
+});
+
+
+test('clears tabular refraction override when the sight inputs or convention change', async ({ page }) => {
+  await openFreshApp(page);
+  await page.locator('#tab-sight').click();
+  await page.getByTestId('sight-advanced-toggle').click();
+
+  const refraction = page.getByPlaceholder('Optional negative value');
+  await refraction.fill('-1.2');
+  await page.getByTestId('sight-body-select').selectOption('moon');
+  await expect(refraction).toHaveValue('');
+
+  await refraction.fill('-1.1');
+  await page.getByLabel('Sextant altitude (Hs)').fill('31.5');
+  await expect(refraction).toHaveValue('');
+
+  await refraction.fill('-1.0');
+  await page.getByTestId('sight-convention-uk').click();
+  await expect(refraction).toHaveValue('');
+});
+
+
+test('shows correction convention only for calculations that apply sight corrections', async ({ page }) => {
+  await openFreshApp(page);
+  await page.locator('#tab-sight').click();
+  await page.getByTestId('sight-mode-reverse').click();
+
+  const usConvention = page.getByTestId('sight-convention-us');
+  await page.getByTestId('sight-reverse-method').selectOption('intercept');
+  await expect(usConvention).toHaveCount(0);
+
+  await page.getByTestId('sight-reverse-method').selectOption('sextant');
+  await expect(usConvention).toBeVisible();
+});

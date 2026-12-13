@@ -91,7 +91,7 @@ function validateBodyAndLimb(input: CorrectSextantAltitudeInput): void {
   }
 
   if (input.horizontalParallaxMinutes !== undefined && input.horizontalParallaxSource === undefined) {
-    throw new RangeError('Horizontal parallax source must be identified as manual or Nautical Almanac.');
+    throw new RangeError('Horizontal parallax source must be identified as computed, manual or Nautical Almanac.');
   }
   if (input.horizontalParallaxMinutes !== undefined) {
     correctionSource(input.horizontalParallaxSource!);
@@ -212,8 +212,10 @@ function addCorrection(
   corrections.push({ kind, label, valueMinutes: Object.is(valueMinutes, -0) ? 0 : valueMinutes, source, note });
 }
 
-function correctionSource(source: 'manual' | 'nautical-almanac'): AltitudeCorrectionEntry['source'] {
-  validateSource(source);
+function correctionSource(source: AltitudeCorrectionEntry['source']): AltitudeCorrectionEntry['source'] {
+  if (source !== 'computed' && source !== 'manual' && source !== 'nautical-almanac') {
+    throw new RangeError('Correction source must be computed, manual or nautical-almanac.');
+  }
   return source;
 }
 
@@ -233,6 +235,28 @@ export function correctSextantAltitude(
     throw new RangeError('Sight altitude correction input is required.');
   }
   validateBodyAndLimb(input);
+  const convention = input.correctionConvention ?? 'us';
+  if (convention !== 'us' && convention !== 'uk') throw new RangeError('Correction convention must be us or uk.');
+  if (input.planetParallaxApplicable !== undefined &&
+      (input.body !== 'planet' || typeof input.planetParallaxApplicable !== 'boolean')) {
+    throw new RangeError('Planet parallax applicability must be a boolean supplied only for planet sights.');
+  }
+  if (convention === 'uk' && input.body === 'planet' && input.planetParallaxApplicable === undefined) {
+    throw new RangeError('UK planet sights must explicitly identify whether parallax applies (Venus/Mars: yes; Jupiter/Saturn: no).');
+  }
+  if (convention === 'uk' && input.body === 'planet' && input.planetParallaxApplicable === true &&
+      (input.horizontalParallaxMinutes === undefined || input.horizontalParallaxMinutes <= 0) && input.parallaxCorrection === undefined) {
+    throw new RangeError('UK Venus/Mars sights require positive horizontal parallax or a supplied parallax-in-altitude correction.');
+  }
+  if (convention === 'uk' && input.body === 'sun' &&
+      (input.horizontalParallaxMinutes === undefined || input.horizontalParallaxMinutes <= 0) && input.parallaxCorrection === undefined) {
+    throw new RangeError('UK Sun sights require positive horizontal parallax or a supplied parallax-in-altitude correction.');
+  }
+  if (convention === 'uk' && input.body === 'planet' &&
+      input.planetParallaxApplicable === false && input.parallaxCorrection?.valueMinutes !== undefined &&
+      input.parallaxCorrection.valueMinutes !== 0) {
+    throw new RangeError('The UK correction convention does not apply parallax to Jupiter or Saturn.');
+  }
 
   assertRange('Sextant altitude', input.hsDegrees, 0, 90);
   assertRange('Index correction', input.indexCorrectionMinutes, -120, 120);
@@ -312,11 +336,16 @@ export function correctSextantAltitude(
   } else if (input.body === 'star') {
     addCorrection(corrections, 'parallax', 'Parallax in altitude', 0, 'computed',
       'Neglected for ordinary navigational stars.');
+  } else if (convention === 'uk' && input.body === 'planet' && input.planetParallaxApplicable !== true) {
+    addCorrection(corrections, 'parallax', 'Parallax in altitude', 0, 'computed',
+      'Omitted for Jupiter and Saturn in the UK correction convention.');
   } else if (input.horizontalParallaxMinutes !== undefined) {
     const parallaxMinutes = calculateParallaxInAltitudeMinutes(input.horizontalParallaxMinutes, haDegrees);
     const parallaxInputSource = input.horizontalParallaxSource === 'nautical-almanac'
       ? 'Nautical Almanac horizontal parallax'
-      : 'manually entered horizontal parallax';
+      : input.horizontalParallaxSource === 'computed'
+        ? 'computed geocentric ephemeris distance'
+        : 'manually entered horizontal parallax';
     addCorrection(corrections, 'parallax', 'Parallax in altitude', parallaxMinutes, 'computed',
       'Calculated from ' + parallaxInputSource + ' and apparent altitude.');
   } else {
@@ -338,10 +367,13 @@ export function correctSextantAltitude(
       const signedSemidiameter = input.limb === 'lower'
         ? semidiameter.magnitudeMinutes
         : -semidiameter.magnitudeMinutes;
-      addCorrection(corrections, 'semidiameter', 'Geocentric semidiameter (' + input.limb + ' limb)',
+      const semidiameterLabel = convention === 'uk' && input.body === 'moon'
+        ? 'UK lunar semidiameter (' + input.limb + ' limb)'
+        : 'Geocentric semidiameter (' + input.limb + ' limb)';
+      addCorrection(corrections, 'semidiameter', semidiameterLabel,
         signedSemidiameter, correctionSource(semidiameter.source),
         semidiameter.note ?? 'Geocentric value; lower limb is added and upper limb is subtracted.');
-      if (input.body === 'moon') {
+      if (input.body === 'moon' && convention === 'us') {
         const augmentation = calculateMoonSemidiameterAugmentationMinutes(
           semidiameter.magnitudeMinutes,
           input.horizontalParallaxMinutes!,
@@ -367,6 +399,8 @@ export function correctSextantAltitude(
   }
 
   const totalCorrectionMinutes = corrections.reduce((total, correction) => total + correction.valueMinutes, 0);
+  const mainCorrectionMinutes = corrections.filter(correction => correction.kind !== 'index' && correction.kind !== 'dip')
+    .reduce((total, correction) => total + correction.valueMinutes, 0);
   const hoDegrees = input.hsDegrees + totalCorrectionMinutes / ARC_MINUTES_PER_DEGREE;
   if (!Number.isFinite(hoDegrees) || hoDegrees < -1 || hoDegrees > 90) {
     throw new RangeError('Observed altitude after all corrections is outside the supported range.');
@@ -377,6 +411,7 @@ export function correctSextantAltitude(
     haDegrees,
     hoDegrees,
     totalCorrectionMinutes,
+    mainCorrectionMinutes,
     corrections,
     warnings,
   };

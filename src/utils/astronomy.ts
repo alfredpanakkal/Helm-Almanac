@@ -61,26 +61,31 @@ export function getGHAAries(jd: number): number {
   return norm360(SiderealTime(time) * 15);
 }
 
-function getGeoCoords(bodyId: Body, jd: number): { gha: number; dec: number } {
+function getGeoCoords(bodyId: Body, jd: number): { gha: number; dec: number; distanceAu: number } {
   const time = MakeTime(jd - J2000_JD);
   const ghaAries = SiderealTime(time) * 15;
   const gc = GeoVector(bodyId, time, true);
   const rot = Rotation_EQJ_EQD(time);
   const vec = RotateVector(rot, gc);
+  // Astronomy Engine GeoVector components are geocentric equatorial distances in AU.
+  // Rotation into the equator-of-date frame preserves vector length.
   const dist = Math.sqrt(vec.x * vec.x + vec.y * vec.y + vec.z * vec.z);
+  if (!Number.isFinite(dist) || dist <= 0) {
+    throw new RangeError('Astronomical ephemeris returned an invalid geocentric distance.');
+  }
   let ra = Math.atan2(vec.y, vec.x) * 180 / Math.PI;
   if (ra < 0) ra += 360;
   const dec = Math.asin(vec.z / dist) * 180 / Math.PI;
   let gha = ghaAries - ra;
   gha = norm360(gha);
-  return { gha, dec };
+  return { gha, dec, distanceAu: dist };
 }
 
-export function getSunCoordinates(jd: number): { gha: number; dec: number } {
+export function getSunCoordinates(jd: number): { gha: number; dec: number; distanceAu: number } {
   return getGeoCoords(Body.Sun, jd);
 }
 
-export function getMoonCoordinates(jd: number): { gha: number; dec: number; phase: string; phasePct: number; mag: number } {
+export function getMoonCoordinates(jd: number): { gha: number; dec: number; distanceAu: number; phase: string; phasePct: number; mag: number } {
   const coords = getGeoCoords(Body.Moon, jd);
   const illum = Illumination(Body.Moon, MakeTime(jd - J2000_JD));
   
@@ -94,7 +99,7 @@ export function getMoonCoordinates(jd: number): { gha: number; dec: number; phas
   return { ...coords, phase: phaseName, phasePct: frac * 100, mag: illum.mag };
 }
 
-export function getPlanetCoordinates(planet: 'venus' | 'mars' | 'jupiter' | 'saturn', jd: number): { gha: number; dec: number; mag: number } {
+export function getPlanetCoordinates(planet: 'venus' | 'mars' | 'jupiter' | 'saturn', jd: number): { gha: number; dec: number; distanceAu: number; mag: number } {
   const bodyMap: Record<string, Body> = {
     'venus': Body.Venus,
     'mars': Body.Mars,

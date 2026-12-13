@@ -424,6 +424,7 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
                         ? "bg-[var(--brass)] text-white border-[var(--brass)]"
                         : "bg-[var(--paper-dim)] border-[var(--line)] text-[var(--ink-soft)] hover:border-[var(--brass)]"
                     }`}
+                    style={selectedStarName === name ? { color: '#ffffff' } : undefined}
                   >
                     {name}
                   </button>

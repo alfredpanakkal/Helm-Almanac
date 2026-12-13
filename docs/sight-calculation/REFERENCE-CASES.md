@@ -174,3 +174,18 @@ The code's analytic spherical reduction is checked against the published table r
 - Bowditch's sextant correction chapter distinguishes index correction, dip, refraction, parallax, semidiameter and lunar augmentation; it notes the correction order and sensitivity of low-altitude refraction. Source: https://thenauticalalmanac.com/2024_Bowditch-_American_Practical_Navigator/Volume_2/09_Volume_2_Calculations_For_Navigation/Chapter_6_Sextant_Altitude_Corrections.pdf
 - A passed test establishes agreement only for the specified fixture and tolerance. It does not certify all bodies, atmospheric conditions, table limits, or operational navigation use.
 
+
+
+### Case I — independent geocentric Moon range, HP and SD check
+
+| Input/result | Reference value |
+|---|---:|
+| UTC | 2026-07-19 00:00:00 |
+| Geocentric range | 382,219 km |
+| Horizontal parallax | 3,442.1″ (57.3683′) |
+| Angular diameter | 1,875.3″ |
+| Semidiameter | 937.65″ (15.6275′) |
+
+The test compares the ephemeris distance within 30 km, derived geocentric HP and spherical-radius SD within 0.01′ with this single-point reference. The UK lunar semidiameter relation is checked separately against the same HP. This is a one-epoch geometry check, not a full Moon correction-table or complete observed-altitude worked example.
+
+Observed implementation output for this epoch: range 382,197.094 km (−21.906 km); HP 57.3721′ (+0.0038′); geocentric SD 15.6274′ (−0.0001′); UK relation SD 15.6282′ (+0.0011′). Differences are within the stated tolerances and reflect differences between ephemeris models and adopted geometric assumptions.
