@@ -319,3 +319,7 @@ button:not(:disabled):active {
     transform: none;
   }
 }
+
+.text-on-primary {
+  color: var(--on-primary);
+}
