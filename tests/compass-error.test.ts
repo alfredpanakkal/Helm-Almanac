@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateCompassError, calculateRequiredCompassHeading, formatOptionalVariation, interpolateDeviationCard, signedAngleDifference } from '../src/utils/compassError';
+import { calculateCompassError, calculateDeviationWithOptionalVariation, calculateRequiredCompassHeading, formatOptionalVariation, interpolateDeviationCard, signedAngleDifference } from '../src/utils/compassError';
 
 describe('optional variation formatting', () => {
   it('formats an omitted variation without throwing', () => {
@@ -15,6 +15,32 @@ describe('optional variation formatting', () => {
   it('rejects invalid variation values', () => {
     assert.throws(() => formatOptionalVariation(181, 'E'), RangeError);
     assert.throws(() => formatOptionalVariation(Number.NaN, 'E'), RangeError);
+  });
+});
+
+describe('deviation with optional variation', () => {
+  it('keeps deviation unavailable when variation is blank', () => {
+    assert.equal(calculateDeviationWithOptionalVariation(12.5, null, 'E'), null);
+    assert.equal(calculateDeviationWithOptionalVariation(null, 7.5, 'W'), null);
+  });
+
+  it('treats zero variation as an entered value', () => {
+    assert.equal(calculateDeviationWithOptionalVariation(12.5, 0, 'E'), 12.5);
+    assert.equal(formatOptionalVariation(0, 'E'), '0.0° E');
+  });
+
+  it('applies east and west variation with the correct sign', () => {
+    assert.equal(calculateDeviationWithOptionalVariation(10, 3, 'E'), 7);
+    assert.equal(calculateDeviationWithOptionalVariation(10, 3, 'W'), 13);
+  });
+
+  it('normalises deviation across the signed angle boundary', () => {
+    assert.equal(calculateDeviationWithOptionalVariation(-175, 10, 'E'), 175);
+  });
+
+  it('rejects non-finite compass error and invalid variation', () => {
+    assert.throws(() => calculateDeviationWithOptionalVariation(Number.NaN, 2, 'E'), TypeError);
+    assert.throws(() => calculateDeviationWithOptionalVariation(10, 181, 'E'), RangeError);
   });
 });
 
