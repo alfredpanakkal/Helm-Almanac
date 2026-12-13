@@ -301,7 +301,7 @@ test('clears date-specific manual SD and HP overrides when body or UTC date chan
   await page.getByTestId('sight-body-select').selectOption('moon');
   await overrides.nth(0).fill('15.8');
   await overrides.nth(1).fill('57.7');
-  const date = page.getByLabel('UTC date');
+  const date = page.getByLabel('Observation date (UTC)');
   const currentDate = await date.inputValue();
   const nextDate = new Date(currentDate + 'T00:00:00Z');
   nextDate.setUTCDate(nextDate.getUTCDate() + 1);
