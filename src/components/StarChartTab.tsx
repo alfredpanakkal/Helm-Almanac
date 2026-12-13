@@ -108,9 +108,9 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
       {/* LEFT COLUMN: THE INTERACTIVE CELESTIAL CANVAS (7 cols) */}
       <div className="md:col-span-7 flex flex-col items-center">
         <div className="instrument-panel p-4 sm:p-5 w-full flex flex-col items-center shadow-none">
-          <div className="instrument-eyebrow mb-3 text-center">
+          <h2 className="instrument-section-heading mb-3 text-center">
             Sky View (Stereographic Polar Projection)
-          </div>
+          </h2>
 
           <div className="w-full max-w-[340px] aspect-square relative rounded-full bg-[var(--surface-muted)] border border-[var(--line)] p-2">
             <svg viewBox="0 0 300 300" className="w-full h-full select-none">
@@ -265,9 +265,9 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
       {/* RIGHT COLUMN: SEARCH CATALOGUE & STAR LIST (5 cols) */}
       <div className="md:col-span-5 flex flex-col space-y-3">
         <div className="instrument-panel p-4 sm:p-5 shadow-none flex-1 flex flex-col min-h-[400px] md:min-h-[460px]">
-          <div className="instrument-eyebrow mb-3 flex items-center gap-1">
+          <h2 className="instrument-section-heading mb-3 flex items-center gap-1">
             <Sparkles className="w-3.5 h-3.5" /> Stars Catalogue
-          </div>
+          </h2>
 
           {/* Filters and Search */}
           <div className="space-y-2 mb-3">
