@@ -49,6 +49,21 @@ export function calculateCompassError(input: CompassErrorInput): CompassErrorRes
 }
 
 
+/** Deviation is unavailable until variation is supplied; zero remains a valid value. */
+export function calculateDeviationWithOptionalVariation(
+  compassError: number | null,
+  variation: number | null,
+  direction: 'E' | 'W'
+): number | null {
+  if (compassError === null || variation === null) return null;
+  if (!Number.isFinite(compassError)) throw new TypeError('Compass error must be a finite number.');
+  if (!Number.isFinite(variation) || variation < 0 || variation > 180) {
+    throw new RangeError('Variation magnitude must be between 0° and 180°.');
+  }
+  const signedVariation = variation * (direction === 'E' ? 1 : -1);
+  return signedAngleDifference(compassError, signedVariation);
+}
+
 export interface DeviationCardPoint {
   heading: number;
   deviation: number;
