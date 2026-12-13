@@ -8,6 +8,11 @@ import {
   parseLocalTimeToMinutes
 } from '../src/utils/accuracy';
 
+function assertArcminutesClose(actual: number | null, expected: number): void {
+  assert.notEqual(actual, null);
+  assert.ok(Math.abs(actual! - expected) < 1e-9, `expected ${actual} to be within 1e-9 of ${expected}`);
+}
+
 describe('accuracy benchmark event handling', () => {
   it('parses only valid 24-hour HH:mm event times', () => {
     assert.equal(parseLocalTimeToMinutes('00:00'), 0);
@@ -42,10 +47,9 @@ describe('accuracy benchmark event handling', () => {
   });
 });
 
-
 describe('manual angular reference comparisons', () => {
   it('uses the shortest angular difference for GHA across 000°', () => {
-    assert.equal(calculateAngularDifferenceArcminutes(359.9, 0.1, 'gha'), 12);
+    assertArcminutesClose(calculateAngularDifferenceArcminutes(359.9, 0.1, 'gha'), 12);
     assert.equal(calculateAngularDifferenceArcminutes(10, 11, 'gha'), 60);
   });
 
@@ -56,7 +60,7 @@ describe('manual angular reference comparisons', () => {
 
   it('accepts valid angular limits and handles the exact 180° GHA difference', () => {
     assert.equal(calculateAngularDifferenceArcminutes(0, 180, 'gha'), 10800);
-    assert.equal(calculateAngularDifferenceArcminutes(359.999, 0, 'gha'), 0.06);
+    assertArcminutesClose(calculateAngularDifferenceArcminutes(359.999, 0, 'gha'), 0.06);
     assert.equal(calculateAngularDifferenceArcminutes(90, -90, 'dec'), 10800);
     assert.equal(calculateAngularDifferenceArcminutes(-90, 90, 'dec'), 10800);
   });
