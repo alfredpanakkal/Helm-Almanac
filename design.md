@@ -105,9 +105,11 @@ The names `--brass` and `--brass-line` are retained for compatibility with exist
 ## Shared components
 
 - `instrument-panel`: one-pixel theme border, panel radius and card surface.
-- `instrument-eyebrow`: compact uppercase monospace metadata label.
+- `instrument-section-heading`: semantic section title with a clear 16px hierarchy.
+- `instrument-eyebrow`: compact 12px uppercase monospace metadata label.
 - `instrument-heading`: main text colour and display font stack.
 - `instrument-data`: monospace output with tabular numerals.
+- Small form labels that previously used 9px or 10px utilities are raised to the shared 11px field-label size.
 - `surface-hover`: restrained border-colour response on hover.
 
 Use panels to group related controls or instrument output. Do not wrap every row or text block in another panel; hierarchy should come from spacing, alignment and typography as well as borders.
