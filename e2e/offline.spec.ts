@@ -492,6 +492,13 @@ test('magnetic variation helper stays optional and applies the calculated value 
   await page.getByRole('button', { name: 'Calculate variation' }).click();
 
   await expect(page.getByText('2° 37.5′ E')).toBeVisible();
+  await page.getByLabel('Annual change (′/year)').fill('6');
+  await expect(page.getByText('2° 37.5′ E')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Use value' })).toHaveCount(0);
+  await page.getByLabel('Annual change (′/year)').fill('5');
+  await page.getByRole('button', { name: 'Calculate variation' }).click();
+  await expect(page.getByText('2° 37.5′ E')).toBeVisible();
+
   await expect(variationInput).toHaveValue('');
   await page.getByRole('button', { name: 'Use value' }).click();
   await expect(variationInput).toHaveValue('2.625');
