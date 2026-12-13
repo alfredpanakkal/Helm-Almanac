@@ -17,7 +17,7 @@ test('observer controls can collapse on mobile while retaining the position and 
   await toggle.click();
 
   await expect(page.locator('#observer-input-controls')).toBeHidden();
-  await expect(page.getByText(/LT \(UTC[+-]\d{2}:\d{2}\)/)).toBeVisible();
+  await expect(page.getByTestId('observer-mobile-summary')).toContainText(/LT \(UTC[+-]\d{2}:\d{2}\)/);
   await page.getByRole('button', { name: 'Edit position' }).click();
   await expect(page.locator('#observer-input-controls')).toBeVisible();
 });
@@ -54,6 +54,7 @@ test('star chart points have enlarged hit areas and theme-aware active filter co
   const hitRadius = await polaris.locator('circle').first().getAttribute('r');
   expect(Number(hitRadius)).toBeGreaterThanOrEqual(12);
 
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
   const activeFilter = page.getByRole('button', { name: 'Above Horizon Only' });
   const lightColors = await activeFilter.evaluate((element) => ({
     foreground: getComputedStyle(element).color,
