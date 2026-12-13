@@ -5,7 +5,8 @@ import {
   calculateAngularDifferenceArcminutes,
   circularMinuteDifference,
   maximumOrNull,
-  parseLocalTimeToMinutes
+  parseLocalTimeToMinutes,
+  sameCalculationInstant
 } from '../src/utils/accuracy';
 
 function assertArcminutesClose(actual: number | null, expected: number): void {
@@ -83,5 +84,20 @@ describe('manual angular reference comparisons', () => {
     assert.equal(calculateAngularDifferenceArcminutes(90.001, 0, 'dec'), null);
     assert.equal(calculateAngularDifferenceArcminutes(-90.001, 0, 'dec'), null);
     assert.equal(calculateAngularDifferenceArcminutes(0, 91, 'dec'), null);
+  });
+});
+
+
+describe('manual comparison observer instant', () => {
+  const original = { date: '2026-12-13', time: '08:30:00', timezone: 5.5 };
+
+  it('matches an unchanged observer instant', () => {
+    assert.equal(sameCalculationInstant(original, { ...original }), true);
+  });
+
+  it('detects date, time, and timezone changes independently', () => {
+    assert.equal(sameCalculationInstant(original, { ...original, date: '2026-12-14' }), false);
+    assert.equal(sameCalculationInstant(original, { ...original, time: '08:31:00' }), false);
+    assert.equal(sameCalculationInstant(original, { ...original, timezone: 0 }), false);
   });
 });
