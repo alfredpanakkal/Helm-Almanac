@@ -306,7 +306,7 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
               type="submit"
               className="px-3 py-1.5 bg-[var(--brass)] text-[var(--on-primary)] font-semibold rounded hover:opacity-90 cursor-pointer flex items-center gap-1 text-xs transition-opacity shrink-0"
             >
-              {showSavedFeedback ? <Check className="w-3.5 h-3.5 text-emerald-800" /> : <Save className="w-3.5 h-3.5" />}
+              {showSavedFeedback ? <Check className="w-3.5 h-3.5 text-[var(--on-primary)]" /> : <Save className="w-3.5 h-3.5" />}
               <span>{showSavedFeedback ? 'Cached!' : 'Cache Waypoint'}</span>
             </button>
           </form>
