@@ -12,7 +12,8 @@ export const STORAGE_KEYS = {
   HISTORY: 'helm_history_cache',
   VESSELS: 'helm_vessels_cache',
   PREFERENCES: 'helm_preferences_cache',
-  SIGHT_CALCULATION_DEFAULTS: 'helm_sight_calculation_defaults'
+  SIGHT_CALCULATION_DEFAULTS: 'helm_sight_calculation_defaults',
+  DEVIATION_CARDS: 'helm_deviation_cards'
 } as const;
 
 type DataChangeListener = (collectionName: string) => void;
@@ -236,4 +237,54 @@ export function saveUserPreferences(preferences: Partial<UserPreferences>): User
   const updated = { ...loadUserPreferences(), ...preferences, updatedAt: new Date().toISOString() };
   writeValue(STORAGE_KEYS.PREFERENCES, updated, 'preferences');
   return updated;
+}
+
+
+export interface SavedDeviationCard {
+  id: string;
+  name: string;
+  points: Array<{ heading: number; deviation: number }>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export function loadDeviationCards(storage: Pick<Storage, 'getItem'> = localStorage): SavedDeviationCard[] {
+  return readArray<SavedDeviationCard>(STORAGE_KEYS.DEVIATION_CARDS, storage).filter(card =>
+    card && typeof card.id === 'string' && typeof card.name === 'string' &&
+    Array.isArray(card.points) && card.points.length >= 2 &&
+    card.points.every(point => Number.isFinite(point?.heading) && point.heading >= 0 && point.heading < 360 &&
+      Number.isFinite(point?.deviation) && Math.abs(point.deviation) <= 180)
+  );
+}
+
+export function saveDeviationCard(name: string, points: SavedDeviationCard['points'], existingId?: string): SavedDeviationCard {
+  const cleanName = name.trim();
+  if (!cleanName) throw new RangeError('Enter a name for this deviation card.');
+  if (!Array.isArray(points) || points.length < 2) throw new RangeError('A deviation card needs at least two entries.');
+  const headings = new Set<number>();
+  points.forEach(point => {
+    if (!Number.isFinite(point.heading) || point.heading < 0 || point.heading >= 360 ||
+        !Number.isFinite(point.deviation) || Math.abs(point.deviation) > 180) {
+      throw new RangeError('Deviation card entries must have headings from 000° to 359.9° and deviation within ±180°.');
+    }
+    const heading = Number(point.heading.toFixed(4));
+    if (headings.has(heading)) throw new RangeError('Deviation card headings must be unique.');
+    headings.add(heading);
+  });
+  const cards = loadDeviationCards();
+  const existing = cards.find(card => card.id === existingId);
+  const now = new Date().toISOString();
+  const card: SavedDeviationCard = {
+    id: existing?.id || `devcard_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
+    name: cleanName, points: points.map(point => ({ heading: point.heading, deviation: point.deviation })),
+    createdAt: existing?.createdAt || now, updatedAt: now
+  };
+  const next = [card, ...cards.filter(item => item.id !== card.id)].slice(0, 20);
+  writeValue(STORAGE_KEYS.DEVIATION_CARDS, next, 'deviation-cards');
+  if (!loadDeviationCards().some(item => item.id === card.id)) throw new Error('Could not save the deviation card to browser storage.');
+  return card;
+}
+
+export function deleteDeviationCard(id: string): void {
+  writeValue(STORAGE_KEYS.DEVIATION_CARDS, loadDeviationCards().filter(card => card.id !== id), 'deviation-cards');
 }
