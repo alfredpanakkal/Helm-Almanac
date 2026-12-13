@@ -21,6 +21,7 @@ export function useDialogFocus(
   isOpen: boolean,
   dialogRef: RefObject<HTMLElement | null>,
   onClose: () => void,
+  restoreFocusRef?: RefObject<HTMLElement | null>,
 ) {
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -31,9 +32,8 @@ export function useDialogFocus(
     const dialog = dialogRef.current;
     if (!dialog) return;
 
-    const previouslyFocused = document.activeElement instanceof HTMLElement
-      ? document.activeElement
-      : null;
+    const previouslyFocused = restoreFocusRef?.current
+      ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
 
     const getFocusableElements = (): HTMLElement[] => {
       const elements = Array.from(
@@ -82,5 +82,5 @@ export function useDialogFocus(
       document.removeEventListener('keydown', handleKeyDown);
       if (previouslyFocused?.isConnected) previouslyFocused.focus();
     };
-  }, [isOpen, dialogRef]);
+  }, [isOpen, dialogRef, restoreFocusRef]);
 }
