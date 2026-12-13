@@ -256,6 +256,9 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
           <BookOpen className="w-3.5 h-3.5" /> Daily Almanac (GHA / Declination / Alt-Az)
         </h2>
         <div className="instrument-panel p-4 sm:p-5 shadow-none overflow-x-auto">
+          <p className="mb-2 text-[11px] font-mono text-[var(--ink-soft)] sm:hidden">
+            Swipe horizontally to view all values
+          </p>
           <table className="w-full min-w-[560px] border-collapse font-mono text-xs text-left whitespace-nowrap">
             <thead>
               <tr className="border-b border-[var(--line)] pb-2 text-[10px] uppercase tracking-wider text-[var(--ink-soft)]">
