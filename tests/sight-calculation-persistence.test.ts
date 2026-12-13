@@ -115,6 +115,7 @@ describe('sight calculation persistence lifecycle', () => {
     assert.equal(storage.getItem(STORAGE_KEYS.CALCULATIONS) !== null, true);
     assert.equal(storage.getItem(STORAGE_KEYS.PREFERENCES), null);
     assert.equal(storage.getItem('firebase'), null);
+  });
 
   it('does not report a calculation as saved when browser storage rejects the write', () => {
     installStorage();
@@ -129,6 +130,5 @@ describe('sight calculation persistence lifecycle', () => {
     ), /Could not save the calculation to browser storage/);
     assert.equal(loadSavedCalculations().length, 0);
     assert.equal(loadRecentHistory().length, 0);
-  });
   });
 });
