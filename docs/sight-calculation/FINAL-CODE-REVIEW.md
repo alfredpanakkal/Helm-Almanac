@@ -14,7 +14,7 @@ None identified in the reviewed sight-calculation scope.
 
 ### Major
 
-None identified in the reviewed sight-calculation scope.
+1. **Local calculation saves could report success after browser storage rejected the write.** The storage helper intentionally catches write errors, while the sight UI previously set its saved feedback unconditionally. A user could therefore see a successful-save state without a persisted calculation. A focused fix and quota-failure regression test are now proposed in PR #66; this finding remains open until that change passes CI and is merged.
 
 ### Minor
 
@@ -37,6 +37,7 @@ None identified in the reviewed sight-calculation scope.
 ## Security and data handling
 
 - No backend, authentication, network service or cloud-sync dependency was introduced.
+- The local save path must verify persistence before showing success; PR #66 addresses the previously silent storage-write failure.
 - New lifecycle tests inspect browser-local storage only.
 - The new public documentation contains no private reference material or identifying source metadata.
 
@@ -46,4 +47,4 @@ The final acceptance gate is the latest CI run on the final stacked PR head: uni
 
 ## Recommendation
 
-Keep the PR chain unmerged until each CI run on the latest head is green and the maintainer has reviewed the changes in dependency order. No production formula change is recommended by this review because the new checks did not establish a concrete formula defect.
+Keep the PR chain unmerged until each CI run on the latest head is green and the maintainer has reviewed the changes in dependency order. No production formula change is recommended by this review because the new checks did not establish a concrete formula defect. The local-save reliability finding is a separate application-behaviour defect and should be fixed before treating the sight-calculation workflow as fully validated.
