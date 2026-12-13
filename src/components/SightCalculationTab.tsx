@@ -1202,14 +1202,14 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                 <section className="space-y-3 rounded-lg bg-[var(--paper-dim)] p-3">
                   <h4 className="text-xs font-semibold">Latitude used for the check</h4>
                   <label className="block text-xs text-[var(--ink-soft)]">Latitude source
-                    <select value={meridianLatitudeSource} onChange={event => setMeridianLatitudeSource(event.target.value as 'dr' | 'observed')} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
+                    <select data-testid="sight-meridian-latitude-source" value={meridianLatitudeSource} onChange={event => setMeridianLatitudeSource(event.target.value as 'dr' | 'observed')} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
                       <option value="dr">Use DR latitude ({formatNautical(observer.lat, true)})</option>
                       <option value="observed">Enter known observed latitude</option>
                     </select>
                   </label>
                   {meridianLatitudeSource === 'observed' && (
                     <label className="block text-xs text-[var(--ink-soft)]">Observed latitude (decimal degrees; N positive, S negative)
-                      <input type="number" min="-90" max="90" step="0.0001" value={meridianObservedLatitudeDegrees} onChange={event => setMeridianObservedLatitudeDegrees(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                      <input type="number" data-testid="sight-meridian-observed-latitude" min="-90" max="90" step="0.0001" value={meridianObservedLatitudeDegrees} onChange={event => setMeridianObservedLatitudeDegrees(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
                     </label>
                   )}
                   <label className="block text-xs text-[var(--ink-soft)]">Transit
