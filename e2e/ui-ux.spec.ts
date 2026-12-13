@@ -44,6 +44,9 @@ test('saved waypoints can be selected and removed using the keyboard', async ({ 
 });
 
 test('star chart points have enlarged hit areas and theme-aware active filter contrast', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('helm_preferences_cache', JSON.stringify({ theme: 'light' }));
+  });
   await page.goto('/');
   await expect(page.locator('#tab-almanac')).toBeVisible();
   await page.locator('#tab-stars').click();
@@ -62,7 +65,14 @@ test('star chart points have enlarged hit areas and theme-aware active filter co
   }));
   expect(lightColors).toEqual({ foreground: 'rgb(255, 255, 255)', background: 'rgb(47, 107, 79)' });
 
-  await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+  await page.evaluate(() => {
+    const preferences = JSON.parse(localStorage.getItem('helm_preferences_cache') ?? '{}');
+    localStorage.setItem('helm_preferences_cache', JSON.stringify({ ...preferences, theme: 'dark' }));
+  });
+  await page.reload();
+  await expect(page.locator('#tab-almanac')).toBeVisible();
+  await page.locator('#tab-stars').click();
+  await expect(page.getByText('Sky View (Stereographic Polar Projection)')).toBeVisible();
   const darkColors = await activeFilter.evaluate((element) => ({
     foreground: getComputedStyle(element).color,
     background: getComputedStyle(element).backgroundColor,
