@@ -13,7 +13,7 @@ import {
   toRad
 } from '../utils/astronomy';
 import { CheckCircle, ShieldAlert, Award, Compass, RotateCcw, HelpCircle, Activity, ChevronRight, HelpCircle as HelpIcon } from 'lucide-react';
-import { averageOrNull, calculateAngularDifferenceArcminutes, circularMinuteDifference, maximumOrNull, parseLocalTimeToMinutes, sameCalculationInstant } from '../utils/accuracy';
+import { averageOrNull, calculateAngularDifferenceArcminutes, circularMinuteDifference, getAccuracyParameter, maximumOrNull, parseAngularReferenceValue, parseLocalTimeToMinutes, sameCalculationInstant } from '../utils/accuracy';
 
 interface AccuracyTabProps {
   observer: ObserverPosition;
@@ -247,14 +247,12 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
 
   // Custom User Calibration / Cross-Check Solver
   const handleUserCrossCheck = () => {
-    const rawVal = Number(userOfficialVal);
-    const parameter = userBody === 'aries' ? 'gha' : userParamType;
-    if (userOfficialVal.trim() === '' || !Number.isFinite(rawVal)) {
-      alert("Enter a finite decimal reference value.");
-      return;
-    }
-    if ((parameter === 'gha' && (rawVal < 0 || rawVal >= 360)) || (parameter === 'dec' && (rawVal < -90 || rawVal > 90))) {
-      alert(parameter === 'gha' ? 'GHA must be from 0° up to, but not including, 360°.' : 'Declination must be between 90° S and 90° N.');
+    const parameter = getAccuracyParameter(userBody, userParamType);
+    const rawVal = parseAngularReferenceValue(userOfficialVal, parameter);
+    if (rawVal === null) {
+      alert(parameter === 'gha'
+        ? 'Enter a valid GHA from 0° up to, but not including, 360°.'
+        : 'Enter a valid declination between 90° S and 90° N.');
       return;
     }
 
@@ -490,7 +488,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
                   onChange={(e) => {
                     const body = e.target.value as typeof userBody;
                     setUserBody(body);
-                    if (body === 'aries') setUserParamType('gha');
+                    setUserParamType(getAccuracyParameter(body, userParamType));
                     setUserResult(null);
                   }}
                   className="w-full text-xs font-mono p-2 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
