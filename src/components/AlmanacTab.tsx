@@ -260,7 +260,7 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
           <p className="mb-2 text-[11px] font-mono text-[var(--ink-soft)] sm:hidden">
             Swipe horizontally to view all values
           </p>
-          <p className="mb-2 text-[11px] text-[var(--ink-soft)]">Altitude is shown as “Below horizon” when the body is not above the visible horizon. “—” indicates a value or action that is not available.</p>
+          <p className="mb-2 text-[11px] text-[var(--ink-soft)]">Altitude is shown as “Below horizon” when the body is not above the visible horizon. A dash means no numeric altitude or usable azimuth action is shown for that row.</p>
           <table className="w-full min-w-[560px] border-collapse font-mono text-xs text-left whitespace-nowrap">
             <thead>
               <tr className="border-b border-[var(--line)] pb-2 text-[10px] uppercase tracking-wider text-[var(--ink-soft)]">
