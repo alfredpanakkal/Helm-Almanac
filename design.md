@@ -1,81 +1,134 @@
 # Design system
 
-This file describes the interface in `src/index.css` and the React components. Update it when the visual system changes.
+Helm Almanac is a browser-based nautical almanac and celestial-navigation workspace. Its interface is a working bridge instrument: information is compact, numerical values are easy to scan, and controls stay close to the data they affect.
+
+This document describes the implemented visual system in `src/index.css`. The stylesheet is the source of truth for runtime values. Update this document when those values or their intended use change.
 
 ## Direction
 
-Helm Almanac uses a restrained instrument-panel style: white or graphite surfaces, fine borders, compact labels and a single blue accent. The interface should feel like a working bridge tool, not a decorative dashboard.
+- Keep the existing Helmology moss-green identity.
+- Use warm off-white paper and restrained green accents in the light theme.
+- Use graphite-black surfaces and a softer green accent in the dark theme.
+- Keep panels quiet: thin borders, a consistent radius and no default panel shadow.
+- Treat charts, navigation values and calculation output as working instruments, not decoration.
+- Keep both themes usable with the same information hierarchy and controls.
 
-The light and dark themes share the same layout and component rules. Dark mode uses graphite surfaces and light text; it is not a red night-vision mode.
+The application is software for navigators, not a marketing landing page. Do not apply landing-page rules that would make a calculation workspace harder to scan or operate. Preserve useful information density and keep real product visuals such as the star chart and PZX diagrams.
 
-## Type
+## Typography
 
-The app loads two families from Google Fonts:
+The font stacks are defined in `src/index.css`:
 
-| Use | Font |
-| --- | --- |
-| Interface text and headings | Geist |
-| Coordinates, times and numeric output | Geist Mono |
+| Token | Current stack | Use |
+| --- | --- | --- |
+| `--font-sans` | Inter, Roboto, system sans-serif | Interface text and body copy |
+| `--font-display` | Inter, Roboto, system sans-serif | Headings; currently the same face as interface text |
+| `--font-serif` | Inter, Roboto, system sans-serif | Compatibility alias; not a serif typeface |
+| `--font-mono` | Platform monospace stack | Coordinates, times, bearings and numeric output |
 
-Use the sans family for normal interface text. Use the mono family for values that need clear alignment, including latitude, longitude, UTC offsets, bearings, angles and timestamps. Keep numeric output tabular where practical.
+The application does not currently load Geist or request Google Fonts. Inter and Roboto are preferred system-installed faces; the browser falls back to its available sans-serif fonts when they are not installed. Do not describe these stacks as remotely loaded fonts unless a font-loading implementation is added.
 
-The CSS font variables are `--font-sans`, `--font-serif`, `--font-display` and `--font-mono`. The first three currently resolve to Geist; do not assume a separate serif face exists.
+Use `instrument-data` for aligned numerical output. It enables tabular numerals so changing values do not shift neighbouring columns. Use the sans stack for ordinary labels and explanations.
 
 ## Theme tokens
 
-Components should use the CSS variables instead of introducing local hex values for ordinary surfaces and text.
+Components should use the semantic variables rather than adding local colour values for ordinary surfaces, text, borders or focus states.
 
-| Token | Light | Dark | Use |
-| --- | --- | --- | --- |
-| `--paper` | `#FFFFFF` | `#111827` | Page background |
-| `--paper-dim` | `#F4F4F4` | `#111827` | Secondary surface |
-| `--card` | `#FFFFFF` | `#1F2937` | Cards and controls |
-| `--ink` | `#111111` | `#F9FAFB` | Main text |
-| `--ink-soft` | `#6B6B6B` | `#9CA3AF` | Supporting text |
-| `--brass` | `#1A4BE0` | `#315CC5` | Active state and primary accent |
-| `--brass-line` | `#D1D5DB` | `#4B5563` | Accent border |
-| `--line` | `#E5E7EB` | `#374151` | Dividers and panel borders |
-| `--focus-ring` | `#1A4BE0` | `#315CC5` | Keyboard focus |
+### Light theme
 
-Other defined tokens include `--accent-green`, `--accent-red`, `--surface-raised`, `--surface-muted`, `--shadow-panel`, `--radius-panel`, `--radius-control`, `--motion-fast` and `--motion-base`. Check `src/index.css` before using them.
+| Token | Value | Use |
+| --- | --- | --- |
+| `--background` | `#FAFAF7` | Page background |
+| `--foreground` | `#1D211E` | Main text |
+| `--primary` | `#2F6B4F` | Moss-green accent and active state |
+| `--primary-soft` | `#DDEFE0` | Soft green emphasis |
+| `--muted` | `#F0F2EE` | Muted surface |
+| `--muted-foreground` | `#5D665F` | Supporting text |
+| `--border` | `rgb(0 0 0 / 10%)` | Dividers and panel borders |
+| `--ring` | `#2F6B4F` | Keyboard focus |
+| `--destructive` | `#B42318` | Destructive or error state |
+| `--card` | `#FFFFFF` | Raised content surface |
+| `--brass-line` | `#B7D9C2` | Accent border |
 
-The theme is applied through `document.documentElement.dataset.theme`. The saved preference can be `system`, `light` or `dark`; system mode follows `prefers-color-scheme`.
+### Dark theme
 
-## Surfaces and layout
+| Token | Value | Use |
+| --- | --- | --- |
+| `--background` | `#0E1210` | Graphite page background |
+| `--foreground` | `#E9EDE9` | Main text |
+| `--primary` | `#8FCBA8` | Moss-green accent and active state |
+| `--primary-soft` | `#1C2A22` | Soft green emphasis |
+| `--muted` | `#1B211E` | Muted surface |
+| `--muted-foreground` | `#9FA69F` | Supporting text |
+| `--border` | `rgb(255 255 255 / 8%)` | Dividers and panel borders |
+| `--ring` | `#8FCBA8` | Keyboard focus |
+| `--destructive` | `#F08484` | Destructive or error state |
+| `--card` | `#151A17` | Raised content surface |
+| `--brass-line` | `#34483A` | Accent border |
 
-- Use `instrument-panel` for bordered content panels.
-- Use `instrument-eyebrow` for compact section labels.
-- Use `instrument-heading` for section titles.
-- Use `instrument-data` for aligned numeric output.
-- Use the existing spacing and responsive patterns in nearby components before adding new values.
-- Keep content containers and grid children at `min-width: 0` where long values could cause overflow.
-- The main content is capped at 90rem. Small screens use a compact horizontal tab strip that can scroll.
+The root stylesheet also defines the light values as its fallback. The explicit `:root[data-theme="light"]` and `:root[data-theme="dark"]` selectors apply the selected theme. Theme selection is handled by the application; components must not set theme colours independently.
 
-Panels use a 1px theme border and a 0.75rem radius by default. The current panel shadow is disabled. Avoid adding shadows to every card.
+## Semantic aliases and layout tokens
 
-## Controls and feedback
+The stylesheet retains these aliases for existing components:
 
-Use native buttons, inputs and selects where possible. Every control needs a visible label or accessible name. Preserve `:focus-visible` outlines; do not remove them to clean up the appearance.
+| Alias | Resolves to | Notes |
+| --- | --- | --- |
+| `--paper` | `--background` | Main page surface |
+| `--paper-dim` | `--muted` | Secondary surface |
+| `--ink` | `--foreground` | Main text |
+| `--ink-soft` | `--muted-foreground` | Supporting text |
+| `--brass` | `--primary` | Legacy name; the current accent is moss green |
+| `--line` | `--border` | Borders and dividers |
+| `--accent-green` | `--primary-soft` | Soft green emphasis |
+| `--accent-red` | `--destructive` | Destructive state |
+| `--surface-raised` | `--card` | Raised surface |
+| `--surface-muted` | `--muted` | Muted surface |
+| `--focus-ring` | `--ring` | Keyboard focus |
+| `--radius-panel` | `--radius` | Panel radius |
 
-Use the blue accent for selected tabs, focus and primary actions. Keep success and error colours tied to their meaning rather than using them as decoration. Disabled controls must remain visibly disabled.
+Other shared values:
 
-The star chart uses SVG and has its own focus treatment for selectable points. Preserve keyboard selection and the marker focus ring when editing it.
+- `--radius`: `0.75rem`.
+- `--radius-control`: panel radius minus `2px`.
+- `--content-max`: `80rem`.
+- `--control-height`: `2.75rem`.
+- `--motion-fast` and `--motion-base`: `150ms`.
+- `--shadow-panel`: `none`.
 
-## Motion
+The names `--brass` and `--brass-line` are retained for compatibility with existing component classes. They do not define a separate brass/gold palette.
 
-The shared transition duration is 150ms. The fade-in animation is short and moves content only a few pixels. Respect `prefers-reduced-motion`; the global stylesheet already reduces animation and transition durations.
+## Shared components
 
-Do not add motion that delays access to calculation results or makes the controls harder to use.
+- `instrument-panel`: one-pixel theme border, panel radius and card surface.
+- `instrument-eyebrow`: compact uppercase monospace metadata label.
+- `instrument-heading`: main text colour and display font stack.
+- `instrument-data`: monospace output with tabular numerals.
+- `surface-hover`: restrained border-colour response on hover.
 
-## Accessibility and responsive checks
+Use panels to group related controls or instrument output. Do not wrap every row or text block in another panel; hierarchy should come from spacing, alignment and typography as well as borders.
 
-When changing a component, check:
+## Controls, accessibility and motion
 
-- Keyboard access and visible focus.
-- Text contrast in both themes.
-- Labels and status announcements.
-- Layout at 320px width and at desktop width.
-- Long coordinates, vessel names and calculation summaries.
-- Reduced-motion settings.
+- Prefer native buttons, inputs and selects.
+- Give every control a visible label or accessible name.
+- Preserve the global `:focus-visible` outline.
+- Keep disabled controls visibly disabled.
+- Do not communicate errors or status by colour alone.
+- Preserve the star chart's marker-level keyboard focus treatment.
+- Keep touch controls usable on narrow screens.
+- Respect `prefers-reduced-motion`; no calculation result should be delayed by animation.
+- Keep transitions short and functional. Avoid decorative motion that competes with navigation data.
 
-Avoid relying on colour alone to communicate a result or error.
+## Responsive checks
+
+When changing the interface, verify both themes and check:
+
+- 1440px, 1024px, 768px, 390px and the 320px minimum supported width.
+- No horizontal overflow or clipped coordinates.
+- Controls remain labelled, reachable and usable by keyboard.
+- Focus indicators remain visible.
+- Panels and grid children can shrink without forcing overflow.
+- Reduced-motion preferences are respected.
+
+Keep the application useful as an operational workspace. Do not force a marketing-page section rhythm onto calculator forms, data tables or instrument panels.
