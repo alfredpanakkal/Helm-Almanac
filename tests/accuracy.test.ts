@@ -54,10 +54,30 @@ describe('manual angular reference comparisons', () => {
     assert.equal(calculateAngularDifferenceArcminutes(-23, 22, 'dec'), 2700);
   });
 
-  it('rejects non-finite and out-of-range reference values', () => {
-    assert.equal(calculateAngularDifferenceArcminutes(Number.NaN, 0, 'gha'), null);
+  it('accepts valid angular limits and handles the exact 180° GHA difference', () => {
+    assert.equal(calculateAngularDifferenceArcminutes(0, 180, 'gha'), 10800);
+    assert.equal(calculateAngularDifferenceArcminutes(359.999, 0, 'gha'), 0.06);
+    assert.equal(calculateAngularDifferenceArcminutes(90, -90, 'dec'), 10800);
+    assert.equal(calculateAngularDifferenceArcminutes(-90, 90, 'dec'), 10800);
+  });
+
+  it('returns symmetric differences regardless of comparison order', () => {
+    assert.equal(calculateAngularDifferenceArcminutes(12.25, 12.5, 'gha'), 15);
+    assert.equal(calculateAngularDifferenceArcminutes(12.5, 12.25, 'gha'), 15);
+    assert.equal(calculateAngularDifferenceArcminutes(-10, 10, 'dec'), 1200);
+    assert.equal(calculateAngularDifferenceArcminutes(10, -10, 'dec'), 1200);
+  });
+
+  it('rejects non-finite and out-of-range calculated or reference values', () => {
+    for (const invalid of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      assert.equal(calculateAngularDifferenceArcminutes(invalid, 0, 'gha'), null);
+      assert.equal(calculateAngularDifferenceArcminutes(0, invalid, 'dec'), null);
+    }
+    assert.equal(calculateAngularDifferenceArcminutes(-0.001, 0, 'gha'), null);
+    assert.equal(calculateAngularDifferenceArcminutes(360, 0, 'gha'), null);
     assert.equal(calculateAngularDifferenceArcminutes(0, 360, 'gha'), null);
-    assert.equal(calculateAngularDifferenceArcminutes(91, 0, 'dec'), null);
-    assert.equal(calculateAngularDifferenceArcminutes(0, Number.POSITIVE_INFINITY, 'dec'), null);
+    assert.equal(calculateAngularDifferenceArcminutes(90.001, 0, 'dec'), null);
+    assert.equal(calculateAngularDifferenceArcminutes(-90.001, 0, 'dec'), null);
+    assert.equal(calculateAngularDifferenceArcminutes(0, 91, 'dec'), null);
   });
 });
