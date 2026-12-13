@@ -405,6 +405,9 @@ test('responsive app shell fits target viewports and preserves touch and motion 
       const touchTargets = Array.from(document.querySelectorAll(
         '.tab-strip > button, button.min-h-11',
       )).filter((element) => element.getClientRects().length > 0);
+      const almanacTable = document.querySelector('section[aria-labelledby="almanac-data-heading"] table');
+      const tableViewport = almanacTable?.parentElement;
+      const firstNauticalValue = almanacTable?.querySelector('tbody td:nth-child(2)');
 
       return {
         viewportWidth: window.innerWidth,
@@ -412,6 +415,8 @@ test('responsive app shell fits target viewports and preserves touch and motion 
         tabLabels,
         formControlHeights: formControls.map((element) => element.getBoundingClientRect().height),
         touchTargetHeights: touchTargets.map((element) => element.getBoundingClientRect().height),
+        almanacTableScrolls: Boolean(almanacTable && tableViewport && almanacTable.scrollWidth > tableViewport.clientWidth),
+        almanacValueWhiteSpace: firstNauticalValue ? getComputedStyle(firstNauticalValue).whiteSpace : '',
       };
     });
 
@@ -419,6 +424,10 @@ test('responsive app shell fits target viewports and preserves touch and motion 
     expect(metrics.formControlHeights.every((height) => height >= 44)).toBe(true);
     expect(metrics.touchTargetHeights.every((height) => height >= 44)).toBe(true);
     expect(metrics.tabLabels).toEqual(width < 1024 ? mobileLabels : desktopLabels);
+    if (width < 640) {
+      expect(metrics.almanacTableScrolls).toBe(true);
+      expect(metrics.almanacValueWhiteSpace).toBe('nowrap');
+    }
 
     await page.screenshot({
       path: testInfo.outputPath(`viewport-${width}.png`),
