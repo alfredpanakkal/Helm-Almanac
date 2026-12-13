@@ -54,6 +54,8 @@ describe('sight correction engine boundary contracts', () => {
     const automatic = correctSextantAltitude(input);
     const supplied = correctSextantAltitude({
       ...input,
+      horizontalParallaxMinutes: undefined,
+      horizontalParallaxSource: undefined,
       refractionCorrection: { valueMinutes: -0.5, source: 'manual' as const },
       parallaxCorrection: { valueMinutes: 0.1, source: 'manual' as const },
     });
