@@ -318,7 +318,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
             key={m}
             aria-pressed={method === m}
             onClick={() => setMethod(m)}
-            className={`text-xs font-mono px-4 py-2 rounded-lg border capitalize cursor-pointer transition-all ${
+            className={`min-h-11 text-xs font-mono px-4 py-2.5 rounded-lg border capitalize cursor-pointer transition-all ${
               method === m
                 ? "bg-[var(--accent-green)] text-white border-[var(--accent-green)]"
                 : "bg-[var(--card)] border-[var(--line)] text-[var(--ink-soft)] hover:border-[var(--brass)]"
@@ -473,11 +473,11 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
           </section>
 
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={handleSaveQuick} disabled={!quickInputsValid} className="flex-1 min-w-40 py-2.5 px-3 rounded-lg bg-[var(--brass)] text-white text-xs font-mono font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-2">
+            <button type="button" onClick={handleSaveQuick} disabled={!quickInputsValid} className="min-h-11 flex-1 min-w-40 py-2.5 px-3 rounded-lg bg-[var(--brass)] text-white text-xs font-mono font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-2">
               {savedFeedback === 'Quick Compass Error' ? <Check className="w-4 h-4" /> : <Save className="w-4 h-4" />}
               {savedFeedback === 'Quick Compass Error' ? 'Saved to My Helm' : 'Save observation'}
             </button>
-            <button type="button" onClick={() => { setQuickTrueBearing(''); setQuickBody(''); setQuickGyroBearing(''); setQuickGyroHeading(''); setQuickCompassHeading(''); setQuickVariation(''); setQuickVariationDirection('W'); }} className="py-2.5 px-4 rounded-lg border border-[var(--line)] text-xs font-mono text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer">
+            <button type="button" onClick={() => { setQuickTrueBearing(''); setQuickBody(''); setQuickGyroBearing(''); setQuickGyroHeading(''); setQuickCompassHeading(''); setQuickVariation(''); setQuickVariationDirection('W'); }} className="min-h-11 py-2.5 px-4 rounded-lg border border-[var(--line)] text-xs font-mono text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer">
               Clear
             </button>
           </div>
