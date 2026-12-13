@@ -341,3 +341,35 @@ test('Meridian Passage reverse check calculates Hs from a known observed latitud
   await expect(page.getByTestId('sight-calculation-result')).toBeVisible();
   await expect(page.getByText('Expected sextant altitude (Hs)', { exact: true })).toBeVisible();
 });
+
+
+test.describe('timezone mismatch dialog accessibility', () => {
+  test.use({ timezoneId: 'UTC' });
+
+  test('traps keyboard focus, closes with Escape and restores the invoking control', async ({ page, context }) => {
+    await openFreshApp(page);
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: 14.5995, longitude: 120.9842 });
+
+    const gpsButton = page.getByRole('button', { name: 'Get GPS' });
+    await gpsButton.focus();
+    await gpsButton.click();
+
+    const dialog = page.getByRole('dialog', { name: 'Timezone Mismatch Detected' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAttribute('aria-modal', 'true');
+
+    const closeButton = dialog.getByRole('button', { name: 'Close timezone mismatch warning' });
+    const keepDeviceTimeButton = dialog.getByRole('button', { name: /Keep Device Time/ });
+
+    await expect(closeButton).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(keepDeviceTimeButton).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(closeButton).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(gpsButton).toBeFocused();
+  });
+});
