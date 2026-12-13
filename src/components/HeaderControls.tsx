@@ -64,7 +64,13 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
     deviceTzName?: string;
   } | null>(null);
   const mismatchDialogRef = useRef<HTMLDivElement>(null);
-  useDialogFocus(Boolean(mismatchModal?.isOpen), mismatchDialogRef, () => setMismatchModal(null));
+  const mismatchRestoreFocusRef = useRef<HTMLElement | null>(null);
+  useDialogFocus(
+    Boolean(mismatchModal?.isOpen),
+    mismatchDialogRef,
+    () => setMismatchModal(null),
+    mismatchRestoreFocusRef,
+  );
 
   useEffect(() => {
     setSavedWaypoints(loadCachedWaypoints());
@@ -155,7 +161,8 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
   const latDMS = getDMS(observer.lat);
   const lonDMS = getDMS(observer.lon);
 
-  const getGeoLocation = () => {
+  const getGeoLocation = (event: React.MouseEvent<HTMLButtonElement>) => {
+    mismatchRestoreFocusRef.current = event.currentTarget;
     setIsLocating(true);
 
     const processPosition = (lat: number, lon: number) => {
