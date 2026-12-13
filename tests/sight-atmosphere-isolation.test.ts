@@ -10,7 +10,8 @@ describe('atmospheric correction integration isolation', () => {
       hsDegrees: 20,
       indexCorrectionMinutes: 0,
       heightOfEyeMeters: 0,
-      parallaxCorrection: { valueMinutes: 0, source: 'manual' as const },
+      horizontalParallaxMinutes: 57.5,
+      horizontalParallaxSource: 'computed' as const,
     };
     const standard = correctSextantAltitude({
       ...base, pressureHpa: 1010, temperatureCelsius: 10,
