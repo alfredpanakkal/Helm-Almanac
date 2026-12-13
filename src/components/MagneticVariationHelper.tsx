@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Calculator, ChevronDown, ChevronUp } from 'lucide-react';
-import { calculateMagneticVariation, MagneticDirection } from '../utils/magneticVariation';
+import { calculateMagneticVariation, type MagneticDirection } from '../utils/magneticVariation';
 
 interface MagneticVariationHelperProps {
   variation: string;
@@ -23,7 +23,10 @@ function decimalDegreesToParts(value: string): { degrees: string; minutes: strin
 }
 
 function formatVariation(degrees: number, minutes: number, direction: MagneticDirection): string {
-  return `${degrees}° ${minutes.toFixed(1)}′ ${direction}`;
+  const roundedTotalMinutes = Math.round((degrees * 60 + minutes) * 10) / 10;
+  const roundedDegrees = Math.floor(roundedTotalMinutes / 60);
+  const roundedMinutes = roundedTotalMinutes - roundedDegrees * 60;
+  return `${roundedDegrees}° ${roundedMinutes.toFixed(1)}′ ${direction}`;
 }
 
 export const MagneticVariationHelper: React.FC<MagneticVariationHelperProps> = ({
@@ -163,7 +166,7 @@ export const MagneticVariationHelper: React.FC<MagneticVariationHelperProps> = (
             The reference epoch is January of the reference year. Each elapsed month counts as 1/12 year.
           </p>
 
-          <button type="button" onClick={calculate} className="min-h-9 rounded-md bg-[var(--primary)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">
+          <button type="button" onClick={calculate} className="min-h-9 rounded-md bg-[var(--primary)] px-3 py-1.5 text-xs font-semibold text-[var(--background)] hover:opacity-90">
             Calculate variation
           </button>
 
