@@ -2,11 +2,11 @@ import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 
 const FOCUSABLE_SELECTOR = [
-  'button:not([disabled])',
+  'button:not(:disabled)',
   'a[href]',
-  'input:not([disabled])',
-  'select:not([disabled])',
-  'textarea:not([disabled])',
+  'input:not(:disabled)',
+  'select:not(:disabled)',
+  'textarea:not(:disabled)',
   '[tabindex]:not([tabindex="-1"])',
 ].join(',');
 
@@ -37,7 +37,7 @@ export function useDialogFocus(
 
     const getFocusableElements = () => Array.from(
       dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-    ).filter((element) => element.getAttribute('aria-hidden') !== 'true');
+    ).filter((element) => !element.closest('[aria-hidden="true"]'));
 
     const initialFocus = getFocusableElements()[0] ?? dialog;
     initialFocus.focus();
