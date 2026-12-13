@@ -60,7 +60,7 @@ describe('sight correction validation matrix — atmospheric refraction', () => 
     { altitude: 45, expected: 0.9948479679 },
     { altitude: 60, expected: 0.5747118019 },
     { altitude: 85, expected: 0.0860508093 },
-    { altitude: 89.9, expected: 0.0003923752 },
+    { altitude: 89.8, expected: 0.0021362714 },
   ];
 
   for (const testCase of cases) {
