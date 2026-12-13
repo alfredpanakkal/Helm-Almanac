@@ -38,3 +38,12 @@ export function calculateAngularDifferenceArcminutes(
   if (computed < -90 || computed > 90 || reference < -90 || reference > 90) return null;
   return Math.abs(computed - reference) * 60;
 }
+
+
+/** True when two observer settings represent the same instant for celestial calculations. */
+export function sameCalculationInstant(
+  first: { date: string; time: string; timezone: number },
+  second: { date: string; time: string; timezone: number }
+): boolean {
+  return first.date === second.date && first.time === second.time && first.timezone === second.timezone;
+}
