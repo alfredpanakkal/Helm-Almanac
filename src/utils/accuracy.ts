@@ -21,3 +21,20 @@ export function maximumOrNull(values: number[]): number | null {
   const validValues = values.filter(Number.isFinite);
   return validValues.length === 0 ? null : Math.max(...validValues);
 }
+
+
+/** Returns the absolute angular difference in arcminutes; GHA uses the shortest arc. */
+export function calculateAngularDifferenceArcminutes(
+  computed: number,
+  reference: number,
+  parameter: 'gha' | 'dec'
+): number | null {
+  if (!Number.isFinite(computed) || !Number.isFinite(reference)) return null;
+  if (parameter === 'gha') {
+    if (computed < 0 || computed >= 360 || reference < 0 || reference >= 360) return null;
+    const difference = Math.abs(computed - reference);
+    return Math.min(difference, 360 - difference) * 60;
+  }
+  if (computed < -90 || computed > 90 || reference < -90 || reference > 90) return null;
+  return Math.abs(computed - reference) * 60;
+}
