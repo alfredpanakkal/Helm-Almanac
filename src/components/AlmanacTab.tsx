@@ -170,7 +170,7 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
       <section aria-labelledby="almanac-times-heading">
         <div className="flex items-center justify-between mb-2">
           <div>
-            <h2 id="almanac-times-heading" className="instrument-eyebrow flex items-center gap-1">
+            <h2 id="almanac-times-heading" className="instrument-section-heading flex items-center gap-1">
               <Clock className="w-3.5 h-3.5" /> Sunrise, Sunset &amp; Twilight
             </h2>
             {(isRiseSetLoading || isRiseSetError) && (
@@ -252,7 +252,7 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
 
       {/* 2. ALMANAC DATA (GHA & DEC TABLE) */}
       <section aria-labelledby="almanac-data-heading">
-        <h2 id="almanac-data-heading" className="instrument-eyebrow mb-2 flex items-center gap-1">
+        <h2 id="almanac-data-heading" className="instrument-section-heading mb-2 flex items-center gap-1">
           <BookOpen className="w-3.5 h-3.5" /> Daily Almanac (GHA / Declination / Alt-Az)
         </h2>
         <div className="instrument-panel p-4 sm:p-5 shadow-none overflow-x-auto">
@@ -373,7 +373,7 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
 
       {/* 3. NAVIGATIONAL STARS SELECT & DETAILS */}
       <section aria-labelledby="almanac-star-heading">
-        <h2 id="almanac-star-heading" className="instrument-eyebrow mb-2 flex items-center gap-1">
+        <h2 id="almanac-star-heading" className="instrument-section-heading mb-2 flex items-center gap-1">
           <StarIcon className="w-3.5 h-3.5" /> Selected Star Coordinates
         </h2>
         <div className="instrument-panel p-4 sm:p-5 shadow-none">
