@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ObserverPosition } from '../types';
 import { 
   MapPin, 
@@ -26,6 +26,7 @@ import {
 } from '../utils/deviceTime';
 import { loadCachedWaypoints, saveWaypointToCache, deleteWaypointFromCache, SavedWaypoint } from '../utils/storage';
 import { subscribeToDataChanges } from '../utils/localStore';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface HeaderControlsProps {
   observer: ObserverPosition;
@@ -62,6 +63,8 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
     locationOffset: number;
     deviceTzName?: string;
   } | null>(null);
+  const mismatchDialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(Boolean(mismatchModal?.isOpen), mismatchDialogRef, () => setMismatchModal(null));
 
   useEffect(() => {
     setSavedWaypoints(loadCachedWaypoints());
@@ -526,11 +529,19 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
       {/* LOCATION / IP OFFSET MISMATCH MODAL WARNING */}
       {mismatchModal?.isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
-          <div className="bg-[var(--card)] border border-[var(--brass)] rounded-xl max-w-md w-full p-5 shadow-2xl space-y-4 text-left">
+          <div
+            ref={mismatchDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="timezone-mismatch-title"
+            aria-describedby="timezone-mismatch-description"
+            tabIndex={-1}
+            className="bg-[var(--card)] border border-[var(--brass)] rounded-xl max-w-md w-full p-5 shadow-2xl space-y-4 text-left"
+          >
             <div className="flex items-start justify-between gap-3 border-b border-[var(--line)] pb-3">
               <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
                 <AlertTriangle className="w-5 h-5 shrink-0 animate-pulse" />
-                <h3 className="font-serif font-semibold text-base text-[var(--ink)]">
+                <h3 id="timezone-mismatch-title" className="font-serif font-semibold text-base text-[var(--ink)]">
                   Timezone Mismatch Detected
                 </h3>
               </div>
@@ -544,7 +555,7 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
               </button>
             </div>
 
-            <p className="text-xs text-[var(--ink-soft)] leading-relaxed font-sans">
+            <p id="timezone-mismatch-description" className="text-xs text-[var(--ink-soft)] leading-relaxed font-sans">
               Warning: Your device timezone (
               <strong className="text-[var(--ink)] font-mono font-semibold">
                 {formatUTCOffset(mismatchModal.deviceOffset)}
