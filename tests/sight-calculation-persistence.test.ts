@@ -10,8 +10,12 @@ import {
 
 class MemoryStorage {
   private values = new Map<string, string>();
+  failKey: string | null = null;
   getItem(key: string) { return this.values.get(key) ?? null; }
-  setItem(key: string, value: string) { this.values.set(key, value); }
+  setItem(key: string, value: string) {
+    if (key === this.failKey) throw new Error('Storage quota exceeded');
+    this.values.set(key, value);
+  }
   removeItem(key: string) { this.values.delete(key); }
   clear() { this.values.clear(); }
 }
@@ -111,5 +115,20 @@ describe('sight calculation persistence lifecycle', () => {
     assert.equal(storage.getItem(STORAGE_KEYS.CALCULATIONS) !== null, true);
     assert.equal(storage.getItem(STORAGE_KEYS.PREFERENCES), null);
     assert.equal(storage.getItem('firebase'), null);
+
+  it('does not report a calculation as saved when browser storage rejects the write', () => {
+    installStorage();
+    storage.failKey = STORAGE_KEYS.CALCULATIONS;
+    assert.throws(() => saveCalculation(
+      'Unsaved sight',
+      'sight',
+      '2026-01-03T00:00:00.000Z',
+      { lat: 0, lon: 0 },
+      { correctionConvention: 'us' },
+      { ho: 25 },
+    ), /Could not save the calculation to browser storage/);
+    assert.equal(loadSavedCalculations().length, 0);
+    assert.equal(loadRecentHistory().length, 0);
+  });
   });
 });
