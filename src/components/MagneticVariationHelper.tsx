@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Calculator, ChevronDown, ChevronUp } from 'lucide-react';
 import { calculateMagneticVariation, type MagneticDirection } from '../utils/magneticVariation';
 
@@ -36,6 +36,7 @@ export const MagneticVariationHelper: React.FC<MagneticVariationHelperProps> = (
 }) => {
   const now = new Date();
   const [isOpen, setIsOpen] = useState(false);
+  const wasOpen = useRef(false);
   const [referenceYear, setReferenceYear] = useState(String(now.getFullYear()));
   const [initialDegrees, setInitialDegrees] = useState(() => decimalDegreesToParts(variation).degrees);
   const [initialMinutes, setInitialMinutes] = useState(() => decimalDegreesToParts(variation).minutes);
@@ -48,7 +49,13 @@ export const MagneticVariationHelper: React.FC<MagneticVariationHelperProps> = (
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      wasOpen.current = false;
+      return;
+    }
+    if (wasOpen.current) return;
+
+    wasOpen.current = true;
     const parts = decimalDegreesToParts(variation);
     setInitialDegrees(parts.degrees);
     setInitialMinutes(parts.minutes);
@@ -56,6 +63,11 @@ export const MagneticVariationHelper: React.FC<MagneticVariationHelperProps> = (
     setResult(null);
     setError(null);
   }, [isOpen, variation, direction]);
+
+  const invalidateResult = () => {
+    setResult(null);
+    setError(null);
+  };
 
   const calculate = () => {
     try {
@@ -112,26 +124,26 @@ export const MagneticVariationHelper: React.FC<MagneticVariationHelperProps> = (
           <div className="grid grid-cols-2 gap-2">
             <label className="block text-[10px] font-mono text-[var(--ink-soft)]">
               Reference year
-              <input type="number" inputMode="numeric" value={referenceYear} onChange={event => setReferenceYear(event.target.value)} className={fieldClass} />
+              <input type="number" inputMode="numeric" value={referenceYear} onChange={event => { setReferenceYear(event.target.value); invalidateResult(); }} className={fieldClass} />
             </label>
             <label className="block text-[10px] font-mono text-[var(--ink-soft)]">
               Target year
-              <input type="number" inputMode="numeric" value={targetYear} onChange={event => setTargetYear(event.target.value)} className={fieldClass} />
+              <input type="number" inputMode="numeric" value={targetYear} onChange={event => { setTargetYear(event.target.value); invalidateResult(); }} className={fieldClass} />
             </label>
           </div>
 
           <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
             <label className="block text-[10px] font-mono text-[var(--ink-soft)]">
               Chart variation (°)
-              <input type="number" min="0" max="180" step="1" inputMode="decimal" value={initialDegrees} onChange={event => setInitialDegrees(event.target.value)} className={fieldClass} />
+              <input type="number" min="0" max="180" step="1" inputMode="decimal" value={initialDegrees} onChange={event => { setInitialDegrees(event.target.value); invalidateResult(); }} className={fieldClass} />
             </label>
             <label className="block text-[10px] font-mono text-[var(--ink-soft)]">
               Minutes (′)
-              <input type="number" min="0" max="59.999" step="0.1" inputMode="decimal" value={initialMinutes} onChange={event => setInitialMinutes(event.target.value)} className={fieldClass} />
+              <input type="number" min="0" max="59.999" step="0.1" inputMode="decimal" value={initialMinutes} onChange={event => { setInitialMinutes(event.target.value); invalidateResult(); }} className={fieldClass} />
             </label>
             <label className="block text-[10px] font-mono text-[var(--ink-soft)]">
               Initial direction
-              <select value={initialDirection} onChange={event => setInitialDirection(event.target.value as MagneticDirection)} className={fieldClass}>
+              <select value={initialDirection} onChange={event => { setInitialDirection(event.target.value as MagneticDirection); invalidateResult(); }} className={fieldClass}>
                 <option value="E">E</option>
                 <option value="W">W</option>
               </select>
@@ -141,18 +153,18 @@ export const MagneticVariationHelper: React.FC<MagneticVariationHelperProps> = (
           <div className="grid grid-cols-[1fr_auto_auto] gap-2">
             <label className="block text-[10px] font-mono text-[var(--ink-soft)]">
               Annual change (′/year)
-              <input type="number" min="0" step="0.1" inputMode="decimal" value={annualChange} onChange={event => setAnnualChange(event.target.value)} className={fieldClass} />
+              <input type="number" min="0" step="0.1" inputMode="decimal" value={annualChange} onChange={event => { setAnnualChange(event.target.value); invalidateResult(); }} className={fieldClass} />
             </label>
             <label className="block text-[10px] font-mono text-[var(--ink-soft)]">
               Change direction
-              <select value={annualDirection} onChange={event => setAnnualDirection(event.target.value as MagneticDirection)} className={fieldClass}>
+              <select value={annualDirection} onChange={event => { setAnnualDirection(event.target.value as MagneticDirection); invalidateResult(); }} className={fieldClass}>
                 <option value="E">E</option>
                 <option value="W">W</option>
               </select>
             </label>
             <label className="block text-[10px] font-mono text-[var(--ink-soft)]">
               Target month
-              <select value={targetMonth} onChange={event => setTargetMonth(event.target.value)} className={fieldClass}>
+              <select value={targetMonth} onChange={event => { setTargetMonth(event.target.value); invalidateResult(); }} className={fieldClass}>
                 {Array.from({ length: 12 }, (_, index) => (
                   <option key={index + 1} value={String(index + 1)}>
                     {new Date(2024, index, 1).toLocaleString(undefined, { month: 'short' })}
