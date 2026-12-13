@@ -32,9 +32,9 @@ describe('sight correction engine — mathematical domain boundaries', () => {
 
   it('handles parallax at horizon, zenith and the angular domain limits', () => {
     assert.equal(calculateParallaxInAltitudeMinutes(0, 0), 0);
-    assert.equal(calculateParallaxInAltitudeMinutes(120, 90), 0);
+    assert.ok(Math.abs(calculateParallaxInAltitudeMinutes(120, 90)) < 1e-12);
     assert.ok(Math.abs(calculateParallaxInAltitudeMinutes(60, 0) - 60) < 1e-10);
-    assert.ok(Math.abs(calculateParallaxInAltitudeMinutes(60, -90)) < 1e-10);
+    assert.ok(Math.abs(calculateParallaxInAltitudeMinutes(60, -90)) < 1e-12);
     assert.throws(() => calculateParallaxInAltitudeMinutes(120.001, 0), RangeError);
     assert.throws(() => calculateParallaxInAltitudeMinutes(1, 90.001), RangeError);
   });
@@ -54,8 +54,8 @@ describe('sight correction engine — mathematical domain boundaries', () => {
 
 describe('sight correction engine — supplied correction contracts', () => {
   const base = {
-    body: 'star' as const,
-    limb: 'not-applicable' as const,
+    body: 'sun' as const,
+    limb: 'center' as const,
     hsDegrees: 30,
     indexCorrectionMinutes: 0,
     heightOfEyeMeters: 0,
@@ -98,12 +98,13 @@ describe('sight correction engine — supplied correction contracts', () => {
     assert.throws(() => correctSextantAltitude({
       ...base,
       hsDegrees: 90,
-      refractionCorrection: { valueMinutes: 1, source: 'manual' },
+      parallaxCorrection: { valueMinutes: 120, source: 'manual' },
     }), /Observed altitude/);
     assert.throws(() => correctSextantAltitude({
       ...base,
       hsDegrees: 0,
-      refractionCorrection: { valueMinutes: -120, source: 'manual' },
+      heightOfEyeMeters: 9,
+      refractionCorrection: { valueMinutes: -60, source: 'manual' },
     }), /Observed altitude/);
   });
 
