@@ -76,6 +76,39 @@ function validateTransit(transit: string): asserts transit is MeridianTransit {
   }
 }
 
+export interface MeridianAltitudeFromLatitudeInput {
+  latitudeDegrees: number;
+  declinationDegrees: number;
+  transit: MeridianTransit;
+}
+
+export interface MeridianAltitudeFromLatitudeResult {
+  altitudeDegrees: number;
+  zenithDistanceDegrees: number;
+}
+
+/** Inverse meridian geometry: derives altitude from known latitude and declination. */
+export function calculateMeridianAltitudeFromLatitude(input: MeridianAltitudeFromLatitudeInput): MeridianAltitudeFromLatitudeResult {
+  if (!input || typeof input !== 'object') throw new RangeError('Meridian altitude input is required.');
+  validateTransit(input.transit);
+  if (!Number.isFinite(input.latitudeDegrees) || input.latitudeDegrees < -90 || input.latitudeDegrees > 90) {
+    throw new RangeError('Latitude must be between −90° and +90°.');
+  }
+  if (!Number.isFinite(input.declinationDegrees) || input.declinationDegrees < -90 || input.declinationDegrees > 90) {
+    throw new RangeError('Declination must be between −90° and +90°.');
+  }
+  const latitudeDeclination = input.transit === 'upper'
+    ? input.latitudeDegrees - input.declinationDegrees
+    : input.latitudeDegrees + input.declinationDegrees;
+  const altitudeDegrees = input.transit === 'upper'
+    ? 90 - Math.abs(latitudeDeclination)
+    : Math.abs(latitudeDeclination) - 90;
+  if (!Number.isFinite(altitudeDegrees) || altitudeDegrees < 0 || altitudeDegrees > 90) {
+    throw new RangeError('The selected meridian transit places the body below the visible horizon or outside the supported altitude range.');
+  }
+  return { altitudeDegrees, zenithDistanceDegrees: 90 - altitudeDegrees };
+}
+
 function normalizeCandidates(candidates: MeridianLatitudeSolution[]): MeridianLatitudeSolution[] {
   const unique: MeridianLatitudeSolution[] = [];
   for (const candidate of candidates) {
