@@ -205,7 +205,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
   const [reverseInterceptNm, setReverseInterceptNm] = useState('0');
   const [meridianAltitudeDegrees, setMeridianAltitudeDegrees] = useState('30');
   const [meridianLatitudeSource, setMeridianLatitudeSource] = useState<'dr' | 'observed'>('dr');
-  const [meridianObservedLatitudeDegrees, setMeridianObservedLatitudeDegrees] = useState('10.07');
+  const [meridianObservedLatitudeDegrees, setMeridianObservedLatitudeDegrees] = useState(() => String(observer.lat));
   const [manualCheckValue, setManualCheckValue] = useState('');
   const [timeScanStepMinutes, setTimeScanStepMinutes] = useState('2');
   const [showAdvancedCorrections, setShowAdvancedCorrections] = useState(false);
@@ -1151,7 +1151,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
               <section className="space-y-3 border-t border-[var(--line)] pt-3">
                 <h3 className="text-sm font-semibold">Select reverse calculation</h3>
                 <p className="text-xs text-[var(--ink-soft)]">Choose the sight method or calculation you want to check. Only the required inputs are shown.</p>
-                <select data-testid="sight-reverse-method" value={reverseMethod} onChange={event => setReverseMethod(event.target.value as ReverseMethod)} className="w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
+                <select data-testid="sight-reverse-method" value={reverseMethod} onChange={event => { setReverseMethod(event.target.value as ReverseMethod); setManualCheckValue(''); }} className="w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
                   <optgroup label="Sight method checks">
                     <option value="meridian-hs">Meridian Passage — expected sextant altitude (Hs) from latitude</option>
                     <option value="longitude">Longitude by Chronometer — find longitude from known Ho</option>
