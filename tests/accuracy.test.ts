@@ -4,7 +4,9 @@ import {
   averageOrNull,
   calculateAngularDifferenceArcminutes,
   circularMinuteDifference,
+  getAccuracyParameter,
   maximumOrNull,
+  parseAngularReferenceValue,
   parseLocalTimeToMinutes,
   sameCalculationInstant
 } from '../src/utils/accuracy';
@@ -99,5 +101,32 @@ describe('manual comparison observer instant', () => {
     assert.equal(sameCalculationInstant(original, { ...original, date: '2026-12-14' }), false);
     assert.equal(sameCalculationInstant(original, { ...original, time: '08:31:00' }), false);
     assert.equal(sameCalculationInstant(original, { ...original, timezone: 0 }), false);
+  });
+});
+
+
+describe('manual comparison input and body selection', () => {
+  it('forces Aries to GHA after Declination was selected', () => {
+    assert.equal(getAccuracyParameter('aries', 'dec'), 'gha');
+    assert.equal(getAccuracyParameter('sun', 'dec'), 'dec');
+    assert.equal(getAccuracyParameter('moon', 'gha'), 'gha');
+    assert.equal(getAccuracyParameter('venus', 'dec'), 'dec');
+  });
+
+  it('rejects blank, non-finite, and out-of-range reference values', () => {
+    for (const value of ['', '   ', 'not-a-number', 'Infinity', '-Infinity']) {
+      assert.equal(parseAngularReferenceValue(value, 'gha'), null, value);
+    }
+    assert.equal(parseAngularReferenceValue('-0.001', 'gha'), null);
+    assert.equal(parseAngularReferenceValue('360', 'gha'), null);
+    assert.equal(parseAngularReferenceValue('-90.001', 'dec'), null);
+    assert.equal(parseAngularReferenceValue('90.001', 'dec'), null);
+  });
+
+  it('accepts zero and inclusive declination boundaries as valid references', () => {
+    assert.equal(parseAngularReferenceValue('0', 'gha'), 0);
+    assert.equal(parseAngularReferenceValue('0', 'dec'), 0);
+    assert.equal(parseAngularReferenceValue('-90', 'dec'), -90);
+    assert.equal(parseAngularReferenceValue('90', 'dec'), 90);
   });
 });
