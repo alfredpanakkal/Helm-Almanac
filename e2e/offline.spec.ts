@@ -427,6 +427,7 @@ test('responsive app shell fits target viewports and preserves touch and motion 
     if (width < 640) {
       expect(metrics.almanacTableScrolls).toBe(true);
       expect(metrics.almanacValueWhiteSpace).toBe('nowrap');
+      await expect(page.getByText('Swipe horizontally to view all values')).toBeVisible();
     }
 
     await page.screenshot({
