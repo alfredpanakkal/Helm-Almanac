@@ -377,6 +377,7 @@ test.describe('timezone mismatch dialog accessibility', () => {
 
 test('responsive app shell fits target viewports and preserves touch and motion preferences', async ({ page }, testInfo) => {
   await openFreshApp(page);
+  await expect(page.getByText('Sunrise, Sunset & Twilight')).toBeVisible();
 
   const widths = [1440, 1024, 768, 390, 320];
   const desktopLabels = [
