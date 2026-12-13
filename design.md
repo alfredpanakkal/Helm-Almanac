@@ -123,7 +123,8 @@ Use panels to group related controls or instrument output. Do not wrap every row
 - Preserve the global `:focus-visible` outline.
 - Keep disabled controls visibly disabled.
 - Do not communicate errors or status by colour alone.
-- Preserve the star chart's marker-level keyboard focus treatment.
+- Preserve the star chart's marker-level keyboard focus treatment and keyboard selection.
+- Custom modal dialogs must expose dialog semantics, contain keyboard focus, close with Escape and restore focus to the invoking control.
 - Keep touch controls usable on narrow screens.
 - Respect `prefers-reduced-motion`; no calculation result should be delayed by animation.
 - Keep transitions short and functional. Avoid decorative motion that competes with navigation data.
