@@ -271,8 +271,8 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
       computedStr = formatNautical(computedVal, false);
     } else if (userBody === 'venus') {
       const coords = getPlanetCoordinates('venus', jdUTC);
-      computedVal = userParamType === 'gha' ? coords.gha : coords.dec;
-      computedStr = formatNautical(computedVal, userParamType === 'dec');
+      computedVal = parameter === 'gha' ? coords.gha : coords.dec;
+      computedStr = formatNautical(computedVal, parameter === 'dec');
     }
 
     if (computedVal === null || !Number.isFinite(computedVal)) {
