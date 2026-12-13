@@ -7,12 +7,6 @@
   --font-serif: "Inter", "Roboto", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Inter", "Roboto", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-
-  /* Shared type scale for instrument headings, labels and metadata. */
-  --type-section-heading: 1rem;
-  --type-subsection-heading: 0.875rem;
-  --type-eyebrow: 0.75rem;
-  --type-field-label: 0.6875rem;
 }
 
 :root {
@@ -21,6 +15,12 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+
+  /* Shared type scale for instrument headings, labels and metadata. */
+  --type-section-heading: 1rem;
+  --type-subsection-heading: 0.875rem;
+  --type-eyebrow: 0.75rem;
+  --type-field-label: 0.6875rem;
 
   /* Helmology Moss theme tokens, mapped to Almanac's existing component aliases. */
   --background: #FAFAF7;
