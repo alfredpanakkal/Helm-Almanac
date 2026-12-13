@@ -3,6 +3,7 @@ import { ObserverPosition } from './types';
 import { HeaderControls } from './components/HeaderControls';
 import { FeatureLoadErrorBoundary } from './components/FeatureLoadErrorBoundary';
 import { formatNautical } from './utils/formatNautical';
+import { formatObserverTimeLabel } from './utils/observerDisplay';
 import { Compass, MapPin, Calendar, Clock, Info, Navigation, Bookmark, Calculator } from 'lucide-react';
 import { 
   loadCachedObserver, 
@@ -141,7 +142,7 @@ export default function App() {
                 <MapPin className="w-3 h-3 text-[var(--brass)]" /> {formatNautical(observer.lat, true)} · {formatNautical(observer.lon, false)}
               </span>
               <span className="flex items-center gap-1 mt-0.5">
-                <Clock className="w-3 h-3 text-[var(--brass)]" /> {observer.date} @ {observer.time} (LMT)
+                <Clock className="w-3 h-3 text-[var(--brass)]" /> {formatObserverTimeLabel(observer.date, observer.time, observer.timezone)}
               </span>
             </div>
 
