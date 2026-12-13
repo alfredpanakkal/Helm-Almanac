@@ -304,9 +304,9 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
             />
             <button
               type="submit"
-              className="px-3 py-1.5 bg-[var(--brass)] text-[var(--on-primary)] font-semibold rounded hover:opacity-90 cursor-pointer flex items-center gap-1 text-xs transition-opacity shrink-0"
+              className="px-3 py-1.5 bg-[var(--brass)] text-[color:var(--on-primary)] font-semibold rounded hover:opacity-90 cursor-pointer flex items-center gap-1 text-xs transition-opacity shrink-0"
             >
-              {showSavedFeedback ? <Check className="w-3.5 h-3.5 text-[var(--on-primary)]" /> : <Save className="w-3.5 h-3.5" />}
+              {showSavedFeedback ? <Check className="w-3.5 h-3.5 text-[color:var(--on-primary)]" /> : <Save className="w-3.5 h-3.5" />}
               <span>{showSavedFeedback ? 'Cached!' : 'Cache Waypoint'}</span>
             </button>
           </form>
@@ -379,7 +379,7 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
       )}
 
       {!isObserverExpanded && (
-        <div className="sm:hidden mb-3 rounded-lg bg-[var(--paper-dim)] px-3 py-2 text-xs font-mono text-[var(--ink-soft)]" aria-live="polite">
+        <div data-testid="observer-mobile-summary" className="sm:hidden mb-3 rounded-lg bg-[var(--paper-dim)] px-3 py-2 text-xs font-mono text-[var(--ink-soft)]" aria-live="polite">
           <div className="font-semibold text-[var(--ink)]">{formatNautical(observer.lat, true)} · {formatNautical(observer.lon, false)}</div>
           <div>{observer.date} @ {observer.time} LT (UTC{formatUTCOffset(observer.timezone)})</div>
         </div>
@@ -630,7 +630,7 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
                   setIsAutoSynced(true);
                   setMismatchModal(null);
                 }}
-                className="min-h-11 flex-1 px-3 py-2 bg-[var(--brass)] text-[var(--on-primary)] font-semibold text-xs rounded-lg hover:opacity-90 transition-opacity cursor-pointer text-center font-mono"
+                className="min-h-11 flex-1 px-3 py-2 bg-[var(--brass)] text-[color:var(--on-primary)] font-semibold text-xs rounded-lg hover:opacity-90 transition-opacity cursor-pointer text-center font-mono"
               >
                 Use Location Offset ({formatUTCOffset(mismatchModal.locationOffset)})
               </button>
