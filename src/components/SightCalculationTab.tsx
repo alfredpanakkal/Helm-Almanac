@@ -768,7 +768,8 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
 
   const handleSave = () => {
     if (!result) return;
-    saveCalculation(
+    try {
+      saveCalculation(
       'Sight · ' + result.title,
       'sight',
       result.dateTime,
@@ -808,8 +809,13 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
       },
       { correctionConvention: result.correction ? correctionConvention : undefined, rows: result.rows, warnings: result.warnings, raw: result.raw, correction: result.correction },
       'Calculated locally in Helm Almanac. Verify against the applicable Nautical Almanac and vessel procedures.',
-    );
-    setSavedFeedback(true);
+      );
+      setSavedFeedback(true);
+      setError(null);
+    } catch (saveError) {
+      setSavedFeedback(false);
+      setError(saveError instanceof Error ? saveError.message : 'Could not save the calculation locally.');
+    }
   };
 
   const updateBody = (value: CelestialChoice) => {
