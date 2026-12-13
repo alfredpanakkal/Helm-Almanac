@@ -110,6 +110,8 @@ The names `--brass` and `--brass-line` are retained for compatibility with exist
 - `instrument-heading`: main text colour and display font stack.
 - `instrument-data`: monospace output with tabular numerals.
 - Small form labels that previously used 9px or 10px utilities are raised to the shared 11px field-label size.
+- Text inputs, selects and textareas use the shared 44px minimum control height; checkboxes, radios and range inputs are excluded.
+- Primary touch actions and the main tab strip use a 44px minimum height.
 - `surface-hover`: restrained border-colour response on hover.
 
 Use panels to group related controls or instrument output. Do not wrap every row or text block in another panel; hierarchy should come from spacing, alignment and typography as well as borders.
