@@ -10,7 +10,7 @@ import { calculateUkMoonSemidiameterMinutes, getAutomaticSightCorrections } from
 import { calculateExMeridian } from '../utils/sightCalculations/exMeridian';
 import { calculateIntercept } from '../utils/sightCalculations/interceptMethod';
 import { solveLongitudeByChronometer } from '../utils/sightCalculations/longitudeByChron';
-import { calculateMeridianLatitude, MeridianTransit } from '../utils/sightCalculations/meridianPassage';
+import { calculateMeridianAltitudeFromLatitude, calculateMeridianLatitude, MeridianTransit } from '../utils/sightCalculations/meridianPassage';
 import {
   reverseAltitudeFromIntercept,
   reverseExpectedAltitude,
@@ -28,6 +28,7 @@ type CelestialChoice = 'sun' | 'moon' | 'venus' | 'mars' | 'jupiter' | 'saturn' 
 type ReductionMethod = 'intercept' | 'longitude' | 'meridian' | 'exmeridian';
 type ReverseMethod =
   | 'expected-altitude'
+  | 'meridian-hs'
   | 'longitude'
   | 'latitude'
   | 'intercept'
@@ -156,7 +157,8 @@ function methodLabel(method: ReductionMethod): string {
 
 function reverseMethodLabel(method: ReverseMethod): string {
   const labels: Record<ReverseMethod, string> = {
-    'expected-altitude': 'Expected altitude',
+    'expected-altitude': 'Calculated altitude (Hc) from DR position and time',
+    'meridian-hs': 'Meridian Passage · expected sextant altitude (Hs)',
     longitude: 'Longitude from altitude',
     latitude: 'Latitude from meridian altitude',
     intercept: 'Observed altitude from intercept',
@@ -173,7 +175,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
   const [initialSightDefaults] = useState(() => loadSightCalculationDefaults());
   const [mode, setMode] = useState<'reduction' | 'reverse'>('reduction');
   const [reductionMethod, setReductionMethod] = useState<ReductionMethod>('intercept');
-  const [reverseMethod, setReverseMethod] = useState<ReverseMethod>('expected-altitude');
+  const [reverseMethod, setReverseMethod] = useState<ReverseMethod>('meridian-hs');
   const [body, setBody] = useState<CelestialChoice>('sun');
   const [correctionConvention, setCorrectionConvention] = useState<'us' | 'uk'>('us');
   const [starName, setStarName] = useState('Sirius');
@@ -202,6 +204,9 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
   const [reverseHcDegrees, setReverseHcDegrees] = useState('30');
   const [reverseInterceptNm, setReverseInterceptNm] = useState('0');
   const [meridianAltitudeDegrees, setMeridianAltitudeDegrees] = useState('30');
+  const [meridianLatitudeSource, setMeridianLatitudeSource] = useState<'dr' | 'observed'>('dr');
+  const [meridianObservedLatitudeDegrees, setMeridianObservedLatitudeDegrees] = useState(() => String(observer.lat));
+  const [manualCheckValue, setManualCheckValue] = useState('');
   const [timeScanStepMinutes, setTimeScanStepMinutes] = useState('2');
   const [showAdvancedCorrections, setShowAdvancedCorrections] = useState(false);
   const [showCorrectionOverrides, setShowCorrectionOverrides] = useState(false);
@@ -221,7 +226,8 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
     chronometerErrorSeconds, hsDegrees, indexCorrectionMinutes, heightOfEyeMeters,
     pressureHpa, temperatureCelsius, limb, semidiameterMinutes, semidiameterSource, horizontalParallaxMinutes, horizontalParallaxSource,
     refractionMinutes, refractionSource, bodyMeridianSide, transit, bodyBearing, exMeridianLimitMinutes,
-    targetHoDegrees, reverseHcDegrees, reverseInterceptNm, meridianAltitudeDegrees, starShaOverride, starDeclinationOverride,
+    targetHoDegrees, reverseHcDegrees, reverseInterceptNm, meridianAltitudeDegrees,
+    meridianLatitudeSource, meridianObservedLatitudeDegrees, manualCheckValue, starShaOverride, starDeclinationOverride,
     timeScanStepMinutes, observer.lat, observer.lon, observer.date, observer.time, observer.timezone,
   ]);
 
@@ -299,7 +305,13 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
   const isLimbSight = isSunOrMoon && (limb === 'lower' || limb === 'upper');
   const needsParallaxInput = body !== 'star';
   const needsUtcDate = mode === 'reduction' || (mode === 'reverse' && reverseMethod !== 'intercept');
-  const needsChronometerTime = mode === 'reduction' || (mode === 'reverse' && ['expected-altitude', 'longitude', 'latitude', 'exmeridian', 'sextant'].includes(reverseMethod));
+  const needsChronometerTime = mode === 'reduction' || (mode === 'reverse' && ['expected-altitude', 'meridian-hs', 'longitude', 'latitude', 'exmeridian', 'sextant'].includes(reverseMethod));
+  const manualCheckLabel =
+    ['meridian-hs', 'exmeridian', 'sextant'].includes(reverseMethod) ? 'Hs (decimal degrees)' :
+    reverseMethod === 'longitude' ? 'Longitude (decimal degrees; E positive)' :
+    reverseMethod === 'intercept' ? 'Ho (decimal degrees)' :
+    reverseMethod === 'latitude' ? 'Latitude (decimal degrees; N positive)' :
+    reverseMethod === 'expected-altitude' ? 'Hc (decimal degrees)' : null;
 
   const buildCorrectionInput = (includeHs = true): CorrectSextantAltitudeInput | Omit<CorrectSextantAltitudeInput, 'hsDegrees'> => {
     const input: Omit<CorrectSextantAltitudeInput, 'hsDegrees'> = {
@@ -485,6 +497,10 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
             { label: 'Signed intercept', value: parseNumber('Signed intercept', reverseInterceptNm, -10800, 10800).toFixed(2) + ' NM' },
             { label: 'Observed altitude (Ho)', value: formatDegrees(value.observedAltitudeDegrees) },
           ];
+          if (manualCheckValue.trim()) {
+            const manualHo = parseNumber('Your calculated Ho', manualCheckValue, 0, 90);
+            rows.push({ label: 'Difference from your Ho', value: ((manualHo - value.observedAltitudeDegrees) * 60).toFixed(2) + '′' });
+          }
           raw = { result: value };
         } else {
           const reverseInput = buildCorrectionInput(false) as Omit<CorrectSextantAltitudeInput, 'hsDegrees'>;
@@ -498,6 +514,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
             { label: 'Target observed altitude (Ho)', value: formatDegrees(parseNumber('Target observed altitude (Ho)', targetHoDegrees, 0, 90)) },
             { label: 'Calculated sextant altitude (Hs)', value: formatDegrees(value.hsDegrees) },
             { label: 'Apparent altitude (Ha)', value: formatDegrees(value.corrected.haDegrees) },
+            ...(manualCheckValue.trim() ? [{ label: 'Difference from your Hs', value: ((parseNumber('Your calculated Hs', manualCheckValue, 0, 90) - value.hsDegrees) * 60).toFixed(2) + '′' }] : []),
             ...(correctionConvention === 'uk' ? [{ label: 'UK Total Correction (Ha → Ho)', value: (value.corrected.mainCorrectionMinutes >= 0 ? '+' : '') + value.corrected.mainCorrectionMinutes.toFixed(3) + '′' }] : []),
           ];
           warnings.push(...value.corrected.warnings.map(item => item.message),
@@ -678,7 +695,45 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
       let diagram: DiagramData | undefined;
       let raw: Record<string, unknown>;
 
-      if (reverseMethod === 'expected-altitude') {
+      if (reverseMethod === 'meridian-hs') {
+        const latitudeDegrees = meridianLatitudeSource === 'observed'
+          ? parseNumber('Observed latitude', meridianObservedLatitudeDegrees, -90, 90)
+          : observer.lat;
+        const meridianAltitude = calculateMeridianAltitudeFromLatitude({
+          latitudeDegrees,
+          declinationDegrees: data.dec,
+          transit,
+        });
+        const meridianLha = norm360(data.gha + observer.lon);
+        const transitOffsetDegrees = transit === 'upper'
+          ? Math.min(meridianLha, 360 - meridianLha)
+          : Math.abs(180 - meridianLha);
+        const correctionInput = buildCorrectionInput(false) as Omit<CorrectSextantAltitudeInput, 'hsDegrees'>;
+        const value = reverseSextantReading({ ...correctionInput, targetHoDegrees: meridianAltitude.altitudeDegrees });
+        correction = value.corrected;
+        rows = rows.concat([
+          { label: 'Latitude used', value: formatNautical(latitudeDegrees, true) },
+          { label: 'Latitude source', value: meridianLatitudeSource === 'observed' ? 'Known observed latitude' : 'DR latitude' },
+          { label: 'Transit', value: transit === 'upper' ? 'Upper meridian' : 'Lower meridian' },
+          { label: 'Declination', value: formatDegrees(data.dec) },
+          { label: 'LHA at entered UTC', value: formatDegrees(meridianLha, 3) },
+          { label: 'Distance from selected meridian', value: formatDegrees(transitOffsetDegrees, 3) },
+          { label: 'Meridian altitude / expected Ho', value: formatDegrees(meridianAltitude.altitudeDegrees) },
+          { label: 'Apparent altitude (Ha)', value: formatDegrees(value.corrected.haDegrees) },
+          { label: 'Expected sextant altitude (Hs)', value: formatDegrees(value.hsDegrees) },
+        ]);
+        if (manualCheckValue.trim()) {
+          const manualHs = parseNumber('Your calculated Hs', manualCheckValue, 0, 90);
+          rows.push({ label: 'Difference from your Hs', value: ((manualHs - value.hsDegrees) * 60).toFixed(2) + '′' });
+        }
+        warnings = warnings.concat(
+          value.corrected.warnings.map(item => item.message),
+          ...(transitOffsetDegrees > 0.25 ? ['Entered UTC is more than one minute of time from the selected meridian. Check the meridian-passage time before relying on this result.'] : []),
+          ...(correctionConvention === 'uk' ? ['UK correction components are calculated directly; printed total-correction table lookups are not embedded. Verify any required tabular adjustment before relying on the sight.'] : []),
+          ...(body === 'venus' || body === 'mars' ? [bodyLabel + ' phase / centre-of-light correction is not applied automatically.'] : []),
+        );
+        raw = { bodyData: data, latitudeDegrees, meridianAltitude, result: value };
+      } else if (reverseMethod === 'expected-altitude') {
         const value = reverseExpectedAltitude({
           ghaDegrees: data.gha,
           declinationDegrees: data.dec,
@@ -690,6 +745,10 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
           { label: 'LHA', value: formatDegrees(value.lhaDegrees, 3) },
           { label: 'True azimuth', value: formatDegrees(value.azimuthDegrees) },
         ]);
+        if (manualCheckValue.trim()) {
+          const manualHc = parseNumber('Your calculated Hc', manualCheckValue, 0, 90);
+          rows.push({ label: 'Difference from your Hc', value: ((manualHc - value.altitudeDegrees) * 60).toFixed(2) + '′' });
+        }
         diagram = addDiagram(value.lhaDegrees, value.altitudeDegrees, value.azimuthDegrees);
         raw = { bodyData: data, result: value };
       } else if (reverseMethod === 'longitude') {
@@ -708,6 +767,13 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
             value: formatNautical(solution.longitudeDegrees, false) + ' · LHA ' + formatDegrees(solution.lhaDegrees, 3),
           })),
         ]);
+        if (manualCheckValue.trim()) {
+          const manualLongitude = parseNumber('Your calculated longitude', manualCheckValue, -180, 180);
+          value.solutions.forEach((solution, index) => rows.push({
+            label: 'Longitude difference · solution ' + (index + 1),
+            value: formatDegrees(((manualLongitude - solution.longitudeDegrees + 540) % 360) - 180, 4),
+          }));
+        }
         warnings = warnings.concat(value.warnings.map(item => item.message));
         const selected = value.solutions[0];
         if (selected) {
@@ -729,6 +795,13 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
           { label: 'Latitude solutions', value: value.solutions.map(item => formatNautical(item.latitudeDegrees, true)).join(' / ') || '—' },
           { label: 'Selected latitude', value: value.selectedLatitudeDegrees === null ? 'Ambiguous' : formatNautical(value.selectedLatitudeDegrees, true) },
         ]);
+        if (manualCheckValue.trim()) {
+          const manualLatitude = parseNumber('Your calculated latitude', manualCheckValue, -90, 90);
+          value.solutions.forEach((solution, index) => rows.push({
+            label: 'Latitude difference · solution ' + (index + 1),
+            value: formatDegrees(manualLatitude - solution.latitudeDegrees, 4),
+          }));
+        }
         warnings = warnings.concat(value.warnings.map(item => item.message));
         raw = { bodyData: data, result: value };
       } else if (reverseMethod === 'exmeridian') {
@@ -740,13 +813,26 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
           declinationDegrees: data.dec,
           transit,
         });
+        const correctionInput = buildCorrectionInput(false) as Omit<CorrectSextantAltitudeInput, 'hsDegrees'>;
+        const sextantValue = reverseSextantReading({ ...correctionInput, targetHoDegrees: value.observedAltitudeDegrees });
+        correction = sextantValue.corrected;
         rows = rows.concat([
           { label: 'Meridian altitude', value: formatDegrees(parseNumber('Meridian altitude', meridianAltitudeDegrees, -90, 90)) },
           { label: 'LHA', value: formatDegrees(value.lhaDegrees, 3) },
           { label: 'Polar angle', value: formatDegrees(value.polarAngleDegrees, 3) },
-          { label: 'Reversed observed altitude (Ho)', value: formatDegrees(value.observedAltitudeDegrees) },
+          { label: 'Expected observed altitude (Ho)', value: formatDegrees(value.observedAltitudeDegrees) },
+          { label: 'Apparent altitude (Ha)', value: formatDegrees(sextantValue.corrected.haDegrees) },
+          { label: 'Expected sextant altitude (Hs)', value: formatDegrees(sextantValue.hsDegrees) },
         ]);
-        raw = { result: value };
+        if (manualCheckValue.trim()) {
+          const manualHs = parseNumber('Your calculated Hs', manualCheckValue, 0, 90);
+          rows.push({ label: 'Difference from your Hs', value: ((manualHs - sextantValue.hsDegrees) * 60).toFixed(2) + '′' });
+        }
+        warnings = warnings.concat(
+          sextantValue.corrected.warnings.map(item => item.message),
+          ...(correctionConvention === 'uk' ? ['UK correction components are calculated directly; printed total-correction table lookups are not embedded. Verify any required tabular adjustment before relying on the sight.'] : []),
+        );
+        raw = { result: value, sextantResult: sextantValue };
       } else {
         throw new RangeError('Unsupported reverse calculation.');
       }
@@ -804,6 +890,9 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
         reverseHcDegrees,
         reverseInterceptNm,
         meridianAltitudeDegrees,
+        meridianLatitudeSource,
+        meridianObservedLatitudeDegrees,
+        manualCheckValue,
         reductionMethod,
         reverseMethod,
       },
@@ -851,7 +940,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.08fr)_minmax(300px,0.92fr)] gap-4 items-start">
         <form onSubmit={handleCalculate} className="rounded-xl border border-[var(--line)] bg-[var(--card)] p-3 sm:p-4 space-y-4">
-          {(mode === 'reduction' || reverseMethod === 'sextant') && (
+          {(mode === 'reduction' || ['sextant', 'meridian-hs', 'exmeridian'].includes(reverseMethod)) && (
           <section className="space-y-2 border-b border-[var(--line)] pb-3">
             <h3 className="text-sm font-semibold">Correction convention</h3>
             <div className="grid grid-cols-2 gap-2" role="group" aria-label="Correction convention">
@@ -903,21 +992,23 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
               )}
               {needsChronometerTime && (
                 <>
-                  <label className="text-xs text-[var(--ink-soft)]">Chronometer time (UTC)
+                  <label className="text-xs text-[var(--ink-soft)]">{mode === 'reverse' && reverseMethod === 'meridian-hs' ? 'Meridian passage time (UTC)' : 'Chronometer time (UTC)'}
                     <input type="time" step="1" value={utcTime} onChange={event => setUtcTime(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
                   </label>
                   <label className="text-xs text-[var(--ink-soft)] col-span-2">Chronometer error (seconds)
                     <input type="number" step="0.1" value={chronometerErrorSeconds} onChange={event => setChronometerErrorSeconds(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
                     <span className="block mt-1 text-[10px]">Positive = fast; the error is subtracted from the chronometer reading.</span>
                   </label>
-                  <button type="button" onClick={() => {
-                    const observerUtc = initialUtcFromObserver(observer);
-                    setUtcDate(observerUtc.date);
-                    setUtcTime(observerUtc.time);
-                    setChronometerErrorSeconds('0');
-                  }} className="col-span-2 justify-self-start text-xs text-[var(--primary)] underline underline-offset-2">
-                    Use observer clock converted to UTC
-                  </button>
+                  {!(mode === 'reverse' && reverseMethod === 'meridian-hs') && (
+                    <button type="button" onClick={() => {
+                      const observerUtc = initialUtcFromObserver(observer);
+                      setUtcDate(observerUtc.date);
+                      setUtcTime(observerUtc.time);
+                      setChronometerErrorSeconds('0');
+                    }} className="col-span-2 justify-self-start text-xs text-[var(--primary)] underline underline-offset-2">
+                      Use observer clock converted to UTC
+                    </button>
+                  )}
                 </>
               )}
             </div>
@@ -1067,22 +1158,34 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
           ) : (
             <>
               <section className="space-y-3 border-t border-[var(--line)] pt-3">
-                <h3 className="text-sm font-semibold">Reverse operation</h3>
-                <select data-testid="sight-reverse-method" value={reverseMethod} onChange={event => setReverseMethod(event.target.value as ReverseMethod)} className="w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
-                  <option value="expected-altitude">Expected altitude from position and time</option>
-                  <option value="longitude">Longitude from known Ho</option>
-                  <option value="latitude">Latitude from meridian altitude</option>
-                  <option value="intercept">Ho from Hc and intercept</option>
-                  <option value="sextant">Hs from corrected Ho</option>
-                  <option value="exmeridian">Ho from meridian altitude</option>
-                  <option value="time">Observation time from known altitude</option>
-                  <option value="meridian">Meridian passage time</option>
+                <h3 className="text-sm font-semibold">Select reverse calculation</h3>
+                <p className="text-xs text-[var(--ink-soft)]">Choose the sight method or calculation you want to check. Only the required inputs are shown.</p>
+                <select data-testid="sight-reverse-method" value={reverseMethod} onChange={event => { setReverseMethod(event.target.value as ReverseMethod); setManualCheckValue(''); }} className="w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
+                  <optgroup label="Sight method checks">
+                    <option value="meridian-hs">Meridian Passage — expected sextant altitude (Hs) from latitude</option>
+                    <option value="longitude">Longitude by Chronometer — find longitude from known Ho</option>
+                    <option value="exmeridian">Ex-Meridian — expected Ho from meridian altitude</option>
+                    <option value="intercept">Intercept — find Ho from Hc and intercept</option>
+                  </optgroup>
+                  <optgroup label="Other reverse calculations">
+                    <option value="expected-altitude">Calculate Hc from DR position and time</option>
+                    <option value="latitude">Find latitude from meridian altitude (Ho)</option>
+                    <option value="sextant">Find Hs from known Ho</option>
+                    <option value="time">Find observation time from known Ho</option>
+                    <option value="meridian">Find meridian passage time</option>
+                  </optgroup>
                 </select>
               </section>
 
               {(reverseMethod === 'longitude' || reverseMethod === 'latitude' || reverseMethod === 'time' || reverseMethod === 'sextant') && (
                 <label className="block text-xs text-[var(--ink-soft)]">Known corrected observed altitude (Ho) °
                   <input type="number" step="0.0001" value={targetHoDegrees} onChange={event => setTargetHoDegrees(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                </label>
+              )}
+              {manualCheckLabel && (
+                <label className="block text-xs text-[var(--ink-soft)]">My calculated value · optional
+                  <input type="number" step="0.0001" value={manualCheckValue} onChange={event => setManualCheckValue(event.target.value)} placeholder={manualCheckLabel} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                  <span className="mt-1 block text-[10px]">The result will show the difference from your calculation.</span>
                 </label>
               )}
               {reverseMethod === 'intercept' && (
@@ -1094,6 +1197,28 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                     <input type="number" step="0.01" value={reverseInterceptNm} onChange={event => setReverseInterceptNm(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
                   </label>
                 </div>
+              )}
+              {reverseMethod === 'meridian-hs' && (
+                <section className="space-y-3 rounded-lg bg-[var(--paper-dim)] p-3">
+                  <h4 className="text-xs font-semibold">Latitude used for the check</h4>
+                  <label className="block text-xs text-[var(--ink-soft)]">Latitude source
+                    <select data-testid="sight-meridian-latitude-source" value={meridianLatitudeSource} onChange={event => setMeridianLatitudeSource(event.target.value as 'dr' | 'observed')} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
+                      <option value="dr">Use DR latitude ({formatNautical(observer.lat, true)})</option>
+                      <option value="observed">Enter known observed latitude</option>
+                    </select>
+                  </label>
+                  {meridianLatitudeSource === 'observed' && (
+                    <label className="block text-xs text-[var(--ink-soft)]">Observed latitude (decimal degrees; N positive, S negative)
+                      <input type="number" data-testid="sight-meridian-observed-latitude" min="-90" max="90" step="0.0001" value={meridianObservedLatitudeDegrees} onChange={event => setMeridianObservedLatitudeDegrees(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
+                    </label>
+                  )}
+                  <label className="block text-xs text-[var(--ink-soft)]">Transit
+                    <select value={transit} onChange={event => setTransit(event.target.value as MeridianTransit)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]">
+                      <option value="upper">Upper meridian</option><option value="lower">Lower meridian</option>
+                    </select>
+                  </label>
+                  <p className="text-[10px] leading-relaxed text-[var(--ink-soft)]">Enter the UTC at meridian passage. The selected latitude and ephemeris declination determine the meridian altitude; the correction convention is then reversed to obtain Hs.</p>
+                </section>
               )}
               {reverseMethod === 'exmeridian' && (
                 <label className="block text-xs text-[var(--ink-soft)]">Meridian altitude °
@@ -1126,9 +1251,9 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
                   <input type="number" min="1" max="15" step="1" value={timeScanStepMinutes} onChange={event => setTimeScanStepMinutes(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
                 </label>
               )}
-              {reverseMethod === 'sextant' && (
+              {['sextant', 'meridian-hs', 'exmeridian'].includes(reverseMethod) && (
                 <section className="space-y-3 rounded-lg bg-[var(--paper-dim)] p-3">
-                  <p className="text-xs text-[var(--ink-soft)]">Enter the same corrections used in a forward sight. Hs is solved backwards from the target Ho.</p>
+                  <p className="text-xs text-[var(--ink-soft)]">{reverseMethod === 'sextant' ? 'Enter the same corrections used in a forward sight. Hs is solved backwards from the Ho you enter.' : 'Enter the same corrections used in a forward sight. The calculated Ho is passed through the correction engine in reverse to derive Hs.'}</p>
                   <div className="grid grid-cols-2 gap-3">
                     <label className="text-xs text-[var(--ink-soft)]">Index correction (′)
                       <input type="number" step="0.1" value={indexCorrectionMinutes} onChange={event => setIndexCorrectionMinutes(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>

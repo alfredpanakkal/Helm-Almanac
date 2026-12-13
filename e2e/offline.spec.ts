@@ -88,6 +88,7 @@ test('Sight Calculation loads, runs a reverse sight and remains available offlin
   await expect(page.getByTestId('sight-calculation-heading')).toBeVisible();
 
   await page.getByTestId('sight-mode-reverse').click();
+  await page.getByTestId('sight-reverse-method').selectOption('expected-altitude');
   await page.getByTestId('sight-calculate').click();
   await expect(page.getByTestId('sight-calculation-result')).toBeVisible();
   await expect(page.getByText('Computed altitude (Hc)')).toBeVisible();
@@ -325,4 +326,18 @@ test('saves the selected correction convention with the local sight calculation'
     return latest?.inputParameters?.correctionConvention;
   });
   expect(savedConvention).toBe('uk');
+});
+
+
+test('Meridian Passage reverse check calculates Hs from a known observed latitude', async ({ page }) => {
+  await openFreshApp(page);
+  await page.locator('#tab-sight').click();
+  await page.getByTestId('sight-mode-reverse').click();
+  await page.getByTestId('sight-reverse-method').selectOption('meridian-hs');
+  await page.getByTestId('sight-meridian-latitude-source').selectOption('observed');
+  await page.getByTestId('sight-meridian-observed-latitude').fill('10.07');
+  await page.getByTestId('sight-calculate').click();
+
+  await expect(page.getByTestId('sight-calculation-result')).toBeVisible();
+  await expect(page.getByText('Expected sextant altitude (Hs)', { exact: true })).toBeVisible();
 });
