@@ -54,6 +54,7 @@ describe('US and UK correction convention cross-checks', () => {
   it('does not silently treat an unspecified UK planetary applicability as either case', () => {
     assert.throws(() => correctSextantAltitude({
       body: 'planet',
+      correctionConvention: 'uk',
       limb: 'center',
       hsDegrees: 25,
       indexCorrectionMinutes: 0,
