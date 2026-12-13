@@ -16,6 +16,12 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
+  /* Shared type scale for instrument headings, labels and metadata. */
+  --type-section-heading: 1rem;
+  --type-subsection-heading: 0.875rem;
+  --type-eyebrow: 0.75rem;
+  --type-field-label: 0.6875rem;
+
   /* Helmology Moss theme tokens, mapped to Almanac's existing component aliases. */
   --background: #FAFAF7;
   --foreground: #1D211E;
@@ -139,6 +145,12 @@ textarea {
   font: inherit;
 }
 
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]),
+select,
+textarea {
+  min-height: var(--control-height);
+}
+
 button {
   color: inherit;
 }
@@ -183,11 +195,32 @@ a {
 .instrument-eyebrow {
   color: var(--ink-soft);
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: var(--type-eyebrow);
   font-weight: 500;
-  letter-spacing: 0.11em;
+  letter-spacing: 0.09em;
   line-height: 1.4;
   text-transform: uppercase;
+}
+
+.instrument-section-heading {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: var(--type-section-heading);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+/* Small uppercase form labels remain readable without enlarging badges. */
+label[class*="text-[9px]"],
+label[class*="text-[10px]"] {
+  font-size: var(--type-field-label);
+  line-height: 1.4;
+}
+
+h3[class*="text-[10px]"] {
+  font-size: var(--type-subsection-heading);
+  line-height: 1.35;
 }
 
 .instrument-heading {

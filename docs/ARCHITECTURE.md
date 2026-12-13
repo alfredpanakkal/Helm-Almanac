@@ -38,13 +38,13 @@ See [Calculations](CALCULATIONS.md) and [Data and storage](DATA-AND-STORAGE.md) 
 
 ## Styling
 
-Tailwind CSS v4 is compiled through the Vite plugin. Shared tokens and utility classes live in `src/index.css`; the visual rules are in [design.md](../design.md).
+Tailwind CSS v4 is compiled through the Vite plugin. Shared theme tokens and utility classes live in `src/index.css`; the visual rules and current token values are documented in [design.md](../design.md). The sans font stack prefers locally available Inter or Roboto and falls back to system sans-serif fonts. Numeric output uses a platform monospace stack. No remote web-font import is configured.
 
 ## Browser and network boundaries
 
 The browser provides geolocation, local storage, the system colour preference and service-worker support. Geolocation uses the browser API and requires permission. The application does not call an IP location service.
 
-The application makes no calculation API requests. Google Fonts may be requested for the Geist typefaces. The About and feedback views link to GitHub, but do not send local observer or saved-record data.
+The application makes no calculation API requests. Its configured font stacks use locally available/system fonts and do not require a font service. The About and feedback views link to GitHub, but do not send local observer or saved-record data.
 
 ## Build and hosting
 

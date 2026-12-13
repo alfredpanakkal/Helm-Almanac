@@ -108,9 +108,9 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
       {/* LEFT COLUMN: THE INTERACTIVE CELESTIAL CANVAS (7 cols) */}
       <div className="md:col-span-7 flex flex-col items-center">
         <div className="instrument-panel p-4 sm:p-5 w-full flex flex-col items-center shadow-none">
-          <div className="instrument-eyebrow mb-3 text-center">
+          <h2 className="instrument-section-heading mb-3 text-center">
             Sky View (Stereographic Polar Projection)
-          </div>
+          </h2>
 
           <div className="w-full max-w-[340px] aspect-square relative rounded-full bg-[var(--surface-muted)] border border-[var(--line)] p-2">
             <svg viewBox="0 0 300 300" className="w-full h-full select-none">
@@ -265,9 +265,9 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
       {/* RIGHT COLUMN: SEARCH CATALOGUE & STAR LIST (5 cols) */}
       <div className="md:col-span-5 flex flex-col space-y-3">
         <div className="instrument-panel p-4 sm:p-5 shadow-none flex-1 flex flex-col min-h-[400px] md:min-h-[460px]">
-          <div className="instrument-eyebrow mb-3 flex items-center gap-1">
+          <h2 className="instrument-section-heading mb-3 flex items-center gap-1">
             <Sparkles className="w-3.5 h-3.5" /> Stars Catalogue
-          </div>
+          </h2>
 
           {/* Filters and Search */}
           <div className="space-y-2 mb-3">
@@ -290,7 +290,7 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
               <button
                 aria-pressed={filterVisible}
                 onClick={() => setFilterVisible(!filterVisible)}
-                className={`text-[10px] font-mono px-2 py-1 rounded border cursor-pointer transition-all flex items-center gap-1 ${
+                className={`min-h-11 text-[10px] font-mono px-3 py-2 rounded border cursor-pointer transition-all flex items-center gap-1 ${
                   filterVisible
                     ? "bg-[var(--accent-green)] text-white border-[var(--accent-green)]"
                     : "bg-[var(--paper-dim)] border-[var(--line)] text-[var(--ink-soft)]"
@@ -312,7 +312,7 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
                   key={star.name}
                   aria-pressed={isSelected}
                   onClick={() => onSelectStar(star.name)}
-                  className={`w-full text-left py-2 px-2 flex justify-between items-center cursor-pointer hover:bg-[var(--paper-dim)] transition-colors rounded ${
+                  className={`min-h-11 w-full text-left py-2 px-2 flex justify-between items-center cursor-pointer hover:bg-[var(--paper-dim)] transition-colors rounded ${
                     isSelected ? "bg-[var(--paper-dim)]" : ""
                   }`}
                 >

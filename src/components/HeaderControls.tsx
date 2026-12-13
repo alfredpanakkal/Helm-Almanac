@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ObserverPosition } from '../types';
 import { 
   MapPin, 
@@ -26,6 +26,7 @@ import {
 } from '../utils/deviceTime';
 import { loadCachedWaypoints, saveWaypointToCache, deleteWaypointFromCache, SavedWaypoint } from '../utils/storage';
 import { subscribeToDataChanges } from '../utils/localStore';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface HeaderControlsProps {
   observer: ObserverPosition;
@@ -62,6 +63,14 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
     locationOffset: number;
     deviceTzName?: string;
   } | null>(null);
+  const mismatchDialogRef = useRef<HTMLDivElement>(null);
+  const mismatchRestoreFocusRef = useRef<HTMLElement | null>(null);
+  useDialogFocus(
+    Boolean(mismatchModal?.isOpen),
+    mismatchDialogRef,
+    () => setMismatchModal(null),
+    mismatchRestoreFocusRef,
+  );
 
   useEffect(() => {
     setSavedWaypoints(loadCachedWaypoints());
@@ -152,7 +161,8 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
   const latDMS = getDMS(observer.lat);
   const lonDMS = getDMS(observer.lon);
 
-  const getGeoLocation = () => {
+  const getGeoLocation = (event: React.MouseEvent<HTMLButtonElement>) => {
+    mismatchRestoreFocusRef.current = event.currentTarget;
     setIsLocating(true);
 
     const processPosition = (lat: number, lon: number) => {
@@ -357,9 +367,9 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
       )}
 
       {/* INPUT CONTROLS SECTION */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         {/* LEFT COLUMN: LATITUDE & LONGITUDE DMS INPUTS */}
-        <div className="grid min-w-0 grid-cols-2 gap-2 sm:gap-3">
+        <div className="grid min-w-0 grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
           {/* Latitude DMS inputs */}
           <div>
             <label className="block text-[9px] font-mono uppercase tracking-wider text-[var(--ink-soft)] mb-1 flex items-center gap-1">
@@ -466,7 +476,7 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
             <button
               type="button"
               onClick={handleReSyncDeviceClock}
-              className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--line)] bg-[var(--paper-dim)] hover:border-[var(--brass)] text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer transition-all"
+              className="min-h-11 inline-flex items-center gap-1 text-[10px] font-mono px-3 py-2 rounded border border-[var(--line)] bg-[var(--paper-dim)] hover:border-[var(--brass)] text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer transition-all"
               title="Re-sync with current live device clock"
             >
               <RotateCw className="w-2.5 h-2.5 text-[var(--brass)]" />
@@ -526,11 +536,19 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
       {/* LOCATION / IP OFFSET MISMATCH MODAL WARNING */}
       {mismatchModal?.isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn">
-          <div className="bg-[var(--card)] border border-[var(--brass)] rounded-xl max-w-md w-full p-5 shadow-2xl space-y-4 text-left">
+          <div
+            ref={mismatchDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="timezone-mismatch-title"
+            aria-describedby="timezone-mismatch-description"
+            tabIndex={-1}
+            className="bg-[var(--card)] border border-[var(--brass)] rounded-xl max-w-md w-full p-5 shadow-2xl space-y-4 text-left"
+          >
             <div className="flex items-start justify-between gap-3 border-b border-[var(--line)] pb-3">
               <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
                 <AlertTriangle className="w-5 h-5 shrink-0 animate-pulse" />
-                <h3 className="font-serif font-semibold text-base text-[var(--ink)]">
+                <h3 id="timezone-mismatch-title" className="font-serif font-semibold text-base text-[var(--ink)]">
                   Timezone Mismatch Detected
                 </h3>
               </div>
@@ -544,7 +562,7 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
               </button>
             </div>
 
-            <p className="text-xs text-[var(--ink-soft)] leading-relaxed font-sans">
+            <p id="timezone-mismatch-description" className="text-xs text-[var(--ink-soft)] leading-relaxed font-sans">
               Warning: Your device timezone (
               <strong className="text-[var(--ink)] font-mono font-semibold">
                 {formatUTCOffset(mismatchModal.deviceOffset)}
@@ -593,7 +611,7 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
                   setIsAutoSynced(true);
                   setMismatchModal(null);
                 }}
-                className="flex-1 px-3 py-2 bg-[var(--brass)] text-amber-950 font-semibold text-xs rounded-lg hover:opacity-90 transition-opacity cursor-pointer text-center font-mono"
+                className="min-h-11 flex-1 px-3 py-2 bg-[var(--brass)] text-amber-950 font-semibold text-xs rounded-lg hover:opacity-90 transition-opacity cursor-pointer text-center font-mono"
               >
                 Use Location Offset ({formatUTCOffset(mismatchModal.locationOffset)})
               </button>
@@ -611,7 +629,7 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
                   setIsAutoSynced(true);
                   setMismatchModal(null);
                 }}
-                className="flex-1 px-3 py-2 border border-[var(--line)] bg-[var(--paper-dim)] text-[var(--ink)] font-medium text-xs rounded-lg hover:border-[var(--brass)] transition-colors cursor-pointer text-center font-mono"
+                className="min-h-11 flex-1 px-3 py-2 border border-[var(--line)] bg-[var(--paper-dim)] text-[var(--ink)] font-medium text-xs rounded-lg hover:border-[var(--brass)] transition-colors cursor-pointer text-center font-mono"
               >
                 Keep Device Time ({formatUTCOffset(mismatchModal.deviceOffset)})
               </button>

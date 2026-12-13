@@ -170,7 +170,7 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
       <section aria-labelledby="almanac-times-heading">
         <div className="flex items-center justify-between mb-2">
           <div>
-            <h2 id="almanac-times-heading" className="instrument-eyebrow flex items-center gap-1">
+            <h2 id="almanac-times-heading" className="instrument-section-heading flex items-center gap-1">
               <Clock className="w-3.5 h-3.5" /> Sunrise, Sunset &amp; Twilight
             </h2>
             {(isRiseSetLoading || isRiseSetError) && (
@@ -182,7 +182,7 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
           <button
             onClick={handleSaveAlmanac}
             disabled={isRiseSetLoading || isRiseSetError}
-            className="text-[10px] font-mono px-2 py-0.5 rounded border border-[var(--line)] bg-[var(--card)] hover:border-[var(--brass)] text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer flex items-center gap-1 transition-all"
+            className="min-h-11 text-[10px] font-mono px-3 py-2 rounded border border-[var(--line)] bg-[var(--card)] hover:border-[var(--brass)] text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer flex items-center gap-1 transition-all"
             title={isRiseSetLoading ? "Waiting for rise/set calculation" : isRiseSetError ? "Rise/set calculation failed" : "Save this ephemeris calculation to My Helm"}
           >
             {savedFeedback ? (
@@ -252,11 +252,14 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
 
       {/* 2. ALMANAC DATA (GHA & DEC TABLE) */}
       <section aria-labelledby="almanac-data-heading">
-        <h2 id="almanac-data-heading" className="instrument-eyebrow mb-2 flex items-center gap-1">
+        <h2 id="almanac-data-heading" className="instrument-section-heading mb-2 flex items-center gap-1">
           <BookOpen className="w-3.5 h-3.5" /> Daily Almanac (GHA / Declination / Alt-Az)
         </h2>
         <div className="instrument-panel p-4 sm:p-5 shadow-none overflow-x-auto">
-          <table className="w-full border-collapse font-mono text-xs text-left">
+          <p className="mb-2 text-[11px] font-mono text-[var(--ink-soft)] sm:hidden">
+            Swipe horizontally to view all values
+          </p>
+          <table className="w-full min-w-[560px] border-collapse font-mono text-xs text-left whitespace-nowrap">
             <thead>
               <tr className="border-b border-[var(--line)] pb-2 text-[10px] uppercase tracking-wider text-[var(--ink-soft)]">
                 <th className="py-2">Celestial Body</th>
@@ -373,7 +376,7 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
 
       {/* 3. NAVIGATIONAL STARS SELECT & DETAILS */}
       <section aria-labelledby="almanac-star-heading">
-        <h2 id="almanac-star-heading" className="instrument-eyebrow mb-2 flex items-center gap-1">
+        <h2 id="almanac-star-heading" className="instrument-section-heading mb-2 flex items-center gap-1">
           <StarIcon className="w-3.5 h-3.5" /> Selected Star Coordinates
         </h2>
         <div className="instrument-panel p-4 sm:p-5 shadow-none">
@@ -400,7 +403,7 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
                           onSelectStar(s.name);
                           setStarSearch("");
                         }}
-                        className="w-full text-left p-2 hover:bg-[var(--paper-dim)] text-xs font-mono text-[var(--ink)] transition-colors cursor-pointer flex justify-between"
+                        className="min-h-11 w-full text-left px-3 py-2 hover:bg-[var(--paper-dim)] text-xs font-mono text-[var(--ink)] transition-colors cursor-pointer flex justify-between items-center"
                       >
                         <span>{s.name}</span>
                         <span className="text-[10px] text-[var(--ink-soft)]">mag {s.mag}</span>
@@ -419,7 +422,7 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
                   <button
                     key={name}
                     onClick={() => onSelectStar(name)}
-                    className={`text-[10px] font-mono px-2.5 py-1 rounded-full border cursor-pointer transition-all ${
+                    className={`min-h-11 text-[10px] font-mono px-3 py-2 rounded-full border cursor-pointer transition-all ${
                       selectedStarName === name
                         ? "bg-[var(--brass)] text-white border-[var(--brass)]"
                         : "bg-[var(--paper-dim)] border-[var(--line)] text-[var(--ink-soft)] hover:border-[var(--brass)]"
@@ -459,7 +462,7 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
                 </span>
               </div>
               <div className="col-span-2">
-                <button type="button" disabled={starAltAz.alt <= 0 || starAltAz.az === null} onClick={() => handleUseAzimuth(activeStar.name, starAltAz.az)} className="w-full px-3 py-2 rounded-lg border border-[var(--brass)] text-[var(--brass)] text-xs font-mono font-semibold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[var(--paper)] cursor-pointer transition-colors">
+                <button type="button" disabled={starAltAz.alt <= 0 || starAltAz.az === null} onClick={() => handleUseAzimuth(activeStar.name, starAltAz.az)} className="min-h-11 w-full px-3 py-2.5 rounded-lg border border-[var(--brass)] text-[var(--brass)] text-xs font-mono font-semibold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[var(--paper)] cursor-pointer transition-colors">
                   Use {activeStar.name} Azimuth for Compass Error
                 </button>
               </div>

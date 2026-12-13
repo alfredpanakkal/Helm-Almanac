@@ -160,12 +160,12 @@ export default function App() {
           {/* TAB NAVIGATION ROW */}
           <nav aria-label="Almanac views" className="tab-strip flex border-b border-[var(--line)] gap-1 sm:gap-2 overflow-x-auto overscroll-x-contain">
             {[
-              { id: 'almanac', label: 'Celestial Almanac', icon: Calendar },
-              { id: 'stars', label: 'Interactive Star Chart', icon: Compass },
-              { id: 'compass', label: 'Compass Error', icon: Navigation },
-              { id: 'sight', label: 'Sight Calculation', icon: Calculator },
-              { id: 'myhelm', label: 'My Helm', icon: Bookmark },
-              { id: 'about', label: 'About', icon: Info }
+              { id: 'almanac', label: 'Celestial Almanac', mobileLabel: 'Almanac', icon: Calendar },
+              { id: 'stars', label: 'Interactive Star Chart', mobileLabel: 'Stars', icon: Compass },
+              { id: 'compass', label: 'Compass Error', mobileLabel: 'Compass', icon: Navigation },
+              { id: 'sight', label: 'Sight Calculation', mobileLabel: 'Sight', icon: Calculator },
+              { id: 'myhelm', label: 'My Helm', mobileLabel: 'My Helm', icon: Bookmark },
+              { id: 'about', label: 'About', mobileLabel: 'About', icon: Info }
             ].map((tab) => {
               const Icon = tab.icon;
               return (
@@ -181,8 +181,8 @@ export default function App() {
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                  <span className="hidden sm:inline">{tab.label}</span>
-                  <span className="sm:hidden">{tab.label.split(' ').slice(-1)[0]}</span>
+                  <span className="hidden lg:inline">{tab.label}</span>
+                  <span className="lg:hidden">{tab.mobileLabel}</span>
                 </button>
               );
             })}

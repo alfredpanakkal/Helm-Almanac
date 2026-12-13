@@ -341,3 +341,132 @@ test('Meridian Passage reverse check calculates Hs from a known observed latitud
   await expect(page.getByTestId('sight-calculation-result')).toBeVisible();
   await expect(page.getByText('Expected sextant altitude (Hs)', { exact: true })).toBeVisible();
 });
+
+
+test.describe('timezone mismatch dialog accessibility', () => {
+  test.use({ timezoneId: 'UTC' });
+
+  test('traps keyboard focus, closes with Escape and restores the invoking control', async ({ page, context }) => {
+    await openFreshApp(page);
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: 14.5995, longitude: 120.9842 });
+
+    const gpsButton = page.getByRole('button', { name: 'Get GPS' });
+    await gpsButton.focus();
+    await gpsButton.click();
+
+    const dialog = page.getByRole('dialog', { name: 'Timezone Mismatch Detected' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAttribute('aria-modal', 'true');
+
+    const closeButton = dialog.getByRole('button', { name: 'Close timezone mismatch warning' });
+    const keepDeviceTimeButton = dialog.getByRole('button', { name: /Keep Device Time/ });
+
+    await expect(closeButton).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(keepDeviceTimeButton).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(closeButton).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(gpsButton).toBeFocused();
+  });
+});
+
+
+test('responsive app shell fits target viewports and preserves touch and motion preferences', async ({ page }, testInfo) => {
+  await openFreshApp(page);
+  await expect(page.getByText('Sunrise, Sunset & Twilight')).toBeVisible();
+
+  const widths = [1440, 1024, 768, 390, 320];
+  const desktopLabels = [
+    'Celestial Almanac',
+    'Interactive Star Chart',
+    'Compass Error',
+    'Sight Calculation',
+    'My Helm',
+    'About',
+  ];
+  const mobileLabels = ['Almanac', 'Stars', 'Compass', 'Sight', 'My Helm', 'About'];
+
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 900 });
+    const navigation = page.getByRole('navigation', { name: 'Almanac views' });
+    await expect(navigation).toBeVisible();
+
+    const metrics = await page.evaluate(() => {
+      const nav = document.querySelector('nav[aria-label="Almanac views"]');
+      const tabLabels = Array.from(nav?.querySelectorAll('button') ?? [])
+        .map((button) => button.innerText.trim());
+      const formControls = Array.from(document.querySelectorAll(
+        'input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]), select, textarea',
+      )).filter((element) => element.getClientRects().length > 0);
+      const touchTargets = Array.from(document.querySelectorAll(
+        '.tab-strip > button, button.min-h-11',
+      )).filter((element) => element.getClientRects().length > 0);
+      const almanacTable = document.querySelector('section[aria-labelledby="almanac-data-heading"] table');
+      const tableViewport = almanacTable?.parentElement;
+      const firstNauticalValue = almanacTable?.querySelector('tbody td:nth-child(2)');
+
+      return {
+        viewportWidth: window.innerWidth,
+        documentWidth: document.documentElement.scrollWidth,
+        tabLabels,
+        formControlHeights: formControls.map((element) => element.getBoundingClientRect().height),
+        touchTargetHeights: touchTargets.map((element) => element.getBoundingClientRect().height),
+        almanacTableScrolls: Boolean(almanacTable && tableViewport && almanacTable.scrollWidth > tableViewport.clientWidth),
+        almanacValueWhiteSpace: firstNauticalValue ? getComputedStyle(firstNauticalValue).whiteSpace : '',
+      };
+    });
+
+    expect(metrics.documentWidth).toBeLessThanOrEqual(metrics.viewportWidth);
+    expect(metrics.formControlHeights.every((height) => height >= 44)).toBe(true);
+    expect(metrics.touchTargetHeights.every((height) => height >= 44)).toBe(true);
+    expect(metrics.tabLabels).toEqual(width < 1024 ? mobileLabels : desktopLabels);
+    if (width < 640) {
+      expect(metrics.almanacTableScrolls).toBe(true);
+      expect(metrics.almanacValueWhiteSpace).toBe('nowrap');
+      await expect(page.getByText('Swipe horizontally to view all values')).toBeVisible();
+    }
+
+    await page.screenshot({
+      path: testInfo.outputPath(`viewport-${width}.png`),
+      fullPage: true,
+    });
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = 'dark';
+  });
+  await page.screenshot({
+    path: testInfo.outputPath('viewport-390-dark.png'),
+    fullPage: true,
+  });
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const motion = await page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.className = 'animate-pulse transition-all';
+    document.body.appendChild(probe);
+
+    const toMilliseconds = (value: string) => Math.max(...value.split(',').map((part) => {
+      const token = part.trim();
+      const duration = Number.parseFloat(token);
+      return token.endsWith('ms') ? duration : duration * 1000;
+    }));
+
+    const result = {
+      scrollBehavior: getComputedStyle(document.documentElement).scrollBehavior,
+      animationDuration: toMilliseconds(getComputedStyle(probe).animationDuration),
+      transitionDuration: toMilliseconds(getComputedStyle(probe).transitionDuration),
+    };
+    probe.remove();
+    return result;
+  });
+
+  expect(motion.scrollBehavior).toBe('auto');
+  expect(motion.animationDuration).toBeLessThanOrEqual(0.02);
+  expect(motion.transitionDuration).toBeLessThanOrEqual(0.02);
+});
