@@ -65,21 +65,25 @@ test('star chart points have enlarged hit areas and theme-aware active filter co
   }));
   expect(lightColors).toEqual({ foreground: 'rgb(255, 255, 255)', background: 'rgb(47, 107, 79)' });
 
-  await page.evaluate(() => {
-    const preferences = JSON.parse(localStorage.getItem('helm_preferences_cache') ?? '{}');
-    localStorage.setItem('helm_preferences_cache', JSON.stringify({ ...preferences, theme: 'dark' }));
+  const darkPage = await page.context().newPage();
+  await darkPage.addInitScript(() => {
+    localStorage.setItem('helm_preferences_cache', JSON.stringify({ theme: 'dark' }));
   });
-  await page.reload();
-  await expect(page.locator('#tab-almanac')).toBeVisible();
-  await page.locator('#tab-stars').click();
-  await expect(page.getByText('Sky View (Stereographic Polar Projection)')).toBeVisible();
-  const darkColors = await activeFilter.evaluate((element) => ({
+  await darkPage.goto('/');
+  await expect(darkPage.locator('#tab-almanac')).toBeVisible();
+  await expect(darkPage.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await darkPage.locator('#tab-stars').click();
+  await expect(darkPage.getByText('Sky View (Stereographic Polar Projection)')).toBeVisible();
+
+  const darkFilter = darkPage.getByRole('button', { name: 'Above Horizon Only' });
+  const darkColors = await darkFilter.evaluate((element) => ({
     foreground: getComputedStyle(element).color,
     background: getComputedStyle(element).backgroundColor,
   }));
   expect(darkColors).toEqual({ foreground: 'rgb(14, 18, 16)', background: 'rgb(143, 203, 168)' });
 
-  await polaris.focus();
-  await page.keyboard.press('Enter');
-  await expect(polaris).toHaveAttribute('aria-pressed', 'true');
+  const darkPolaris = darkPage.locator('g[aria-label="Select Polaris"]');
+  await darkPolaris.focus();
+  await darkPage.keyboard.press('Enter');
+  await expect(darkPolaris).toHaveAttribute('aria-pressed', 'true');
 });
