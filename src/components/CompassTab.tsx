@@ -12,7 +12,7 @@ import { Compass, Calculator, Info, Save, Check } from 'lucide-react';
 import { AmplitudeCalculationDetails, AzimuthCalculationDetails } from './CompassCalculationDetails';
 import { saveCalculation, loadDeviationCards, saveDeviationCard, deleteDeviationCard, SavedDeviationCard } from '../utils/localStore';
 import { parseBoundedNumber, isValidObserverCoordinates } from '../utils/inputValidation';
-import { calculateCompassError, calculateRequiredCompassHeading, formatOptionalVariation, interpolateDeviationCard, signedAngleDifference, normalizeHeading } from '../utils/compassError';
+import { calculateCompassError, calculateDeviationWithOptionalVariation, calculateRequiredCompassHeading, formatOptionalVariation, interpolateDeviationCard, signedAngleDifference, normalizeHeading } from '../utils/compassError';
 import { calculateTrueAmplitude, calculateAzimuthABC } from '../utils/celestialNavigation';
 
 interface CompassTabProps {
@@ -120,7 +120,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
   const quickGyroError = quickResult?.gyroError ?? null;
   const quickTrueHeading = quickResult?.trueHeading ?? null;
   const quickCompassError = quickResult?.compassError ?? null;
-  const quickDeviation = variationValue === null ? null : quickResult?.deviation ?? null;
+  const quickDeviation = calculateDeviationWithOptionalVariation(quickCompassError, variationValue, quickVariationDirection);
   const formatError = (value: number | null) => value === null ? '—' : `${Math.abs(value).toFixed(1)}° ${value >= 0 ? 'E' : 'W'}`;
   const targetDeviationValue = parseQuickAngle(targetDeviation, 180);
   const signedTargetDeviation = targetDeviationValue === null ? null :
