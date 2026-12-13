@@ -35,7 +35,7 @@ describe('reverse sextant reading integration', () => {
   });
 });
 
-  
+describe('reverse sextant reading with UK corrections', () => {
   it('round-trips the UK total-correction workflow', () => {
     const input = {
       body: 'sun' as const,
@@ -67,3 +67,4 @@ describe('reverse sextant reading integration', () => {
     assert.ok(Math.abs(reverse.hsDegrees - input.hsDegrees) < 1e-7);
     assert.ok(Math.abs(reverse.corrected.hoDegrees - forward.hoDegrees) < 1e-8);
   });
+});
