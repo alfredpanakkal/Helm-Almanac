@@ -486,6 +486,7 @@ test('magnetic variation helper stays optional and applies the calculated value 
   await page.getByLabel('Target year').fill('2026');
   await page.getByLabel('Chart variation (°)').fill('2');
   await page.getByLabel('Minutes (′)').fill('30');
+  await page.locator('#magnetic-variation-helper-panel select').nth(0).selectOption('E');
   await page.getByLabel('Annual change (′/year)').fill('5');
   await page.getByLabel('Target month').selectOption('7');
   await page.getByRole('button', { name: 'Calculate variation' }).click();
