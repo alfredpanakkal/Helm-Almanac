@@ -14,6 +14,7 @@ import { saveCalculation, loadDeviationCards, saveDeviationCard, deleteDeviation
 import { parseBoundedNumber, isValidObserverCoordinates } from '../utils/inputValidation';
 import { calculateCompassError, calculateDeviationWithOptionalVariation, calculateRequiredCompassHeading, formatOptionalVariation, interpolateDeviationCard, signedAngleDifference, normalizeHeading } from '../utils/compassError';
 import { calculateTrueAmplitude, calculateAzimuthABC } from '../utils/celestialNavigation';
+import { MagneticVariationHelper } from './MagneticVariationHelper';
 
 interface CompassTabProps {
   observer: ObserverPosition;
@@ -373,6 +374,14 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
               </select>
             </div>
           </div>
+          <MagneticVariationHelper
+            variation={quickVariation}
+            direction={quickVariationDirection}
+            onApply={(value, direction) => {
+              setQuickVariation(value);
+              setQuickVariationDirection(direction);
+            }}
+          />
 
           <div className="bg-[var(--paper-dim)] border border-[var(--line)] rounded-xl p-3 sm:p-4 space-y-3">
             <div className="flex items-center justify-between">
@@ -588,6 +597,14 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
                   </select>
                 </div>
               </div>
+              <MagneticVariationHelper
+                variation={ampVariation}
+                direction={ampVarDir}
+                onApply={(value, direction) => {
+                  setAmpVariation(value);
+                  setAmpVarDir(direction);
+                }}
+              />
 
               <button
                 onClick={calculateAmplitude}
@@ -787,6 +804,14 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
                   </select>
                 </div>
               </div>
+              <MagneticVariationHelper
+                variation={azVariation}
+                direction={azVarDir}
+                onApply={(value, direction) => {
+                  setAzVariation(value);
+                  setAzVarDir(direction);
+                }}
+              />
 
               <button
                 onClick={calculateAzimuth}
