@@ -163,7 +163,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
   };
   const handleSaveDeviationCard = () => {
     try {
-      const card = saveDeviationCard(deviationCardName, deviationCardPoints);
+      const card = saveDeviationCard(deviationCardName, deviationCardPoints, activeDeviationCardId || undefined);
       setDeviationCards(loadDeviationCards()); setActiveDeviationCardId(card.id);
       setDeviationCardFeedback('Deviation card saved');
     } catch (error) { setDeviationCardFeedback(error instanceof Error ? error.message : 'Could not save deviation card'); }
