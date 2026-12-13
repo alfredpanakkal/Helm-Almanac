@@ -373,3 +373,89 @@ test.describe('timezone mismatch dialog accessibility', () => {
     await expect(gpsButton).toBeFocused();
   });
 });
+
+
+test('responsive app shell fits target viewports and preserves touch and motion preferences', async ({ page }, testInfo) => {
+  await openFreshApp(page);
+
+  const widths = [1440, 1024, 768, 390, 320];
+  const desktopLabels = [
+    'Celestial Almanac',
+    'Interactive Star Chart',
+    'Compass Error',
+    'Sight Calculation',
+    'My Helm',
+    'About',
+  ];
+  const mobileLabels = ['Almanac', 'Stars', 'Compass', 'Sight', 'My Helm', 'About'];
+
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 900 });
+    const navigation = page.getByRole('navigation', { name: 'Almanac views' });
+    await expect(navigation).toBeVisible();
+
+    const metrics = await page.evaluate(() => {
+      const nav = document.querySelector('nav[aria-label="Almanac views"]');
+      const tabLabels = Array.from(nav?.querySelectorAll('button') ?? [])
+        .map((button) => button.innerText.trim());
+      const formControls = Array.from(document.querySelectorAll(
+        'input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]), select, textarea',
+      )).filter((element) => element.getClientRects().length > 0);
+      const touchTargets = Array.from(document.querySelectorAll(
+        '.tab-strip > button, button.min-h-11',
+      )).filter((element) => element.getClientRects().length > 0);
+
+      return {
+        viewportWidth: window.innerWidth,
+        documentWidth: document.documentElement.scrollWidth,
+        tabLabels,
+        formControlHeights: formControls.map((element) => element.getBoundingClientRect().height),
+        touchTargetHeights: touchTargets.map((element) => element.getBoundingClientRect().height),
+      };
+    });
+
+    expect(metrics.documentWidth).toBeLessThanOrEqual(metrics.viewportWidth);
+    expect(metrics.formControlHeights.every((height) => height >= 44)).toBe(true);
+    expect(metrics.touchTargetHeights.every((height) => height >= 44)).toBe(true);
+    expect(metrics.tabLabels).toEqual(width < 640 ? mobileLabels : desktopLabels);
+
+    await page.screenshot({
+      path: testInfo.outputPath(`viewport-${width}.png`),
+      fullPage: true,
+    });
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = 'dark';
+  });
+  await page.screenshot({
+    path: testInfo.outputPath('viewport-390-dark.png'),
+    fullPage: true,
+  });
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const motion = await page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.className = 'animate-pulse transition-all';
+    document.body.appendChild(probe);
+
+    const toMilliseconds = (value: string) => Math.max(...value.split(',').map((part) => {
+      const token = part.trim();
+      const duration = Number.parseFloat(token);
+      return token.endsWith('ms') ? duration : duration * 1000;
+    }));
+
+    const result = {
+      scrollBehavior: getComputedStyle(document.documentElement).scrollBehavior,
+      animationDuration: toMilliseconds(getComputedStyle(probe).animationDuration),
+      transitionDuration: toMilliseconds(getComputedStyle(probe).transitionDuration),
+    };
+    probe.remove();
+    return result;
+  });
+
+  expect(motion.scrollBehavior).toBe('auto');
+  expect(motion.animationDuration).toBeLessThanOrEqual(0.02);
+  expect(motion.transitionDuration).toBeLessThanOrEqual(0.02);
+});
