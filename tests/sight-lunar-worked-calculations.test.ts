@@ -48,6 +48,7 @@ describe('complete lunar limb worked calculations', () => {
       ...common,
       limb: 'lower',
       correctionConvention: 'uk',
+      semidiameter: { magnitudeMinutes: 15.663, source: 'computed' },
     });
     const sd = result.corrections.find(item => item.label === 'UK lunar semidiameter (lower limb)')!.valueMinutes;
 
@@ -63,6 +64,7 @@ describe('complete lunar limb worked calculations', () => {
       ...common,
       limb: 'upper',
       correctionConvention: 'uk',
+      semidiameter: { magnitudeMinutes: 15.663, source: 'computed' },
     });
     const sd = result.corrections.find(item => item.label === 'UK lunar semidiameter (upper limb)')!.valueMinutes;
 
