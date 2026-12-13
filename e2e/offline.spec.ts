@@ -504,6 +504,12 @@ test('magnetic variation helper stays optional and applies the calculated value 
   await expect(variationInput).toHaveValue('2.625');
   await expect(page.getByLabel('Variation direction')).toHaveValue('E');
 
+  await variationInput.fill('2.999999');
+  await calculateFromChart.click();
+  await expect(page.getByLabel('Chart variation (°)')).toHaveValue('3');
+  await expect(page.getByLabel('Minutes (′)')).toHaveValue('0');
+  await calculateFromChart.click();
+
   await page.getByRole('button', { name: 'Amplitude' }).click();
   await expect(page.getByRole('button', { name: 'Calculate from chart' })).toBeVisible();
 
