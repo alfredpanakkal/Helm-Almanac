@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ObserverPosition } from '../types';
 import {
   getJulianDate,
@@ -13,7 +13,7 @@ import {
   toRad
 } from '../utils/astronomy';
 import { CheckCircle, ShieldAlert, Award, Compass, RotateCcw, HelpCircle, Activity, ChevronRight, HelpCircle as HelpIcon } from 'lucide-react';
-import { averageOrNull, circularMinuteDifference, maximumOrNull, parseLocalTimeToMinutes } from '../utils/accuracy';
+import { averageOrNull, calculateAngularDifferenceArcminutes, circularMinuteDifference, getAccuracyParameter, maximumOrNull, parseAngularReferenceValue, parseLocalTimeToMinutes, sameCalculationInstant } from '../utils/accuracy';
 
 interface AccuracyTabProps {
   observer: ObserverPosition;
@@ -126,7 +126,14 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
   const [userOfficialVal, setUserOfficialVal] = useState<string>("");
   const [userParamType, setUserParamType] = useState<'gha' | 'dec'>('gha');
   const [userBody, setUserBody] = useState<'sun' | 'moon' | 'aries' | 'venus'>('sun');
-  const [userResult, setUserResult] = useState<{ computed: string; official: string; delta: string; rating: string } | null>(null);
+  const [userResult, setUserResult] = useState<{ computed: string; official: string; delta: string; rating: string; observerInstant: Pick<ObserverPosition, 'date' | 'time' | 'timezone'> } | null>(null);
+
+  // A result is valid only for the exact UTC instant used to calculate it.
+  useEffect(() => {
+    setUserResult(null);
+  }, [observer.date, observer.time, observer.timezone]);
+
+  const isUserResultCurrent = userResult !== null && sameCalculationInstant(userResult.observerInstant, observer);
 
   const activeCase = BENCHMARK_CASES.find(c => c.id === selectedCaseId) || BENCHMARK_CASES[0];
 
@@ -240,41 +247,49 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
 
   // Custom User Calibration / Cross-Check Solver
   const handleUserCrossCheck = () => {
-    const rawVal = parseFloat(userOfficialVal);
-    if (isNaN(rawVal)) {
-      alert("Enter a valid decimal reference value.");
+    const parameter = getAccuracyParameter(userBody, userParamType);
+    const rawVal = parseAngularReferenceValue(userOfficialVal, parameter);
+    if (rawVal === null) {
+      alert(parameter === 'gha'
+        ? 'Enter a valid GHA from 0° up to, but not including, 360°.'
+        : 'Enter a valid declination between 90° S and 90° N.');
       return;
     }
 
     const jdLocal = getJulianDate(observer.date, observer.time);
     const jdUTC = jdLocal - observer.timezone / 24;
 
-    let computedVal = 0;
+    let computedVal: number | null = null;
     let computedStr = "";
     let delta = 0;
 
     if (userBody === 'sun') {
       const coords = getSunCoordinates(jdUTC);
-      computedVal = userParamType === 'gha' ? coords.gha : coords.dec;
-      computedStr = formatNautical(computedVal, userParamType === 'dec');
+      computedVal = parameter === 'gha' ? coords.gha : coords.dec;
+      computedStr = formatNautical(computedVal, parameter === 'dec');
     } else if (userBody === 'moon') {
       const coords = getMoonCoordinates(jdUTC);
-      computedVal = userParamType === 'gha' ? coords.gha : coords.dec;
-      computedStr = formatNautical(computedVal, userParamType === 'dec');
+      computedVal = parameter === 'gha' ? coords.gha : coords.dec;
+      computedStr = formatNautical(computedVal, parameter === 'dec');
     } else if (userBody === 'aries') {
       computedVal = getGHAAries(jdUTC);
       computedStr = formatNautical(computedVal, false);
     } else if (userBody === 'venus') {
       const coords = getPlanetCoordinates('venus', jdUTC);
-      computedVal = userParamType === 'gha' ? coords.gha : coords.dec;
-      computedStr = formatNautical(computedVal, userParamType === 'dec');
+      computedVal = parameter === 'gha' ? coords.gha : coords.dec;
+      computedStr = formatNautical(computedVal, parameter === 'dec');
     }
 
-    if (userParamType === 'gha') {
-      delta = getAngleDiff(computedVal, rawVal) * 60;
-    } else {
-      delta = Math.abs(computedVal - rawVal) * 60;
+    if (computedVal === null || !Number.isFinite(computedVal)) {
+      alert('The app could not calculate a valid value for this comparison.');
+      return;
     }
+    const calculatedDelta = calculateAngularDifferenceArcminutes(computedVal, rawVal, parameter);
+    if (calculatedDelta === null) {
+      alert('The comparison could not be calculated from the supplied values.');
+      return;
+    }
+    delta = calculatedDelta;
 
     let rating = "Below threshold (Under 0.5′)";
     if (delta > 0.5 && delta <= 1.5) rating = "Difference within 1.5′";
@@ -284,7 +299,8 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
       computed: computedStr,
       official: `${rawVal.toFixed(3)}°`,
       delta: `${delta.toFixed(2)}′`,
-      rating
+      rating,
+      observerInstant: { date: observer.date, time: observer.time, timezone: observer.timezone }
     });
   };
 
@@ -469,7 +485,12 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
                 <select
                   id="calib-body"
                   value={userBody}
-                  onChange={(e) => setUserBody(e.target.value as any)}
+                  onChange={(e) => {
+                    const body = e.target.value as typeof userBody;
+                    setUserBody(body);
+                    setUserParamType(getAccuracyParameter(body, userParamType));
+                    setUserResult(null);
+                  }}
                   className="w-full text-xs font-mono p-2 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
                 >
                   <option value="sun">Sun</option>
@@ -487,7 +508,10 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
                   id="calib-param"
                   value={userParamType}
                   disabled={userBody === 'aries'}
-                  onChange={(e) => setUserParamType(e.target.value as any)}
+                  onChange={(e) => {
+                    setUserParamType(e.target.value as 'gha' | 'dec');
+                    setUserResult(null);
+                  }}
                   className="w-full text-xs font-mono p-2 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
                 >
                   <option value="gha">Greenwich Hour Angle (GHA)</option>
@@ -507,7 +531,10 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
                   id="calib-input"
                   placeholder="e.g. 179.236"
                   value={userOfficialVal}
-                  onChange={(e) => setUserOfficialVal(e.target.value)}
+                  onChange={(e) => {
+                    setUserOfficialVal(e.target.value);
+                    setUserResult(null);
+                  }}
                   className="flex-1 text-xs font-mono p-2 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
                 />
                 <button
@@ -522,7 +549,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
           </div>
 
           <div className="bg-[var(--paper-dim)] border border-[var(--line)] rounded-lg p-3 font-mono text-xs flex flex-col justify-between" id="manual-results-panel">
-            {userResult ? (
+            {userResult && isUserResultCurrent ? (
               <div className="space-y-2.5">
                 <div className="text-[10px] text-[var(--brass)] font-bold tracking-wider uppercase border-b border-[var(--line)] pb-1">
                   Manual Cross-Check Results
