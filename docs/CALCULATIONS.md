@@ -141,3 +141,18 @@ The intercept guide's example is internally consistent with spherical sight-redu
 The compass guide's examples use signed variation/deviation consistently. For example, true 095°, variation 7° W and deviation 2° E give magnetic 102° and compass 100°. In the azimuth example, 253.7° true minus 250.0° compass gives 3.7° E compass error; subtracting 6° W variation (−6°) gives 9.7° E deviation. These are arithmetic examples, not observations from a specified vessel or date.
 
 Use the app for learning and independent calculation checks. It is not a certified replacement for approved nautical publications, correction tables, bridge procedures or a second calculation method. Check the source and assumptions before relying on a result.
+
+
+## Reverse sight calculation
+
+The Sight Calculation workspace keeps forward sight reduction separate from reverse checks. Reverse checks are grouped by the sight method:
+
+- **Meridian Passage:** derives the geometric meridian altitude from DR latitude or a manually entered known observed latitude, the ephemeris declination and upper/lower transit. It then inverts the shared altitude-correction engine to calculate the expected sextant altitude (Hs). Enter the UTC of meridian passage; the ephemeris declination is evaluated at that time.
+- **Longitude by Chronometer:** solves longitude from corrected observed altitude (Ho), known latitude, GHA and declination. If the body's east/west side of the meridian is unknown, both valid longitude branches are shown.
+- **Ex-Meridian:** reverses the ex-meridian geometry from meridian altitude and the supplied position/time to obtain Ho, then reverses the shared correction engine to obtain Hs.
+- **Intercept:** recovers Ho from Hc and signed intercept, with positive intercept towards and negative intercept away.
+- **Other reverse calculations:** retain Hc from position/time, latitude from meridian altitude, Hs from known Ho, observation time from altitude and meridian-passage time.
+
+The optional manual-answer field compares the entered value with the calculated result. Angular differences are displayed in the relevant angular unit; Hs/Ho/Hc differences are shown in arcminutes. Longitude and latitude comparisons remain angular differences and are not presented as distance.
+
+The inverse meridian geometry is the mathematical inverse of the existing upper/lower meridian latitude solver. A lower-transit result below the visible horizon is rejected. Correction inputs continue to use the shared US or UK workflow; automatic refraction remains an approximation unless a tabular value is supplied. Verify results against the applicable Nautical Almanac and bridge procedures.
