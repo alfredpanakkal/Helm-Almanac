@@ -88,6 +88,7 @@ test('Sight Calculation loads, runs a reverse sight and remains available offlin
   await expect(page.getByTestId('sight-calculation-heading')).toBeVisible();
 
   await page.getByTestId('sight-mode-reverse').click();
+  await page.getByTestId('sight-reverse-method').selectOption('expected-altitude');
   await page.getByTestId('sight-calculate').click();
   await expect(page.getByTestId('sight-calculation-result')).toBeVisible();
   await expect(page.getByText('Computed altitude (Hc)')).toBeVisible();
@@ -338,5 +339,5 @@ test('Meridian Passage reverse check calculates Hs from a known observed latitud
   await page.getByTestId('sight-calculate').click();
 
   await expect(page.getByTestId('sight-calculation-result')).toBeVisible();
-  await expect(page.getByText('Expected sextant altitude (Hs)')).toBeVisible();
+  await expect(page.getByText('Expected sextant altitude (Hs)', { exact: true })).toBeVisible();
 });
