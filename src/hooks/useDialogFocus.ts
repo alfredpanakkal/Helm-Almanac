@@ -35,9 +35,12 @@ export function useDialogFocus(
       ? document.activeElement
       : null;
 
-    const getFocusableElements = () => Array.from(
-      dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-    ).filter((element) => !element.closest('[aria-hidden="true"]'));
+    const getFocusableElements = (): HTMLElement[] => {
+      const elements = Array.from(
+        dialog.querySelectorAll(FOCUSABLE_SELECTOR),
+      ) as HTMLElement[];
+      return elements.filter((element) => !element.closest('[aria-hidden="true"]'));
+    };
 
     const initialFocus = getFocusableElements()[0] ?? dialog;
     initialFocus.focus();
