@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   averageOrNull,
+  calculateAngularDifferenceArcminutes,
   circularMinuteDifference,
   maximumOrNull,
   parseLocalTimeToMinutes
@@ -38,5 +39,25 @@ describe('accuracy benchmark event handling', () => {
     assert.equal(maximumOrNull([1, Number.POSITIVE_INFINITY, 3]), 3);
     assert.equal(averageOrNull([Number.NaN, Number.POSITIVE_INFINITY]), null);
     assert.equal(maximumOrNull([Number.NaN, Number.NEGATIVE_INFINITY]), null);
+  });
+});
+
+
+describe('manual angular reference comparisons', () => {
+  it('uses the shortest angular difference for GHA across 000°', () => {
+    assert.equal(calculateAngularDifferenceArcminutes(359.9, 0.1, 'gha'), 12);
+    assert.equal(calculateAngularDifferenceArcminutes(10, 11, 'gha'), 60);
+  });
+
+  it('compares declination as signed angular values', () => {
+    assert.equal(calculateAngularDifferenceArcminutes(-23, -22.5, 'dec'), 30);
+    assert.equal(calculateAngularDifferenceArcminutes(-23, 22, 'dec'), 2700);
+  });
+
+  it('rejects non-finite and out-of-range reference values', () => {
+    assert.equal(calculateAngularDifferenceArcminutes(Number.NaN, 0, 'gha'), null);
+    assert.equal(calculateAngularDifferenceArcminutes(0, 360, 'gha'), null);
+    assert.equal(calculateAngularDifferenceArcminutes(91, 0, 'dec'), null);
+    assert.equal(calculateAngularDifferenceArcminutes(0, Number.POSITIVE_INFINITY, 'dec'), null);
   });
 });
