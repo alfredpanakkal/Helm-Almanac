@@ -41,6 +41,7 @@ Components should use the semantic variables rather than adding local colour val
 | `--background` | `#FAFAF7` | Page background |
 | `--foreground` | `#1D211E` | Main text |
 | `--primary` | `#2F6B4F` | Moss-green accent and active state |
+| `--on-primary` | `#FFFFFF` | Foreground text and icons on primary surfaces |
 | `--primary-soft` | `#DDEFE0` | Soft green emphasis |
 | `--muted` | `#F0F2EE` | Muted surface |
 | `--muted-foreground` | `#5D665F` | Supporting text |
@@ -57,6 +58,7 @@ Components should use the semantic variables rather than adding local colour val
 | `--background` | `#0E1210` | Graphite page background |
 | `--foreground` | `#E9EDE9` | Main text |
 | `--primary` | `#8FCBA8` | Moss-green accent and active state |
+| `--on-primary` | `#0E1210` | Foreground text and icons on primary surfaces |
 | `--primary-soft` | `#1C2A22` | Soft green emphasis |
 | `--muted` | `#1B211E` | Muted surface |
 | `--muted-foreground` | `#9FA69F` | Supporting text |
@@ -66,7 +68,7 @@ Components should use the semantic variables rather than adding local colour val
 | `--card` | `#151A17` | Raised content surface |
 | `--brass-line` | `#34483A` | Accent border |
 
-The root stylesheet also defines the light values as its fallback. The explicit `:root[data-theme="light"]` and `:root[data-theme="dark"]` selectors apply the selected theme. Theme selection is handled by the application; components must not set theme colours independently.
+Use `--on-primary` for text and icons placed directly on `--primary`; it keeps active controls readable in both themes without changing the palette. The root stylesheet also defines the light values as its fallback. The explicit `:root[data-theme="light"]` and `:root[data-theme="dark"]` selectors apply the selected theme. Theme selection is handled by the application; components must not set theme colours independently.
 
 ## Semantic aliases and layout tokens
 
