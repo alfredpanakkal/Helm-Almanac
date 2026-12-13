@@ -17,8 +17,12 @@ function decimalDegreesToParts(value: string): { degrees: string; minutes: strin
   }
 
   const totalMinutes = decimalDegrees * 60;
-  const degrees = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes - degrees * 60;
+  let degrees = Math.floor(totalMinutes / 60);
+  let minutes = Number((totalMinutes - degrees * 60).toFixed(3));
+  if (minutes >= 60) {
+    degrees += 1;
+    minutes = 0;
+  }
   return { degrees: String(degrees), minutes: minutes.toFixed(3).replace(/\.?(0+)$/, '') };
 }
 
