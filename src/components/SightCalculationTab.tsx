@@ -1253,7 +1253,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
               )}
               {['sextant', 'meridian-hs', 'exmeridian'].includes(reverseMethod) && (
                 <section className="space-y-3 rounded-lg bg-[var(--paper-dim)] p-3">
-                  <p className="text-xs text-[var(--ink-soft)]">Enter the same corrections used in a forward sight. Hs is solved backwards from the target Ho.</p>
+                  <p className="text-xs text-[var(--ink-soft)]">{reverseMethod === 'sextant' ? 'Enter the same corrections used in a forward sight. Hs is solved backwards from the Ho you enter.' : 'Enter the same corrections used in a forward sight. The calculated Ho is passed through the correction engine in reverse to derive Hs.'}</p>
                   <div className="grid grid-cols-2 gap-3">
                     <label className="text-xs text-[var(--ink-soft)]">Index correction (′)
                       <input type="number" step="0.1" value={indexCorrectionMinutes} onChange={event => setIndexCorrectionMinutes(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2.5 py-2.5 text-sm text-[var(--ink)]"/>
