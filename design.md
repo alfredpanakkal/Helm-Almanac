@@ -89,6 +89,10 @@ The stylesheet retains these aliases for existing components:
 
 Other shared values:
 
+- `--type-section-heading`: `1rem`.
+- `--type-subsection-heading`: `0.875rem`.
+- `--type-eyebrow`: `0.75rem`.
+- `--type-field-label`: `0.6875rem` (11px).
 - `--radius`: `0.75rem`.
 - `--radius-control`: panel radius minus `2px`.
 - `--content-max`: `80rem`.
