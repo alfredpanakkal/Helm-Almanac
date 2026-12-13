@@ -17,13 +17,14 @@ class MemoryStorage {
     this.values.set(key, value);
   }
   removeItem(key: string) { this.values.delete(key); }
-  clear() { this.values.clear(); }
+  clear() { this.values.clear(); this.failKey = null; }
 }
 
 const originalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
 const storage = new MemoryStorage();
 
 function installStorage(): void {
+  storage.clear();
   Object.defineProperty(globalThis, 'localStorage', {
     configurable: true,
     value: storage as unknown as Storage,
