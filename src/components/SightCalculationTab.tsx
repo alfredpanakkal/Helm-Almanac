@@ -770,10 +770,10 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
     if (!result) return;
     try {
       saveCalculation(
-      'Sight · ' + result.title,
-      'sight',
-      result.dateTime,
-      { lat: observer.lat, lon: observer.lon, timezone: observer.timezone },
+        'Sight · ' + result.title,
+        'sight',
+        result.dateTime,
+        { lat: observer.lat, lon: observer.lon, timezone: observer.timezone },
       {
         mode: result.mode,
         body,
@@ -807,8 +807,8 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition }> = ({ 
         reductionMethod,
         reverseMethod,
       },
-      { correctionConvention: result.correction ? correctionConvention : undefined, rows: result.rows, warnings: result.warnings, raw: result.raw, correction: result.correction },
-      'Calculated locally in Helm Almanac. Verify against the applicable Nautical Almanac and vessel procedures.',
+        { correctionConvention: result.correction ? correctionConvention : undefined, rows: result.rows, warnings: result.warnings, raw: result.raw, correction: result.correction },
+        'Calculated locally in Helm Almanac. Verify against the applicable Nautical Almanac and vessel procedures.',
       );
       setSavedFeedback(true);
       setError(null);
