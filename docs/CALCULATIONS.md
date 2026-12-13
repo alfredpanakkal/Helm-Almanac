@@ -76,9 +76,21 @@ Compass error = shortest signed difference (true heading - compass heading)
 Deviation = shortest signed difference (compass error - signed magnetic variation)
 ```
 
-East is positive and West is negative. Angular differences use the shortest signed difference in the range [-180°, 180°); headings are normalised to [0°, 360°). Variation is entered as a magnitude plus East/West direction. A manual variation is used; this view does not currently calculate WMM variation.
+East is positive and West is negative. Angular differences use the shortest signed difference in the range [-180°, 180°); headings are normalised to [0°, 360°). Variation is entered as a magnitude plus East/West direction. Users can enter variation directly or use the optional chart-based helper below the variation field. The helper does not calculate WMM variation.
 
 The Nautical Almanac can transfer a computed true azimuth, body name and current observer context directly into Quick Compass Error. The navigator still enters the instrument readings. Magnetic variation is optional for gyro error, true heading and compass error; it is required only to calculate deviation.
+
+#### Optional chart-based variation helper
+
+The same optional helper is available below the variation input in Quick Compass Error, Amplitude and Azimuth. It is collapsed by default and does not change the existing calculation method. A navigator can enter the variation manually or expand the helper to calculate it from chart information.
+
+```
+Target variation = initial chart variation + (annual change × elapsed years)
+```
+
+The inputs are the chart reference year, initial variation in degrees and minutes with its East/West direction, annual change in minutes per year with its own East/West direction, and target year/month. The reference epoch is January of the reference year. Elapsed time is counted in calendar months, with 12 months equal to one year; 18 months therefore equals 1.5 years. East is positive and West is negative. The result is normalised to the signed ±180° range and retains fractional minutes during calculation.
+
+Selecting **Use value** copies the calculated magnitude and direction into the existing variation field. Calculating alone does not overwrite manual input. The helper is browser-only and uses no external geomagnetic service.
 
 ### Academic methods
 
