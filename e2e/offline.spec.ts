@@ -418,7 +418,7 @@ test('responsive app shell fits target viewports and preserves touch and motion 
     expect(metrics.documentWidth).toBeLessThanOrEqual(metrics.viewportWidth);
     expect(metrics.formControlHeights.every((height) => height >= 44)).toBe(true);
     expect(metrics.touchTargetHeights.every((height) => height >= 44)).toBe(true);
-    expect(metrics.tabLabels).toEqual(width < 640 ? mobileLabels : desktopLabels);
+    expect(metrics.tabLabels).toEqual(width < 1024 ? mobileLabels : desktopLabels);
 
     await page.screenshot({
       path: testInfo.outputPath(`viewport-${width}.png`),
