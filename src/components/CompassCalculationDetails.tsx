@@ -26,7 +26,6 @@ interface AzimuthDetailsProps extends SharedProps {
 
 const fmt = (value: number, places = 7) => Number.isFinite(value) ? value.toFixed(places) : '—';
 const dms = (value: number) => {
-  const abs = Math.abs(value);
   return formatNautical(value, true);
 };
 type Vec3 = [number, number, number];
@@ -122,9 +121,9 @@ const PZXDiagram: React.FC<{ latitude: number; declination: number; zenithDistan
       <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[10px] text-[var(--ink-soft)]">
         <span>Latitude: <strong className="text-[var(--ink)]">{formatNautical(latitude, true)}</strong></span>
         <span>Declination: <strong className="text-[var(--ink)]">{formatNautical(declination, true)}</strong></span>
-        <span>PZ · Co-latitude: <strong className="text-[var(--ink)]">{pz}°</strong></span>
-        <span>PX · Polar distance: <strong className="text-[var(--ink)]">{px}°</strong></span>
-        <span>ZX · Zenith distance: <strong className="text-[var(--ink)]">{zx}°</strong></span>
+        <span>PZ · Co-latitude: <strong className="text-[var(--ink)]">{formatAngle(pz)}</strong></span>
+        <span>PX · Polar distance: <strong className="text-[var(--ink)]">{formatAngle(px)}</strong></span>
+        <span>ZX · Zenith distance: <strong className="text-[var(--ink)]">{formatAngle(zx)}</strong></span>
         <span>P angle: <strong className="text-[var(--ink)]">{formatAngle(pAngle)}</strong></span>
         <span>True azimuth: <strong className="text-[var(--ink)]">{formatAngle(azimuth)} T</strong></span>
       </div>
