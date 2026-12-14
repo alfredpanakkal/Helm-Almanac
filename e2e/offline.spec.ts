@@ -562,3 +562,62 @@ test('angular display preference updates the shared observer header immediately'
   await formatSelect.selectOption('ddm');
   await expect(observerHeader.getByText(/10° 4\.2′ N/)).toBeVisible();
 });
+
+
+test('restores the same saved Quick Compass observation repeatedly without changing its stored record', async ({ page }) => {
+  await openFreshApp(page);
+  await page.locator('#tab-compass').click();
+
+  const quickInputs = page.locator('section[aria-labelledby="quick-compass-heading"] input[type="number"]');
+  await quickInputs.nth(0).fill('247.2');
+  await quickInputs.nth(1).fill('247');
+  await quickInputs.nth(2).fill('218');
+  await quickInputs.nth(3).fill('225');
+  await page.locator('#quick-magnetic-variation').fill('2.6');
+  await page.locator('#quick-magnetic-variation-direction').selectOption('W');
+  await page.getByRole('button', { name: 'Save observation' }).click();
+
+  const savedRecordBeforeRestore = await page.evaluate(() => {
+    const calculations = JSON.parse(localStorage.getItem('helm_calculations_cache') || '[]');
+    const calculation = calculations.find((item: { title?: string }) => item.title === 'Quick Compass Error');
+    return calculation ? JSON.stringify(calculation) : null;
+  });
+  expect(savedRecordBeforeRestore).not.toBeNull();
+
+  const restoreSavedCalculation = async () => {
+    await page.locator('#tab-myhelm').click();
+    await page.getByRole('button', { name: /Calculations/ }).click();
+    await page.getByRole('button', { name: 'Restore Inputs' }).click();
+  };
+
+  const expectOriginalInputs = async () => {
+    const restoredInputs = page.locator('section[aria-labelledby="quick-compass-heading"] input[type="number"]');
+    await expect(restoredInputs.nth(0)).toHaveValue('247.2');
+    await expect(restoredInputs.nth(1)).toHaveValue('247');
+    await expect(restoredInputs.nth(2)).toHaveValue('218');
+    await expect(restoredInputs.nth(3)).toHaveValue('225');
+    await expect(page.locator('#quick-magnetic-variation')).toHaveValue('2.6');
+    await expect(page.locator('#quick-magnetic-variation-direction')).toHaveValue('W');
+  };
+
+  await restoreSavedCalculation();
+  await expectOriginalInputs();
+
+  // Change the live form, then restore the exact same saved record again.
+  const liveInputs = page.locator('section[aria-labelledby="quick-compass-heading"] input[type="number"]');
+  await liveInputs.nth(0).fill('111.1');
+  await liveInputs.nth(1).fill('110');
+  await liveInputs.nth(2).fill('100');
+  await liveInputs.nth(3).fill('99');
+  await page.locator('#quick-magnetic-variation').fill('1.5');
+
+  await restoreSavedCalculation();
+  await expectOriginalInputs();
+
+  const savedRecordAfterRestore = await page.evaluate(() => {
+    const calculations = JSON.parse(localStorage.getItem('helm_calculations_cache') || '[]');
+    const calculation = calculations.find((item: { title?: string }) => item.title === 'Quick Compass Error');
+    return calculation ? JSON.stringify(calculation) : null;
+  });
+  expect(savedRecordAfterRestore).toBe(savedRecordBeforeRestore);
+});
