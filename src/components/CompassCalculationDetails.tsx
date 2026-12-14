@@ -85,7 +85,7 @@ const PZXDiagram: React.FC<{ latitude: number; declination: number; zenithDistan
   const onPointerDown=(e: React.PointerEvent<SVGSVGElement>)=>{e.currentTarget.setPointerCapture(e.pointerId);setDrag({x:e.clientX,y:e.clientY,yaw:rotation.yaw,pitch:rotation.pitch});};
   const onPointerMove=(e: React.PointerEvent<SVGSVGElement>)=>{if(!drag)return;setRotation({yaw:drag.yaw+(e.clientX-drag.x)*0.009,pitch:Math.max(-1.45,Math.min(1.45,drag.pitch+(e.clientY-drag.y)*0.009))});};
   const stopDrag=()=>setDrag(null);
-  const pz=(90-Math.abs(latitude)).toFixed(1), px=(90-declination*hemisphere).toFixed(1), zx=zenithDistance.toFixed(1);
+  const pz = 90 - Math.abs(latitude), px = 90 - declination * hemisphere, zx = zenithDistance;
   const label=(pt:{x:number;y:number;z:number},name:string,desc:string,anchor:'start'|'end'='start')=>(
     <g transform={`translate(${pt.x} ${pt.y})`} fontSize="10" fontWeight="700" fill="currentColor" pointerEvents="none">
       <circle r="4" fill="var(--brass)" stroke="var(--card)" strokeWidth="1"/>
