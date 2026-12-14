@@ -92,6 +92,17 @@ describe('local backup restore', () => {
     ]);
   });
 
+  it('validates version 2 deviation cards and requires the active card to exist', () => {
+    const card = { id: 'ship-1', name: 'MV Test', points: [{ heading: 0, deviation: 1 }, { heading: 180, deviation: -1 }] };
+    const backup = { version: 2, exportedAt: '2026-12-14T00:00:00.000Z', data: {
+      helm_deviation_cards: [card],
+      helm_active_deviation_card: 'ship-1'
+    } };
+    assert.equal(validateLocalBackup(backup), true);
+    assert.equal(validateLocalBackup({ ...backup, data: { ...backup.data, helm_active_deviation_card: 'missing' } }), false);
+    assert.equal(validateLocalBackup({ ...backup, data: { ...backup.data, helm_deviation_cards: [{ ...card, points: [{ heading: 0, deviation: 1 }, { heading: 0, deviation: 2 }] }] } }), false);
+  });
+
   it('keeps device deviation cards when importing a version 1 backup', () => {
     const { values, storage } = createMemoryStorage();
     values.set('helm_deviation_cards', JSON.stringify([{ id: 'ship-1', name: 'MV Test', points: [{ heading: 0, deviation: 1 }, { heading: 180, deviation: -1 }] }]));
