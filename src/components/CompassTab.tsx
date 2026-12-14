@@ -35,7 +35,15 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
       'compass',
       `${observer.date} ${observer.time}`,
       { lat: observer.lat, lon: observer.lon, timezone: observer.timezone },
-      { method, date: observer.date, time: observer.time, ...inputs },
+      {
+        method,
+        date: observer.date,
+        time: observer.time,
+        lat: observer.lat,
+        lon: observer.lon,
+        timezone: observer.timezone,
+        ...inputs
+      },
       summary,
       `Calculated via ${method.toUpperCase()} method`
     );
@@ -284,13 +292,16 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
     restoredAmplitudeContextRef.current = `${asText(inputs.ampBody, 'sun')}|${observer.date}|${observer.time}`;
     restoredAzimuthContextRef.current = `${asText(inputs.azBody, 'sun')}|${observer.date}|${observer.time}`;
     setMethod(inputs.method === 'amplitude' || inputs.method === 'azimuth' ? inputs.method : 'quick');
-    setQuickBody(asText(inputs.quickBody, ''));
-    setQuickTrueBearing(asText(inputs.quickTrueBearing, ''));
-    setQuickGyroBearing(asText(inputs.quickGyroBearing, ''));
-    setQuickGyroHeading(asText(inputs.quickGyroHeading, ''));
-    setQuickCompassHeading(asText(inputs.quickCompassHeading, ''));
-    setQuickVariation(asText(inputs.quickVariation, ''));
-    setQuickVariationDirection(inputs.quickVariationDirection === 'E' ? 'E' : 'W');
+    // Accept the canonical quick-* snapshot and older generic field names.
+    // Empty strings are intentional saved values; zero must never be treated as missing.
+    setQuickBody(asText(inputs.quickBody ?? inputs.body, ''));
+    setQuickTrueBearing(asText(inputs.quickTrueBearing ?? inputs.trueBearing ?? inputs.bearing, ''));
+    setQuickGyroBearing(asText(inputs.quickGyroBearing ?? inputs.gyroBearing, ''));
+    setQuickGyroHeading(asText(inputs.quickGyroHeading ?? inputs.gyroHeading, ''));
+    setQuickCompassHeading(asText(inputs.quickCompassHeading ?? inputs.compassHeading ?? inputs.heading, ''));
+    setQuickVariation(asText(inputs.quickVariation ?? inputs.variation, ''));
+    const savedVariationDirection = inputs.quickVariationDirection ?? inputs.variationDirection;
+    setQuickVariationDirection(savedVariationDirection === 'E' ? 'E' : 'W');
     setAmpBody(asText(inputs.ampBody, 'sun'));
     setAmpDecDeg(asText(inputs.ampDecDeg, '20'));
     setAmpDecMin(asText(inputs.ampDecMin, '51.2'));
