@@ -15,6 +15,7 @@ import { saveCalculation, loadDeviationCards, saveDeviationCard, deleteDeviation
 import { parseBoundedNumber, isValidObserverCoordinates } from '../utils/inputValidation';
 import { calculateCompassError, calculateDeviationWithOptionalVariation, calculateRequiredCompassHeading, formatOptionalVariation, interpolateDeviationCard, signedAngleDifference, normalizeHeading } from '../utils/compassError';
 import { calculateTrueAmplitude, calculateAzimuthABC } from '../utils/celestialNavigation';
+import { normalizeQuickCompassRestoreInputs } from '../utils/compassErrorRestoration';
 import { MagneticVariationHelper } from './MagneticVariationHelper';
 
 interface CompassTabProps {
@@ -292,16 +293,15 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
     restoredAmplitudeContextRef.current = `${asText(inputs.ampBody, 'sun')}|${observer.date}|${observer.time}`;
     restoredAzimuthContextRef.current = `${asText(inputs.azBody, 'sun')}|${observer.date}|${observer.time}`;
     setMethod(inputs.method === 'amplitude' || inputs.method === 'azimuth' ? inputs.method : 'quick');
-    // Accept the canonical quick-* snapshot and older generic field names.
-    // Empty strings are intentional saved values; zero must never be treated as missing.
-    setQuickBody(asText(inputs.quickBody ?? inputs.body, ''));
-    setQuickTrueBearing(asText(inputs.quickTrueBearing ?? inputs.trueBearing ?? inputs.bearing, ''));
-    setQuickGyroBearing(asText(inputs.quickGyroBearing ?? inputs.gyroBearing, ''));
-    setQuickGyroHeading(asText(inputs.quickGyroHeading ?? inputs.gyroHeading, ''));
-    setQuickCompassHeading(asText(inputs.quickCompassHeading ?? inputs.compassHeading ?? inputs.heading, ''));
-    setQuickVariation(asText(inputs.quickVariation ?? inputs.variation, ''));
-    const savedVariationDirection = inputs.quickVariationDirection ?? inputs.variationDirection;
-    setQuickVariationDirection(savedVariationDirection === 'E' ? 'E' : 'W');
+    // Normalize both current snapshots and older saved field names.
+    const quickInputs = normalizeQuickCompassRestoreInputs(inputs);
+    setQuickBody(quickInputs.body);
+    setQuickTrueBearing(quickInputs.trueBearing);
+    setQuickGyroBearing(quickInputs.gyroBearing);
+    setQuickGyroHeading(quickInputs.gyroHeading);
+    setQuickCompassHeading(quickInputs.compassHeading);
+    setQuickVariation(quickInputs.variation);
+    setQuickVariationDirection(quickInputs.variationDirection);
     setAmpBody(asText(inputs.ampBody, 'sun'));
     setAmpDecDeg(asText(inputs.ampDecDeg, '20'));
     setAmpDecMin(asText(inputs.ampDecMin, '51.2'));
