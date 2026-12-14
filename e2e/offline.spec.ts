@@ -75,12 +75,14 @@ test('My Helm saves a deviation card and Compass Error uses it as the reference'
   const compassCard = page.getByLabel('Select active ship deviation card');
   await expect(compassCard).toHaveValue(activeCardId);
 
-  await page.getByLabel('True bearing / azimuth (°T)').fill('120');
-  await page.getByLabel('Gyro bearing (°G)').fill('119');
-  await page.getByLabel('Gyro heading (°G)').fill('100');
-  await page.getByLabel('Compass heading (°C)').fill('99');
-  await page.getByLabel('Magnetic variation (°)').fill('1');
-  await page.getByLabel('Variation direction').selectOption('E');
+  const quickInputs = page.locator('section[aria-labelledby="quick-compass-heading"] input[type="number"]');
+  await expect(quickInputs).toHaveCount(5);
+  await quickInputs.nth(0).fill('120');
+  await quickInputs.nth(1).fill('119');
+  await quickInputs.nth(2).fill('100');
+  await quickInputs.nth(3).fill('99');
+  await page.locator('#quick-magnetic-variation').fill('1');
+  await page.locator('#quick-magnetic-variation-direction').selectOption('E');
 
   await expect(page.getByTestId('deviation-card-comparison')).toBeVisible();
   await expect(page.getByText(/Ship card deviation at/)).toBeVisible();
