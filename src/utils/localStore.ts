@@ -13,7 +13,8 @@ export const STORAGE_KEYS = {
   VESSELS: 'helm_vessels_cache',
   PREFERENCES: 'helm_preferences_cache',
   SIGHT_CALCULATION_DEFAULTS: 'helm_sight_calculation_defaults',
-  DEVIATION_CARDS: 'helm_deviation_cards'
+  DEVIATION_CARDS: 'helm_deviation_cards',
+  ACTIVE_DEVIATION_CARD: 'helm_active_deviation_card'
 } as const;
 
 type DataChangeListener = (collectionName: string) => void;
@@ -290,4 +291,15 @@ export function saveDeviationCard(name: string, points: SavedDeviationCard['poin
 
 export function deleteDeviationCard(id: string): void {
   writeValue(STORAGE_KEYS.DEVIATION_CARDS, loadDeviationCards().filter(card => card.id !== id), 'deviation-cards');
+}
+
+
+export function loadActiveDeviationCardId(storage: Pick<Storage, 'getItem'> = localStorage): string {
+  try { return storage.getItem(STORAGE_KEYS.ACTIVE_DEVIATION_CARD) || ''; } catch { return ''; }
+}
+
+export function saveActiveDeviationCardId(id: string, storage: Pick<Storage, 'setItem'> = localStorage): void {
+  if (id) storage.setItem(STORAGE_KEYS.ACTIVE_DEVIATION_CARD, id);
+  else if ('removeItem' in storage) (storage as Pick<Storage, 'removeItem'>).removeItem(STORAGE_KEYS.ACTIVE_DEVIATION_CARD);
+  notifyLocalDataChange('deviation-cards');
 }
