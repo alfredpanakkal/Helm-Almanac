@@ -33,11 +33,13 @@ export function restoreObserverFromCalculation(
     lon = savedPositionLon;
   }
 
-  const savedTimezone = parseFiniteNumber(inputs.timezone) ??
-    parseFiniteNumber(calculation.observerPosition?.timezone);
-  const timezone = savedTimezone !== null && isValidUtcOffset(savedTimezone)
-    ? savedTimezone
-    : current.timezone;
+  const timezoneCandidates = [
+    parseFiniteNumber(inputs.timezone),
+    parseFiniteNumber(calculation.observerPosition?.timezone),
+  ];
+  const timezone = timezoneCandidates.find((value): value is number =>
+    value !== null && isValidUtcOffset(value),
+  ) ?? current.timezone;
   const date = isValidDateString(inputs.date) ? inputs.date : current.date;
   const time = isValidTimeString(inputs.time) ? inputs.time : current.time;
 
