@@ -83,4 +83,30 @@ describe('quick compass saved-input restoration', () => {
       resultSummary: { Variation: 'Not entered' },
     }).variation, '');
   });
+
+
+  it('converts legacy DDM and DMS summary angles to decimal form values', () => {
+    const ddm = normalizeQuickCompassRestoreInputs({
+      inputParameters: { method: 'quick' },
+      resultSummary: {
+        TrueBearing: '247° 12.0′',
+        GyroBearing: '247° 00.0′',
+        GyroHeading: '218° 00.0′',
+        CompassHeading: '225° 00.0′',
+        Variation: '2.6° W',
+      },
+    });
+    assert.equal(ddm.trueBearing, '247.2');
+    assert.equal(ddm.gyroBearing, '247');
+    assert.equal(ddm.gyroHeading, '218');
+    assert.equal(ddm.compassHeading, '225');
+    assert.equal(ddm.variation, '2.6');
+    assert.equal(ddm.variationDirection, 'W');
+
+    const dms = normalizeQuickCompassRestoreInputs({
+      inputParameters: { method: 'quick' },
+      resultSummary: { TrueBearing: '247° 12′ 00″' },
+    });
+    assert.equal(dms.trueBearing, '247.2');
+  });
 });
