@@ -120,8 +120,8 @@ const PZXDiagram: React.FC<{ latitude: number; declination: number; zenithDistan
         <text x="160" y="218" textAnchor="middle" fontSize="9" fill="var(--ink-soft)" pointerEvents="none">Drag to rotate · dashed arcs are on the far side</text>
       </svg>
       <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[10px] text-[var(--ink-soft)]">
-        <span>Latitude: <strong className="text-[var(--ink)]">{Math.abs(latitude).toFixed(1)}° {latitude>=0?'N':'S'}</strong></span>
-        <span>Declination: <strong className="text-[var(--ink)]">{Math.abs(declination).toFixed(1)}° {declination>=0?'N':'S'}</strong></span>
+        <span>Latitude: <strong className="text-[var(--ink)]">{formatNautical(latitude, true)}</strong></span>
+        <span>Declination: <strong className="text-[var(--ink)]">{formatNautical(declination, true)}</strong></span>
         <span>PZ · Co-latitude: <strong className="text-[var(--ink)]">{pz}°</strong></span>
         <span>PX · Polar distance: <strong className="text-[var(--ink)]">{px}°</strong></span>
         <span>ZX · Zenith distance: <strong className="text-[var(--ink)]">{zx}°</strong></span>
