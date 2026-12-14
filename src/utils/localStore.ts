@@ -257,7 +257,8 @@ export function loadDeviationCards(storage: Pick<Storage, 'getItem'> = localStor
     card && typeof card.id === 'string' && typeof card.name === 'string' &&
     Array.isArray(card.points) && card.points.length >= 2 &&
     card.points.every(point => Number.isFinite(point?.heading) && point.heading >= 0 && point.heading < 360 &&
-      Number.isFinite(point?.deviation) && Math.abs(point.deviation) <= 180)
+      Number.isFinite(point?.deviation) && Math.abs(point.deviation) <= 180) &&
+    new Set(card.points.map(point => Number(point.heading.toFixed(4)))).size === card.points.length
   );
 }
 
