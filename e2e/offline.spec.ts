@@ -101,6 +101,7 @@ test('My Helm saves a deviation card and Compass Error uses it as the reference'
 });
  
 test('restores a saved sight refraction override with its advanced field visible', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await openFreshApp(page);
   await page.locator('#tab-sight').click();
 
@@ -118,9 +119,15 @@ test('restores a saved sight refraction override with its advanced field visible
   await expect(page.getByRole('button', { name: 'Hide atmospheric and tabular corrections' })).toBeVisible();
   await expect(page.getByLabel('Tabular refraction (′)')).toHaveValue('-1.2');
   await expect(page.getByRole('button', { name: 'Show SD/HP overrides' })).toBeVisible();
+
+  await page.locator('#tab-myhelm').click();
+  await page.getByRole('button', { name: /Calculations/ }).click();
+  await page.getByRole('button', { name: 'Restore Inputs' }).click();
+  await expect(page.getByLabel('Tabular refraction (′)')).toHaveValue('-1.2');
 });
 
 test('restores all saved Quick Compass Error inputs', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await openFreshApp(page);
   await page.locator('#tab-compass').click();
 
