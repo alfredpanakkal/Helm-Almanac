@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateCompassError, calculateDeviationWithOptionalVariation, calculateRequiredCompassHeading, formatOptionalVariation, interpolateDeviationCard, signedAngleDifference } from '../src/utils/compassError';
+import { calculateCompassError, calculateDeviationWithOptionalVariation, calculateRequiredCompassHeading, calculateCompassHeadingFromDeviationCard, formatOptionalVariation, interpolateDeviationCard, signedAngleDifference } from '../src/utils/compassError';
 
 describe('optional variation formatting', () => {
   it('formats an omitted variation without throwing', () => {
