@@ -23,7 +23,7 @@ import {
 } from '../utils/sightCalculations/reverseCalculations';
 import { CorrectSextantAltitudeInput, CorrectedSextantAltitude } from '../utils/sightCalculations/types';
 import { SightPZXDiagram } from './SightPZXDiagram';
-import { matchesRestoredCorrectionContext } from '../utils/sightCalculations/restoration';
+import { hasRestoredRefractionOverride, matchesRestoredCorrectionContext } from '../utils/sightCalculations/restoration';
 
 type CelestialChoice = 'sun' | 'moon' | 'venus' | 'mars' | 'jupiter' | 'saturn' | 'star';
 type ReductionMethod = 'intercept' | 'longitude' | 'meridian' | 'exmeridian';
@@ -344,8 +344,8 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition; restore
     setMeridianObservedLatitudeDegrees(asText(inputs.meridianObservedLatitudeDegrees, String(observer.lat)));
     setManualCheckValue(asText(inputs.manualCheckValue, ''));
     setTimeScanStepMinutes(asText(inputs.timeScanStepMinutes, '2'));
-    setShowAdvancedCorrections(false);
-    setShowCorrectionOverrides(Boolean(inputs.semidiameterMinutes || inputs.horizontalParallaxMinutes || inputs.refractionMinutes));
+    setShowAdvancedCorrections(hasRestoredRefractionOverride(inputs));
+    setShowCorrectionOverrides(Boolean(inputs.semidiameterMinutes || inputs.horizontalParallaxMinutes));
     setResult(null);
     setError(null);
   }, [restoreRequest?.id]);
