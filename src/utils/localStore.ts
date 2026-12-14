@@ -278,6 +278,7 @@ export function saveDeviationCard(name: string, points: SavedDeviationCard['poin
   });
   const cards = loadDeviationCards();
   const existing = cards.find(card => card.id === existingId);
+  if (!existing && cards.length >= 20) throw new RangeError('You can save up to 20 deviation cards. Delete an older card before adding another.');
   const now = new Date().toISOString();
   const card: SavedDeviationCard = {
     id: existing?.id || `devcard_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
