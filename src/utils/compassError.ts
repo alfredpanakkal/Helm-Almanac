@@ -85,6 +85,40 @@ export function calculateRequiredCompassHeading(
   return normalizeHeading(trueHeading - variation - targetDeviation);
 }
 
+/** Solve true heading = compass heading + variation + card deviation. */
+export function calculateCompassHeadingFromDeviationCard(
+  trueHeading: number,
+  variation: number,
+  points: DeviationCardPoint[]
+): number {
+  if (!Number.isFinite(trueHeading) || trueHeading < 0 || trueHeading > 360 ||
+      !Number.isFinite(variation) || Math.abs(variation) > 180) {
+    throw new RangeError('True heading and signed variation are outside their valid ranges.');
+  }
+  if (points.length < 2) throw new RangeError('At least two deviation-card points are required.');
+  const residual = (compassHeading: number) => {
+    const deviation = interpolateDeviationCard(compassHeading, points);
+    return Math.abs(signedAngleDifference(normalizeHeading(compassHeading + variation + deviation), trueHeading));
+  };
+  let best = 0;
+  let bestError = Number.POSITIVE_INFINITY;
+  for (let heading = 0; heading < 360; heading += 0.5) {
+    const error = residual(heading);
+    if (error < bestError) { best = heading; bestError = error; }
+  }
+  let low = best - 0.5;
+  let high = best + 0.5;
+  for (let iteration = 0; iteration < 32; iteration++) {
+    const left = low + (high - low) / 3;
+    const right = high - (high - low) / 3;
+    if (residual(normalizeHeading(left)) <= residual(normalizeHeading(right))) high = right;
+    else low = left;
+  }
+  const result = normalizeHeading((low + high) / 2);
+  if (residual(result) > 0.05) throw new RangeError('The selected deviation card does not provide a stable reverse solution for this true heading.');
+  return result;
+}
+
 /** Interpolate deviation-card values on a circular 000°–360° heading scale. */
 export function interpolateDeviationCard(
   heading: number,
