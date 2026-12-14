@@ -100,6 +100,63 @@ test('My Helm saves a deviation card and Compass Error uses it as the reference'
   await expect(page.getByText('Difference from card:', { exact: true })).toBeVisible();
 });
 
+test('restores a saved sight refraction override with its advanced field visible', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openFreshApp(page);
+  await page.locator('#tab-sight').click();
+
+  await page.getByLabel('Sextant altitude (Hs) °').fill('35');
+  await page.getByRole('button', { name: 'Show atmospheric and tabular corrections' }).click();
+  await page.getByLabel('Tabular refraction (′)').fill('-1.2');
+  await page.getByRole('button', { name: 'Calculate sight' }).click();
+  await page.getByRole('button', { name: 'Save calculation' }).click();
+
+  await page.locator('#tab-myhelm').click();
+  await page.getByRole('button', { name: /Calculations/ }).click();
+  await expect(page.getByText(/Sight · Intercept Method/)).toBeVisible();
+  await page.getByRole('button', { name: 'Restore Inputs' }).click();
+
+  await expect(page.getByRole('button', { name: 'Hide atmospheric and tabular corrections' })).toBeVisible();
+  await expect(page.getByLabel('Tabular refraction (′)')).toHaveValue('-1.2');
+  await expect(page.getByRole('button', { name: 'Show SD/HP overrides' })).toBeVisible();
+
+  await page.locator('#tab-myhelm').click();
+  await page.getByRole('button', { name: /Calculations/ }).click();
+  await page.getByRole('button', { name: 'Restore Inputs' }).click();
+  await expect(page.getByLabel('Tabular refraction (′)')).toHaveValue('-1.2');
+});
+
+test('restores all saved Quick Compass Error inputs', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openFreshApp(page);
+  await page.locator('#tab-compass').click();
+
+  const quickInputs = page.locator('section[aria-labelledby="quick-compass-heading"] input[type="number"]');
+  await quickInputs.nth(0).fill('120');
+  await quickInputs.nth(1).fill('119');
+  await quickInputs.nth(2).fill('100');
+  await quickInputs.nth(3).fill('99');
+  await page.locator('#quick-magnetic-variation').fill('2.5');
+  await page.locator('#quick-magnetic-variation-direction').selectOption('E');
+  await page.getByRole('button', { name: 'Save observation' }).click();
+
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Quick Compass Error' })).toBeVisible();
+  await page.locator('#tab-myhelm').click();
+  await page.getByRole('button', { name: /Calculations/ }).click();
+  await expect(page.getByText('Quick Compass Error', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Restore Inputs' }).click();
+
+  const restoredInputs = page.locator('section[aria-labelledby="quick-compass-heading"] input[type="number"]');
+  await expect(restoredInputs.nth(0)).toHaveValue('120');
+  await expect(restoredInputs.nth(1)).toHaveValue('119');
+  await expect(restoredInputs.nth(2)).toHaveValue('100');
+  await expect(restoredInputs.nth(3)).toHaveValue('99');
+  await expect(page.locator('#quick-magnetic-variation')).toHaveValue('2.5');
+  await expect(page.locator('#quick-magnetic-variation-direction')).toHaveValue('E');
+});
+
+
 test('Almanac survives an offline reload and an unopened feature reports its first-download requirement', async ({ page, context }) => {
   await openFreshApp(page);
 
@@ -474,7 +531,8 @@ test('responsive app shell fits target viewports and preserves touch and motion 
 
     expect(metrics.documentWidth).toBeLessThanOrEqual(metrics.viewportWidth);
     expect(metrics.formControlHeights.every((height) => height >= 44)).toBe(true);
-    expect(metrics.touchTargetHeights.every((height) => height >= 44)).toBe(true);
+    // Allow sub-pixel layout rounding (for example, 43.99997px for a 44px minimum).
+    expect(metrics.touchTargetHeights.every((height) => height >= 43.9)).toBe(true);
     expect(metrics.tabLabels).toEqual(width < 1024 ? mobileLabels : desktopLabels);
     if (width < 640) {
       expect(metrics.almanacTableScrolls).toBe(true);
