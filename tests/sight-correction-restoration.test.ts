@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { matchesRestoredCorrectionContext } from '../src/utils/sightCalculations/restoration';
+import { hasRestoredRefractionOverride, matchesRestoredCorrectionContext } from '../src/utils/sightCalculations/restoration';
 
 describe('restored sight correction context', () => {
   const saved = {
@@ -45,6 +45,13 @@ describe('restored sight correction context', () => {
     assert.equal(matchesRestoredCorrectionContext(saved, {
       body: 'moon', correctionConvention: 'uk', horizontalParallaxMinutes: '56',
     }, ['body', 'correctionConvention', 'horizontalParallaxMinutes']), false);
+  });
+
+  it('opens the advanced correction section when a restored refraction override exists', () => {
+    assert.equal(hasRestoredRefractionOverride({ refractionMinutes: '-1.2' }), true);
+    assert.equal(hasRestoredRefractionOverride({ refractionMinutes: '0' }), true);
+    assert.equal(hasRestoredRefractionOverride({ refractionMinutes: '' }), false);
+    assert.equal(hasRestoredRefractionOverride({}), false);
   });
 
   it('does not preserve overrides for legacy records without a restoration snapshot', () => {
