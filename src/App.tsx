@@ -76,6 +76,7 @@ export default function App() {
   const [, setPreferenceRevision] = useState(0);
   const [azimuthTransfer, setAzimuthTransfer] = useState<{ body: string; azimuth: number; date: string; time: string; lat: number; lon: number } | null>(null);
   const [restoreRequest, setRestoreRequest] = useState<SavedCalculation | null>(null);
+  const [restoreSequence, setRestoreSequence] = useState(0);
 
   // Initialize observer state from localStorage cache if available, else default to Cochin Port, India
   const [observer, setObserver] = useState<ObserverPosition>(() => {
@@ -137,7 +138,10 @@ export default function App() {
       time: nextTime,
     });
     setAzimuthTransfer(null);
-    setRestoreRequest(calculation);
+    const nextRestoreSequence = restoreSequence + 1;
+    setRestoreSequence(nextRestoreSequence);
+    // Give every restore action a fresh key, including repeated restores of the same record.
+    setRestoreRequest({ ...calculation, id: `${calculation.id}:${nextRestoreSequence}` });
     if (calculation.type === 'compass') setActiveTab('compass');
     else if (calculation.type === 'sight') setActiveTab('sight');
     else if (calculation.type === 'star') {
