@@ -101,39 +101,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
     setQuickBody(azimuthTransfer.body);
   }, [azimuthTransfer]);
 
-  useEffect(() => {
-    if (restoreRequest?.type !== 'compass') return;
-    const inputs = restoreRequest.inputParameters || {};
-    const asText = (value: unknown, fallback: string) => value === undefined || value === null ? fallback : String(value);
-    restoredAmplitudeContextRef.current = `${asText(inputs.ampBody, 'sun')}|${observer.date}|${observer.time}`;
-    restoredAzimuthContextRef.current = `${asText(inputs.azBody, 'sun')}|${observer.date}|${observer.time}`;
-    setMethod(inputs.method === 'amplitude' || inputs.method === 'azimuth' ? inputs.method : 'quick');
-    setQuickBody(asText(inputs.quickBody, ''));
-    setQuickTrueBearing(asText(inputs.quickTrueBearing, ''));
-    setQuickGyroBearing(asText(inputs.quickGyroBearing, ''));
-    setQuickGyroHeading(asText(inputs.quickGyroHeading, ''));
-    setQuickCompassHeading(asText(inputs.quickCompassHeading, ''));
-    setQuickVariation(asText(inputs.quickVariation, ''));
-    setQuickVariationDirection(inputs.quickVariationDirection === 'E' ? 'E' : 'W');
-    setAmpBody(asText(inputs.ampBody, 'sun'));
-    setAmpDecDeg(asText(inputs.ampDecDeg, '20'));
-    setAmpDecMin(asText(inputs.ampDecMin, '51.2'));
-    setAmpDecDir(inputs.ampDecDir === 'S' ? 'S' : 'N');
-    setAmpObsBearing(asText(inputs.ampObsBearing, '070'));
-    setAmpRiseSet(inputs.ampRiseSet === 'setting' ? 'setting' : 'rising');
-    setAmpVariation(asText(inputs.ampVariation, '2.5'));
-    setAmpVarDir(inputs.ampVarDir === 'E' ? 'E' : 'W');
-    setAzBody(asText(inputs.azBody, 'sun'));
-    setAzDecDeg(asText(inputs.azDecDeg, '20'));
-    setAzDecMin(asText(inputs.azDecMin, '51.2'));
-    setAzDecDir(inputs.azDecDir === 'S' ? 'S' : 'N');
-    setAzGHA(asText(inputs.azGHA, '171.3'));
-    setAzObsBearing(asText(inputs.azObsBearing, '085'));
-    setAzVariation(asText(inputs.azVariation, '2.5'));
-    setAzVarDir(inputs.azVarDir === 'E' ? 'E' : 'W');
-    setAmpResult(null);
-    setAzResult(null);
-  }, [restoreRequest?.id]);
+
 
   const parseQuickAngle = (value: string, max = 360) => {
     if (!value.trim()) return null;
@@ -308,6 +276,40 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
   const [azVariation, setAzVariation] = useState("2.5");
   const [azVarDir, setAzVarDir] = useState<"E" | "W">("W");
   const [azResult, setAzResult] = useState<any>(null);
+
+  useEffect(() => {
+    if (restoreRequest?.type !== 'compass') return;
+    const inputs = restoreRequest.inputParameters || {};
+    const asText = (value: unknown, fallback: string) => value === undefined || value === null ? fallback : String(value);
+    restoredAmplitudeContextRef.current = `${asText(inputs.ampBody, 'sun')}|${observer.date}|${observer.time}`;
+    restoredAzimuthContextRef.current = `${asText(inputs.azBody, 'sun')}|${observer.date}|${observer.time}`;
+    setMethod(inputs.method === 'amplitude' || inputs.method === 'azimuth' ? inputs.method : 'quick');
+    setQuickBody(asText(inputs.quickBody, ''));
+    setQuickTrueBearing(asText(inputs.quickTrueBearing, ''));
+    setQuickGyroBearing(asText(inputs.quickGyroBearing, ''));
+    setQuickGyroHeading(asText(inputs.quickGyroHeading, ''));
+    setQuickCompassHeading(asText(inputs.quickCompassHeading, ''));
+    setQuickVariation(asText(inputs.quickVariation, ''));
+    setQuickVariationDirection(inputs.quickVariationDirection === 'E' ? 'E' : 'W');
+    setAmpBody(asText(inputs.ampBody, 'sun'));
+    setAmpDecDeg(asText(inputs.ampDecDeg, '20'));
+    setAmpDecMin(asText(inputs.ampDecMin, '51.2'));
+    setAmpDecDir(inputs.ampDecDir === 'S' ? 'S' : 'N');
+    setAmpObsBearing(asText(inputs.ampObsBearing, '070'));
+    setAmpRiseSet(inputs.ampRiseSet === 'setting' ? 'setting' : 'rising');
+    setAmpVariation(asText(inputs.ampVariation, '2.5'));
+    setAmpVarDir(inputs.ampVarDir === 'E' ? 'E' : 'W');
+    setAzBody(asText(inputs.azBody, 'sun'));
+    setAzDecDeg(asText(inputs.azDecDeg, '20'));
+    setAzDecMin(asText(inputs.azDecMin, '51.2'));
+    setAzDecDir(inputs.azDecDir === 'S' ? 'S' : 'N');
+    setAzGHA(asText(inputs.azGHA, '171.3'));
+    setAzObsBearing(asText(inputs.azObsBearing, '085'));
+    setAzVariation(asText(inputs.azVariation, '2.5'));
+    setAzVarDir(inputs.azVarDir === 'E' ? 'E' : 'W');
+    setAmpResult(null);
+    setAzResult(null);
+  }, [restoreRequest?.id]);
 
   useEffect(() => {
     if (restoredAzimuthContextRef.current) {
