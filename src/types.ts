@@ -98,11 +98,15 @@ export interface VesselProfile {
 
 }
 
+export type AngularDisplayFormat = 'dms' | 'ddm' | 'decimal';
+
 export interface UserPreferences {
   theme: 'system' | 'light' | 'dark';
   units: 'nautical' | 'metric' | 'imperial';
   timeFormat: '24h' | '12h';
-  coordinateFormat: 'dms' | 'decimal';
+  coordinateFormat: AngularDisplayFormat;
+  /** Version 2 distinguishes the new DMS option from the legacy DDM-labelled `dms` value. */
+  coordinateFormatVersion?: 2;
   defaultTab: string;
   defaultPosition?: {
     lat: number;

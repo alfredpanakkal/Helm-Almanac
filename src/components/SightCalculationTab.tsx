@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Calculator, Save, Check, AlertTriangle, ArrowLeftRight, Info } from 'lucide-react';
 import { ObserverPosition, NAV_STARS } from '../types';
 import { getGHAAries, getSunCoordinates, getMoonCoordinates, getPlanetCoordinates, getAltAz, norm360 } from '../utils/astronomy';
-import { formatNautical } from '../utils/formatNautical';
+import { formatAngle, formatNautical } from '../utils/formatNautical';
 import { isValidDateString, isValidTimeString, isValidObserverCoordinates } from '../utils/inputValidation';
 import { loadSightCalculationDefaults, saveCalculation, saveSightCalculationDefaults } from '../utils/localStore';
 import { correctSextantAltitude } from '../utils/sightCalculations/altitudeCorrections';
@@ -104,7 +104,7 @@ function parseOptionalNumber(label: string, value: string, minimum: number, maxi
 function formatDegrees(value: number | null | undefined, decimals = 4): string {
   return value === null || value === undefined || !Number.isFinite(value)
     ? '—'
-    : value.toFixed(decimals) + '°';
+    : formatAngle(value, undefined, decimals);
 }
 
 function getBodyKind(body: CelestialChoice): 'sun' | 'moon' | 'planet' | 'star' {

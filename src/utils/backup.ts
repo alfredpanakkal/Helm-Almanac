@@ -29,7 +29,8 @@ export function validateLocalBackup(value: unknown): value is { version: number;
     (item.theme === undefined || ['system', 'light', 'dark'].includes(String(item.theme))) &&
     (item.units === undefined || ['nautical', 'metric', 'imperial'].includes(String(item.units))) &&
     (item.timeFormat === undefined || ['24h', '12h'].includes(String(item.timeFormat))) &&
-    (item.coordinateFormat === undefined || ['dms', 'decimal'].includes(String(item.coordinateFormat))) &&
+    (item.coordinateFormat === undefined || ['dms', 'ddm', 'decimal'].includes(String(item.coordinateFormat))) &&
+    (item.coordinateFormatVersion === undefined || item.coordinateFormatVersion === 2) &&
     (item.defaultTab === undefined || ['almanac', 'stars', 'compass', 'myhelm', 'accuracy', 'about'].includes(String(item.defaultTab))) &&
     (item.defaultPosition === undefined || (isRecord(item.defaultPosition) &&
       isValidObserverCoordinates(item.defaultPosition.lat, item.defaultPosition.lon) && isValidUtcOffset(item.defaultPosition.timezone)));

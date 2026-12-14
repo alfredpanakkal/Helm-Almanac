@@ -73,6 +73,7 @@ export default function App() {
     return 'almanac';
   });
   const [selectedStar, setSelectedStar] = useState<string>('Vega');
+  const [, setPreferenceRevision] = useState(0);
   const [azimuthTransfer, setAzimuthTransfer] = useState<{ body: string; azimuth: number; date: string; time: string; lat: number; lon: number } | null>(null);
 
   // Initialize observer state from localStorage cache if available, else default to Cochin Port, India
@@ -111,7 +112,10 @@ export default function App() {
     applyTheme();
     media.addEventListener('change', applyTheme);
     const unsubscribe = subscribeToDataChanges((collection) => {
-      if (collection === 'preferences' || collection === 'all') applyTheme();
+      if (collection === 'preferences' || collection === 'all') {
+        applyTheme();
+        setPreferenceRevision((revision) => revision + 1);
+      }
     });
     return () => {
       media.removeEventListener('change', applyTheme);

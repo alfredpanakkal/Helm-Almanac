@@ -9,6 +9,7 @@ import {
   norm360,
 } from '../utils/astronomy';
 import { Compass, Calculator, Info, Save, Check } from 'lucide-react';
+import { formatAngle, formatNautical } from '../utils/formatNautical';
 import { AmplitudeCalculationDetails, AzimuthCalculationDetails } from './CompassCalculationDetails';
 import { saveCalculation, loadDeviationCards, saveDeviationCard, deleteDeviationCard, SavedDeviationCard } from '../utils/localStore';
 import { parseBoundedNumber, isValidObserverCoordinates } from '../utils/inputValidation';
@@ -122,7 +123,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
   const quickTrueHeading = quickResult?.trueHeading ?? null;
   const quickCompassError = quickResult?.compassError ?? null;
   const quickDeviation = calculateDeviationWithOptionalVariation(quickCompassError, variationValue, quickVariationDirection);
-  const formatError = (value: number | null) => value === null ? '—' : `${Math.abs(value).toFixed(1)}° ${value >= 0 ? 'E' : 'W'}`;
+  const formatError = (value: number | null) => value === null ? '—' : `${formatAngle(Math.abs(value))} ${value >= 0 ? 'E' : 'W'}`;
   const targetDeviationValue = parseQuickAngle(targetDeviation, 180);
   const signedTargetDeviation = targetDeviationValue === null ? null :
     targetDeviationValue * (targetDeviationDirection === 'E' ? 1 : -1);
@@ -174,13 +175,13 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
     if (!quickInputsValid || quickGyroError === null || quickTrueHeading === null || quickCompassError === null) return;
     handleSaveSight('Quick Compass Error', {
       Body: quickBody || 'Manual true bearing',
-      TrueBearing: `${trueBearingValue!.toFixed(1)}°`,
-      GyroBearing: `${gyroBearingValue!.toFixed(1)}°`,
-      GyroHeading: `${gyroHeadingValue!.toFixed(1)}°`,
-      CompassHeading: `${compassHeadingValue!.toFixed(1)}°`,
+      TrueBearing: `${formatAngle(trueBearingValue!)}`,
+      GyroBearing: `${formatAngle(gyroBearingValue!)}`,
+      GyroHeading: `${formatAngle(gyroHeadingValue!)}`,
+      CompassHeading: `${formatAngle(compassHeadingValue!)}`,
       Variation: formatOptionalVariation(variationValue, quickVariationDirection),
       GyroError: formatError(quickGyroError),
-      TrueHeading: `${quickTrueHeading.toFixed(1)}°`,
+      TrueHeading: `${formatAngle(quickTrueHeading)}`,
       CompassError: formatError(quickCompassError),
       Deviation: quickDeviation === null ? 'Not calculated (variation not entered)' : formatError(quickDeviation),
       ObservationSource: azimuthTransfer ? 'Nautical Almanac' : 'Manual true bearing',
@@ -238,12 +239,12 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
       const suffix = declination >= 0 ? 'N' : 'S';
 
       setAmpResult({
-        trueAmp: `${prefix} ${geometry.amplitudeDegrees.toFixed(1)}° ${suffix}`,
+        trueAmp: `${prefix} ${formatAngle(geometry.amplitudeDegrees)} ${suffix}`,
         amplitudeDegrees: geometry.amplitudeDegrees,
         trueZn: geometry.trueAzimuth.toFixed(1),
         obsBearing: obsBearing.toFixed(1),
-        error: `${Math.abs(error).toFixed(1)}° ${errorDirection}`,
-        deviation: `${Math.abs(deviation).toFixed(1)}° ${deviationDirection}`,
+        error: `${formatAngle(Math.abs(error))} ${errorDirection}`,
+        deviation: `${formatAngle(Math.abs(deviation))} ${deviationDirection}`,
         checkTrue: normalizeHeading(obsBearing + signedVariation + deviation)
       });
     } catch (error) {
@@ -302,8 +303,8 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
       setAzResult({
         lha: geometry.lha.toFixed(1),
         trueZn: geometry.trueAzimuth.toFixed(1),
-        error: `${Math.abs(error).toFixed(1)}° ${errorDirection}`,
-        deviation: `${Math.abs(deviation).toFixed(1)}° ${deviationDirection}`
+        error: `${formatAngle(Math.abs(error))} ${errorDirection}`,
+        deviation: `${formatAngle(Math.abs(deviation))} ${deviationDirection}`
       });
     } catch (error) {
       alert(error instanceof Error ? error.message : 'Unable to calculate azimuth for these inputs.');
@@ -342,7 +343,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
 
           {azimuthTransfer && quickBody && (
             <div className="rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] px-3 py-2 text-[10px] font-mono text-[var(--ink-soft)]">
-              Almanac observation: {azimuthTransfer.date} {azimuthTransfer.time} · {azimuthTransfer.lat.toFixed(3)}°, {azimuthTransfer.lon.toFixed(3)}°
+              Almanac observation: {azimuthTransfer.date} {azimuthTransfer.time} · {formatNautical(azimuthTransfer.lat, true)}, {formatNautical(azimuthTransfer.lon, false)}
             </div>
           )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -390,13 +391,13 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div><span className="block text-[10px] text-[var(--ink-soft)]">Gyro error</span><strong className="text-lg font-mono text-[var(--ink)]">{formatError(quickGyroError)}</strong></div>
-              <div><span className="block text-[10px] text-[var(--ink-soft)]">True heading</span><strong className="text-lg font-mono text-[var(--ink)]">{quickTrueHeading === null ? '—' : `${quickTrueHeading.toFixed(1)}°`}</strong></div>
+              <div><span className="block text-[10px] text-[var(--ink-soft)]">True heading</span><strong className="text-lg font-mono text-[var(--ink)]">{quickTrueHeading === null ? '—' : `${formatAngle(quickTrueHeading)}`}</strong></div>
               <div><span className="block text-[10px] text-[var(--ink-soft)]">Compass error</span><strong className="text-lg font-mono text-[var(--ink)]">{formatError(quickCompassError)}</strong></div>
               <div><span className="block text-[10px] text-[var(--ink-soft)]">Magnetic deviation</span><strong className="text-lg font-mono text-[var(--ink)]">{formatError(quickDeviation)}</strong></div>
             </div>
             {activeDeviationCardId && (
               <div className="border-t border-[var(--line)] pt-3 space-y-1.5" data-testid="deviation-card-comparison">
-                <div className="flex justify-between gap-2 text-xs"><span className="text-[var(--ink-soft)]">Ship card deviation at {compassHeadingValue === null ? '—' : compassHeadingValue.toFixed(1) + '° C'}</span><strong className="font-mono">{formatError(cardDeviationAtLiveHeading)}</strong></div>
+                <div className="flex justify-between gap-2 text-xs"><span className="text-[var(--ink-soft)]">Ship card deviation at {compassHeadingValue === null ? '—' : formatAngle(compassHeadingValue) + ' C'}</span><strong className="font-mono">{formatError(cardDeviationAtLiveHeading)}</strong></div>
                 <div className="flex justify-between gap-2 text-xs"><span className="text-[var(--ink-soft)]">Present deviation</span><strong className="font-mono">{formatError(quickDeviation)}</strong></div>
                 <div className="flex justify-between gap-2 text-xs"><span className="text-[var(--ink-soft)]">Difference from ship card</span><strong className="font-mono">{formatError(deviationCardDifference)}</strong></div>
                 <p className="text-[10px] text-[var(--ink-soft)]">Positive means more easterly than the saved card; negative means more westerly.</p>
@@ -411,7 +412,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
             {showQuickDetails && (
               <div className="border-t border-[var(--line)] pt-3 space-y-1.5 text-[11px] font-mono text-[var(--ink-soft)]">
                 <p>Gyro error = True bearing − Gyro bearing = {formatError(quickGyroError)}</p>
-                <p>True heading = Gyro heading + Gyro error = {quickTrueHeading === null ? '—' : `${quickTrueHeading.toFixed(1)}°`}</p>
+                <p>True heading = Gyro heading + Gyro error = {quickTrueHeading === null ? '—' : `${formatAngle(quickTrueHeading)}`}</p>
                 <p>Compass error = True heading − Compass heading = {formatError(quickCompassError)}</p>
                 <p>Deviation = Compass error − signed variation = {formatError(quickDeviation)}</p>
               </div>
@@ -442,7 +443,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
                 </div>
                 <div className="rounded-lg bg-[var(--paper-dim)] p-3 space-y-1">
                   <span className="text-[10px] text-[var(--ink-soft)]">Required compass heading</span>
-                  <strong className="block text-2xl font-mono text-[var(--accent-green)]">{requiredCompassHeading === null ? '—' : `${requiredCompassHeading.toFixed(1)}° C`}</strong>
+                  <strong className="block text-2xl font-mono text-[var(--accent-green)]">{requiredCompassHeading === null ? '—' : `${formatAngle(requiredCompassHeading)} C`}</strong>
                   {requiredCompassHeading === null && <p className="text-[10px] text-[var(--ink-soft)]">Enter a valid true heading and magnetic variation above, then set the target deviation.</p>}
                 </div>
                 <div className="space-y-1">

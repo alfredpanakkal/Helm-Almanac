@@ -399,8 +399,8 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
               <div className="grid grid-cols-2 gap-2 text-[11px] text-[var(--ink)]">
                 <div>UTC Timestamp: <strong className="text-[var(--ink)]">{activeCase.date} @ {activeCase.time}</strong></div>
                 <div>Timezone: <strong className="text-[var(--ink)]">UTC{activeCase.timezone >= 0 ? `+${activeCase.timezone}` : activeCase.timezone}</strong></div>
-                <div>Latitude: <strong className="text-[var(--ink)]">{activeCase.lat.toFixed(2)}°</strong></div>
-                <div>Longitude: <strong className="text-[var(--ink)]">{activeCase.lon.toFixed(2)}°</strong></div>
+                <div>Latitude: <strong className="text-[var(--ink)]">{formatNautical(activeCase.lat, true)}</strong></div>
+                <div>Longitude: <strong className="text-[var(--ink)]">{formatNautical(activeCase.lon, false)}</strong></div>
               </div>
             </div>
 

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { calculateTrueAmplitude, calculateAzimuthABC, calculatePzxZenithDistance, slerpUnitVectors } from '../utils/celestialNavigation';
+import { formatAngle, formatNautical } from '../utils/formatNautical';
 
 interface SharedProps {
   latitude: number;
@@ -25,8 +26,7 @@ interface AzimuthDetailsProps extends SharedProps {
 
 const fmt = (value: number, places = 7) => Number.isFinite(value) ? value.toFixed(places) : '—';
 const dms = (value: number) => {
-  const abs = Math.abs(value);
-  return `${Math.floor(abs)}° ${((abs - Math.floor(abs)) * 60).toFixed(1)}′ ${value >= 0 ? 'N' : 'S'}`;
+  return formatNautical(value, true);
 };
 type Vec3 = [number, number, number];
 const slerp = slerpUnitVectors;
@@ -85,7 +85,7 @@ const PZXDiagram: React.FC<{ latitude: number; declination: number; zenithDistan
   const onPointerDown=(e: React.PointerEvent<SVGSVGElement>)=>{e.currentTarget.setPointerCapture(e.pointerId);setDrag({x:e.clientX,y:e.clientY,yaw:rotation.yaw,pitch:rotation.pitch});};
   const onPointerMove=(e: React.PointerEvent<SVGSVGElement>)=>{if(!drag)return;setRotation({yaw:drag.yaw+(e.clientX-drag.x)*0.009,pitch:Math.max(-1.45,Math.min(1.45,drag.pitch+(e.clientY-drag.y)*0.009))});};
   const stopDrag=()=>setDrag(null);
-  const pz=(90-Math.abs(latitude)).toFixed(1), px=(90-declination*hemisphere).toFixed(1), zx=zenithDistance.toFixed(1);
+  const pz = 90 - Math.abs(latitude), px = 90 - declination * hemisphere, zx = zenithDistance;
   const label=(pt:{x:number;y:number;z:number},name:string,desc:string,anchor:'start'|'end'='start')=>(
     <g transform={`translate(${pt.x} ${pt.y})`} fontSize="10" fontWeight="700" fill="currentColor" pointerEvents="none">
       <circle r="4" fill="var(--brass)" stroke="var(--card)" strokeWidth="1"/>
@@ -119,13 +119,13 @@ const PZXDiagram: React.FC<{ latitude: number; declination: number; zenithDistan
         <text x="160" y="218" textAnchor="middle" fontSize="9" fill="var(--ink-soft)" pointerEvents="none">Drag to rotate · dashed arcs are on the far side</text>
       </svg>
       <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[10px] text-[var(--ink-soft)]">
-        <span>Latitude: <strong className="text-[var(--ink)]">{Math.abs(latitude).toFixed(1)}° {latitude>=0?'N':'S'}</strong></span>
-        <span>Declination: <strong className="text-[var(--ink)]">{Math.abs(declination).toFixed(1)}° {declination>=0?'N':'S'}</strong></span>
-        <span>PZ · Co-latitude: <strong className="text-[var(--ink)]">{pz}°</strong></span>
-        <span>PX · Polar distance: <strong className="text-[var(--ink)]">{px}°</strong></span>
-        <span>ZX · Zenith distance: <strong className="text-[var(--ink)]">{zx}°</strong></span>
-        <span>P angle: <strong className="text-[var(--ink)]">{pAngle.toFixed(1)}°</strong></span>
-        <span>True azimuth: <strong className="text-[var(--ink)]">{azimuth.toFixed(1)}° T</strong></span>
+        <span>Latitude: <strong className="text-[var(--ink)]">{formatNautical(latitude, true)}</strong></span>
+        <span>Declination: <strong className="text-[var(--ink)]">{formatNautical(declination, true)}</strong></span>
+        <span>PZ · Co-latitude: <strong className="text-[var(--ink)]">{formatAngle(pz)}</strong></span>
+        <span>PX · Polar distance: <strong className="text-[var(--ink)]">{formatAngle(px)}</strong></span>
+        <span>ZX · Zenith distance: <strong className="text-[var(--ink)]">{formatAngle(zx)}</strong></span>
+        <span>P angle: <strong className="text-[var(--ink)]">{formatAngle(pAngle)}</strong></span>
+        <span>True azimuth: <strong className="text-[var(--ink)]">{formatAngle(azimuth)} T</strong></span>
       </div>
       <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[9px] text-[var(--ink-soft)]">
         <span><strong style={{color:'#a78bfa'}}>— —</strong> Equinoctial / celestial equator</span>
@@ -165,19 +165,19 @@ export const AmplitudeCalculationDetails: React.FC<AmplitudeDetailsProps> = (pro
   const sinAmp = amplitudeGeometry.sinAmplitude;
   const calcAmp = amplitudeGeometry.signedAmplitude;
   const ampDirection = event === 'rising' ? 'E' : 'W';
-  const ampName = `${ampDirection} ${Math.abs(trueAmplitude).toFixed(1)}° ${declination >= 0 ? 'N' : 'S'}`;
+  const ampName = `${ampDirection} ${formatAngle(Math.abs(trueAmplitude))} ${declination >= 0 ? 'N' : 'S'}`;
   const signedVar = variation * (variationDirection === 'E' ? 1 : -1);
   return (
     <DetailToggle>
       <div className="font-sans text-[var(--ink-soft)] mb-2">Scientific-calculator working based on the book's amplitude formula. This calculator starts with declination and the observed bearing; it does not calculate sunrise/sunset time or chronometer corrections.</div>
       <DetailStep title="1. Record the DR latitude and declination" substitution={`DR latitude = ${dms(latitude)} · Declination = ${dms(declination)}`} />
       <PZXDiagram latitude={latitude} declination={declination} zenithDistance={90} pAngle={amplitudeGeometry.hourAngle} azimuth={trueAzimuth} mode="amplitude" />
-      <DetailStep title="2. Calculate the sine of amplitude" formula="Sin Amp = Sin dec × Sec lat = Sin dec / Cos lat" substitution={`Sin Amp = Sin(${Math.abs(declination).toFixed(4)}°) / Cos(${Math.abs(latitude).toFixed(4)}°)`} result={`Sin Amp = ${fmt(Math.abs(sinAmp))}`} />
-      <DetailStep title="3. Obtain the amplitude" formula="Amp = Sin⁻¹(Sin Amp)" substitution={`Amp = Sin⁻¹(${fmt(Math.abs(sinAmp))})`} result={`True amplitude = ${Math.abs(calcAmp).toFixed(1)}°`} />
+      <DetailStep title="2. Calculate the sine of amplitude" formula="Sin Amp = Sin dec × Sec lat = Sin dec / Cos lat" substitution={`Sin Amp = Sin(${formatAngle(Math.abs(declination), undefined, 4)}) / Cos(${formatAngle(Math.abs(latitude), undefined, 4)})`} result={`Sin Amp = ${fmt(Math.abs(sinAmp))}`} />
+      <DetailStep title="3. Obtain the amplitude" formula="Amp = Sin⁻¹(Sin Amp)" substitution={`Amp = Sin⁻¹(${fmt(Math.abs(sinAmp))})`} result={`True amplitude = ${formatAngle(Math.abs(calcAmp))}`} />
       <DetailStep title="4. Name the amplitude" substitution={`Prefix: ${event === 'rising' ? 'E (rising)' : 'W (setting)'} · Suffix: ${declination >= 0 ? 'N (declination)' : 'S (declination)'}`} result={`True amplitude = ${ampName}`} />
-      <DetailStep title="5. Convert amplitude to true azimuth" substitution={`True azimuth = ${trueAzimuth.toFixed(1)}° (T)`} />
-      <DetailStep title="6. Calculate compass error" formula="Compass error = True azimuth − Compass azimuth (shortest signed difference)" substitution={`True azimuth = ${trueAzimuth.toFixed(1)}° · Compass azimuth = ${observedBearing.toFixed(1)}°`} result={`Compass error = ${compassError}`} />
-      <DetailStep title="7. Calculate deviation" formula="Deviation = Compass error − signed variation" substitution={`Variation = ${Math.abs(signedVar).toFixed(1)}° ${variationDirection} · Compass error = ${compassError}`} result={`Deviation = ${deviation}`} />
+      <DetailStep title="5. Convert amplitude to true azimuth" substitution={`True azimuth = ${formatAngle(trueAzimuth)} (T)`} />
+      <DetailStep title="6. Calculate compass error" formula="Compass error = True azimuth − Compass azimuth (shortest signed difference)" substitution={`True azimuth = ${formatAngle(trueAzimuth)} · Compass azimuth = ${formatAngle(observedBearing)}`} result={`Compass error = ${compassError}`} />
+      <DetailStep title="7. Calculate deviation" formula="Deviation = Compass error − signed variation" substitution={`Variation = ${formatAngle(Math.abs(signedVar))} ${variationDirection} · Compass error = ${compassError}`} result={`Deviation = ${deviation}`} />
       <div className="font-sans text-[10px] text-[var(--ink-soft)] pt-3 space-y-2">
         <strong>Remarks (Practical Navigation, Chapter 14)</strong>
         <p>(1) LMT of sunrise or sunset from the Almanac needs only be interpolated and taken in whole minutes of time.</p>
@@ -203,16 +203,16 @@ export const AzimuthCalculationDetails: React.FC<AzimuthDetailsProps> = (props) 
   return (
     <DetailToggle>
       <div className="font-sans text-[var(--ink-soft)] mb-2">Scientific-calculator working from the book's Azimuth formula. GHA and declination are treated as the supplied Almanac values; chronometer and Almanac interpolation are not part of this form.</div>
-      <DetailStep title="1. Calculate local hour angle" formula="LHA = GHA + longitude East / GHA − longitude West; reduce to 000°–360°" substitution={`GHA = ${gha.toFixed(1)}° · Longitude = ${Math.abs(longitude).toFixed(4)}° ${longitude >= 0 ? 'E' : 'W'}`} result={`LHA = ${lha.toFixed(1)}°`} />
+      <DetailStep title="1. Calculate local hour angle" formula="LHA = GHA + longitude East / GHA − longitude West; reduce to 000°–360°" substitution={`GHA = ${formatAngle(gha)} · Longitude = ${formatAngle(Math.abs(longitude), undefined, 4)} ${longitude >= 0 ? 'E' : 'W'}`} result={`LHA = ${formatAngle(lha)}`} />
       <PZXDiagram latitude={latitude} declination={declination} zenithDistance={zenithDistance} pAngle={p} azimuth={trueAzimuth} mode="azimuth" />
-      <DetailStep title="2. Obtain P" formula="If LHA is 000°–180°, P = LHA. If LHA is 180°–360°, P = 360° − LHA." substitution={`P = ${lha > 180 ? `360° − ${lha.toFixed(4)}°` : lha.toFixed(4) + '°'}`} result={`P = ${p.toFixed(4)}°`} />
-      <DetailStep title="3. Calculate A" formula="A = Tan lat / Tan P" substitution={`A = Tan(${Math.abs(latitude).toFixed(4)}°) / Tan(${p.toFixed(4)}°)`} result={`A = ${fmt(aMagnitude)} ${aName}`} />
-      <DetailStep title="4. Calculate B" formula="B = Tan dec / Sin P" substitution={`B = Tan(${Math.abs(declination).toFixed(4)}°) / Sin(${p.toFixed(4)}°)`} result={`B = ${fmt(bMagnitude)} ${bName}`} />
+      <DetailStep title="2. Obtain P" formula="If LHA is 000°–180°, P = LHA. If LHA is 180°–360°, P = 360° − LHA." substitution={`P = ${lha > 180 ? `360° − ${formatAngle(lha, undefined, 4)}` : formatAngle(lha, undefined, 4)}`} result={`P = ${formatAngle(p, undefined, 4)}`} />
+      <DetailStep title="3. Calculate A" formula="A = Tan lat / Tan P" substitution={`A = Tan(${formatAngle(Math.abs(latitude), undefined, 4)}) / Tan(${formatAngle(p, undefined, 4)})`} result={`A = ${fmt(aMagnitude)} ${aName}`} />
+      <DetailStep title="4. Calculate B" formula="B = Tan dec / Sin P" substitution={`B = Tan(${formatAngle(Math.abs(declination), undefined, 4)}) / Sin(${formatAngle(p, undefined, 4)})`} result={`B = ${fmt(bMagnitude)} ${bName}`} />
       <DetailStep title="5. Calculate C" formula="If A and B have the same name, add. If contrary, subtract and retain the name of the larger." substitution={`C = ${aName === bName ? fmt(aMagnitude) + ' + ' + fmt(bMagnitude) : fmt(Math.max(aMagnitude, bMagnitude)) + ' − ' + fmt(Math.min(aMagnitude, bMagnitude))}`} result={`C = ${fmt(cMagnitude)} ${cName ?? '(no N/S component)'}`} />
-      <DetailStep title="6. Calculate azimuth" formula="Tan Az = 1 / (C × Cos lat)" substitution={`Tan Az = 1 / (${fmt(cMagnitude)} × Cos(${Math.abs(latitude).toFixed(4)}°))`} result={`Tan Az = ${cName === null ? '∞' : fmt(Math.abs(tanAz))} · Az = ${azAngle.toFixed(1)}°`} />
-      <DetailStep title="7. Name and convert the azimuth" substitution={`Prefix follows C (${cName ?? 'none — due East/West'}); suffix follows LHA (${geometry.lha > 180 ? 'E' : 'W'}).`} result={`True azimuth = ${geometry.trueAzimuth.toFixed(1)}° (T) · Existing calculator result = ${trueAzimuth.toFixed(1)}° (T)`} />
-      <DetailStep title="8. Calculate compass error" formula="Compass error = True azimuth − Compass azimuth (shortest signed difference)" substitution={`True azimuth = ${trueAzimuth.toFixed(1)}° · Compass azimuth = ${observedBearing.toFixed(1)}°`} result={`Compass error = ${compassError}`} />
-      <DetailStep title="9. Calculate deviation" formula="Deviation = Compass error − signed variation" substitution={`Variation = ${variation.toFixed(1)}° ${variationDirection} · Signed variation = ${signedVar.toFixed(1)}°`} result={`Deviation = ${deviation}`} />
+      <DetailStep title="6. Calculate azimuth" formula="Tan Az = 1 / (C × Cos lat)" substitution={`Tan Az = 1 / (${fmt(cMagnitude)} × Cos(${formatAngle(Math.abs(latitude), undefined, 4)}))`} result={`Tan Az = ${cName === null ? '∞' : fmt(Math.abs(tanAz))} · Az = ${formatAngle(azAngle)}`} />
+      <DetailStep title="7. Name and convert the azimuth" substitution={`Prefix follows C (${cName ?? 'none — due East/West'}); suffix follows LHA (${geometry.lha > 180 ? 'E' : 'W'}).`} result={`True azimuth = ${formatAngle(geometry.trueAzimuth)} (T) · Existing calculator result = ${formatAngle(trueAzimuth)} (T)`} />
+      <DetailStep title="8. Calculate compass error" formula="Compass error = True azimuth − Compass azimuth (shortest signed difference)" substitution={`True azimuth = ${formatAngle(trueAzimuth)} · Compass azimuth = ${formatAngle(observedBearing)}`} result={`Compass error = ${compassError}`} />
+      <DetailStep title="9. Calculate deviation" formula="Deviation = Compass error − signed variation" substitution={`Variation = ${formatAngle(variation)} ${variationDirection} · Signed variation = ${formatAngle(signedVar)}`} result={`Deviation = ${deviation}`} />
       <div className="font-sans text-[10px] text-[var(--ink-soft)] pt-3 space-y-2">
         <strong>Remarks (Practical Navigation, Chapter 14)</strong>
         <p>(1) The actual procedure of entering ABC Tables is not explained here as this is done in the Nautical Tables themselves.</p>
