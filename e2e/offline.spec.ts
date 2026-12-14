@@ -541,3 +541,24 @@ test('magnetic variation helper stays optional and applies the calculated value 
   await page.getByRole('button', { name: 'Azimuth' }).click();
   await expect(page.getByRole('button', { name: 'Calculate from chart' })).toBeVisible();
 });
+
+
+test('angular display preference updates the shared observer header immediately', async ({ page }) => {
+  await openFreshApp(page);
+
+  await page.locator('#tab-myhelm').click();
+  await page.getByRole('button', { name: 'Preferences' }).click();
+
+  const formatSelect = page.getByLabel('Angular display format');
+  const observerHeader = page.locator('header');
+  await expect(formatSelect).toHaveValue('ddm');
+
+  await formatSelect.selectOption('dms');
+  await expect(observerHeader.getByText(/10° 04′ 12″ N/)).toBeVisible();
+
+  await formatSelect.selectOption('decimal');
+  await expect(observerHeader.getByText(/10\\.0700° N/)).toBeVisible();
+
+  await formatSelect.selectOption('ddm');
+  await expect(observerHeader.getByText(/10° 4\\.2′ N/)).toBeVisible();
+});
