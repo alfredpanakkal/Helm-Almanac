@@ -621,3 +621,75 @@ test('restores the same saved Quick Compass observation repeatedly without chang
   });
   expect(savedRecordAfterRestore).toBe(savedRecordBeforeRestore);
 });
+
+
+test('restores saved Compass amplitude and azimuth calculations with their own inputs', async ({ page }) => {
+  const savedAt = '2026-12-14T12:00:00.000Z';
+  const observerPosition = { lat: 10.07, lon: 76.36, timezone: 5.5 };
+  const savedCalculations = [
+    {
+      id: 'saved-azimuth-1',
+      title: 'Azimuth Sight (MOON)',
+      type: 'compass',
+      dateTime: '2026-12-14 12:00:00',
+      observerPosition,
+      inputParameters: {
+        method: 'azimuth', date: '2026-12-14', time: '12:00:00',
+        azBody: 'moon', azDecDeg: '23', azDecMin: '45.6', azDecDir: 'N',
+        azGHA: '123.4', azObsBearing: '089', azVariation: '1.2', azVarDir: 'E',
+      },
+      resultSummary: { TrueZn: '123.4°' },
+      createdAt: savedAt,
+      updatedAt: savedAt,
+    },
+    {
+      id: 'saved-amplitude-1',
+      title: 'Amplitude Sight (SUN)',
+      type: 'compass',
+      dateTime: '2026-12-14 12:00:00',
+      observerPosition,
+      inputParameters: {
+        method: 'amplitude', date: '2026-12-14', time: '12:00:00',
+        ampBody: 'sun', ampDecDeg: '12', ampDecMin: '34.5', ampDecDir: 'S',
+        ampObsBearing: '070', ampRiseSet: 'setting', ampVariation: '2.1', ampVarDir: 'E',
+      },
+      resultSummary: { Amplitude: '070°' },
+      createdAt: savedAt,
+      updatedAt: savedAt,
+    },
+  ];
+
+  await page.addInitScript((calculations) => {
+    localStorage.setItem('helm_calculations_cache', JSON.stringify(calculations));
+  }, savedCalculations);
+  await openFreshApp(page);
+
+  const storedSnapshot = await page.evaluate(() => localStorage.getItem('helm_calculations_cache'));
+  const openSavedCalculations = async () => {
+    await page.locator('#tab-myhelm').click();
+    await page.getByRole('button', { name: /Calculations/ }).click();
+  };
+
+  await openSavedCalculations();
+  await page.getByRole('button', { name: 'Restore Inputs' }).nth(0).click();
+
+  await expect(page.getByRole('button', { name: 'Azimuth', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  const azimuthDeclination = page.getByText('Declination (Dec)', { exact: true }).locator('..');
+  await expect(azimuthDeclination.locator('input').nth(0)).toHaveValue('23');
+  await expect(azimuthDeclination.locator('input').nth(1)).toHaveValue('45.6');
+  await expect(azimuthDeclination.locator('select')).toHaveValue('N');
+  await expect(page.getByText('GHA of Body', { exact: true }).locator('..').locator('input')).toHaveValue('123.4');
+
+  await openSavedCalculations();
+  await page.getByRole('button', { name: 'Restore Inputs' }).nth(1).click();
+
+  await expect(page.getByRole('button', { name: 'Amplitude', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  const amplitudeDeclination = page.getByText('Declination (Dec)', { exact: true }).locator('..');
+  await expect(amplitudeDeclination.locator('input').nth(0)).toHaveValue('12');
+  await expect(amplitudeDeclination.locator('input').nth(1)).toHaveValue('34.5');
+  await expect(amplitudeDeclination.locator('select')).toHaveValue('S');
+  await expect(page.getByLabel('Obs Bearing (°C)')).toHaveValue('070');
+
+  const storedSnapshotAfterRestore = await page.evaluate(() => localStorage.getItem('helm_calculations_cache'));
+  expect(storedSnapshotAfterRestore).toBe(storedSnapshot);
+});
