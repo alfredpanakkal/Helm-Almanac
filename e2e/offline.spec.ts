@@ -472,6 +472,31 @@ test('responsive app shell fits target viewports and preserves touch and motion 
 });
 
 
+test('magnetic variation helper fields stack on mobile and retain columns on wider screens', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openFreshApp(page);
+  await page.locator('#tab-compass').click();
+  await page.getByRole('button', { name: 'Calculate from chart' }).click();
+
+  const panel = page.locator('#magnetic-variation-helper-panel');
+  const mobileColumns = await panel.locator(':scope > div.grid').evaluateAll((grids) =>
+    grids.map((grid) => getComputedStyle(grid).gridTemplateColumns.split(' ').length),
+  );
+  expect(mobileColumns).toEqual([1, 1, 1]);
+
+  const calculateButton = panel.getByRole('button', { name: 'Calculate variation' });
+  const mobileButtonWidth = await calculateButton.evaluate((button) => button.getBoundingClientRect().width);
+  const panelContentWidth = await panel.evaluate((element) => element.clientWidth - 24);
+  expect(Math.abs(mobileButtonWidth - panelContentWidth)).toBeLessThanOrEqual(1);
+  await expect(calculateButton).toHaveCSS('min-height', '44px');
+
+  await page.setViewportSize({ width: 768, height: 900 });
+  const widerColumns = await panel.locator(':scope > div.grid').evaluateAll((grids) =>
+    grids.map((grid) => getComputedStyle(grid).gridTemplateColumns.split(' ').length),
+  );
+  expect(widerColumns).toEqual([2, 3, 3]);
+});
+
 test('magnetic variation helper stays optional and applies the calculated value in all compass methods', async ({ page }) => {
   await openFreshApp(page);
   await page.locator('#tab-compass').click();
