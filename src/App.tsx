@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useState, useEffect } from 'react';
-import { ObserverPosition } from './types';
+import { ObserverPosition, SavedCalculation } from './types';
 import { HeaderControls } from './components/HeaderControls';
 import { FeatureLoadErrorBoundary } from './components/FeatureLoadErrorBoundary';
 import { formatNautical } from './utils/formatNautical';
@@ -75,6 +75,7 @@ export default function App() {
   const [selectedStar, setSelectedStar] = useState<string>('Vega');
   const [, setPreferenceRevision] = useState(0);
   const [azimuthTransfer, setAzimuthTransfer] = useState<{ body: string; azimuth: number; date: string; time: string; lat: number; lon: number } | null>(null);
+  const [restoreRequest, setRestoreRequest] = useState<SavedCalculation | null>(null);
 
   // Initialize observer state from localStorage cache if available, else default to Cochin Port, India
   const [observer, setObserver] = useState<ObserverPosition>(() => {
@@ -122,6 +123,28 @@ export default function App() {
       unsubscribe();
     };
   }, []);
+
+  const handleRestoreCalculation = (calculation: SavedCalculation) => {
+    const inputs = calculation.inputParameters || {};
+    const nextDate = typeof inputs.date === 'string' ? inputs.date : observer.date;
+    const nextTime = typeof inputs.time === 'string' ? inputs.time : observer.time;
+    setObserver({
+      ...observer,
+      lat: calculation.observerPosition.lat,
+      lon: calculation.observerPosition.lon,
+      timezone: calculation.observerPosition.timezone ?? observer.timezone,
+      date: nextDate,
+      time: nextTime,
+    });
+    setAzimuthTransfer(null);
+    setRestoreRequest(calculation);
+    if (calculation.type === 'compass') setActiveTab('compass');
+    else if (calculation.type === 'sight') setActiveTab('sight');
+    else if (calculation.type === 'star') {
+      if (typeof inputs.starName === 'string') setSelectedStar(inputs.starName);
+      setActiveTab('stars');
+    } else setActiveTab('almanac');
+  };
 
   return (
     <main className="min-h-screen flex flex-col bg-[var(--paper)] text-[var(--ink)]">
@@ -218,11 +241,12 @@ export default function App() {
                   <CompassTab
                     observer={observer}
                     azimuthTransfer={azimuthTransfer}
+                    restoreRequest={restoreRequest}
                   />
                 )}
-                {activeTab === 'sight' && <SightCalculationTab observer={observer} />}
+                {activeTab === 'sight' && <SightCalculationTab observer={observer} restoreRequest={restoreRequest} />}
                 {activeTab === 'myhelm' && (
-                  <MyHelmTab observer={observer} onChangeObserver={setObserver} />
+                  <MyHelmTab observer={observer} onChangeObserver={setObserver} onRestoreCalculation={handleRestoreCalculation} />
                 )}
                 {activeTab === 'about' && <AboutTab observer={observer} onChangeObserver={setObserver} />}
               </Suspense>
