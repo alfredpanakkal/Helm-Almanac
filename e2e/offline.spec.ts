@@ -48,6 +48,58 @@ test('first visit caches the shell and Almanac, not untouched lazy features', as
   expect(cachedPaths).not.toContain('/' + starEntry![1].file);
 });
 
+test('My Helm saves a deviation card and Compass Error uses it as the reference', async ({ page }) => {
+  await openFreshApp(page);
+  await page.locator('#tab-myhelm').click();
+  await page.getByRole('button', { name: /Deviation Cards/ }).click();
+
+  await page.getByLabel('Card / vessel name').fill('MV Test');
+  await page.getByLabel(/One entry per line/).fill([
+    '000, 0.5E',
+    '045, 0.8E',
+    '090, 0.4E',
+    '135, 0.5W',
+    '180, 1.4W',
+    '225, 2.3W',
+    '270, 2.1W',
+    '315, 1.2W',
+  ].join('\n'));
+  await page.getByRole('button', { name: 'Save card' }).click();
+
+  await expect(page.getByRole('img', { name: 'Deviation curve for MV Test' }).first()).toBeVisible();
+  const activeCard = page.locator('select[aria-label="Active ship deviation card"]');
+  await expect(activeCard).toHaveValue(/.+/);
+  const activeCardId = await activeCard.inputValue();
+
+  await page.locator('#tab-compass').click();
+  const compassCard = page.getByLabel('Select active ship deviation card');
+  await expect(compassCard).toHaveValue(activeCardId);
+
+  const quickInputs = page.locator('section[aria-labelledby="quick-compass-heading"] input[type="number"]');
+  await expect(quickInputs).toHaveCount(5);
+  await quickInputs.nth(0).fill('120');
+  await quickInputs.nth(1).fill('119');
+  await quickInputs.nth(2).fill('100');
+  await quickInputs.nth(3).fill('99');
+  await page.locator('#quick-magnetic-variation').fill('1');
+  await page.locator('#quick-magnetic-variation-direction').selectOption('E');
+
+  await expect(page.getByTestId('deviation-card-comparison')).toBeVisible();
+  await expect(page.getByText(/Ship card deviation at/)).toBeVisible();
+  await expect(page.getByText('Present deviation', { exact: true })).toBeVisible();
+  await expect(page.getByText('Difference from ship card', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Amplitude', exact: true }).click();
+  await page.getByRole('button', { name: 'Calculate Amplitude Sight' }).click();
+  await expect(page.getByText('Ship card expected deviation:', { exact: true })).toBeVisible();
+  await expect(page.getByText('Difference from card:', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Azimuth', exact: true }).click();
+  await page.getByRole('button', { name: 'Calculate Azimuth Sight' }).click();
+  await expect(page.getByText('Ship card expected deviation:', { exact: true })).toBeVisible();
+  await expect(page.getByText('Difference from card:', { exact: true })).toBeVisible();
+});
+
 test('Almanac survives an offline reload and an unopened feature reports its first-download requirement', async ({ page, context }) => {
   await openFreshApp(page);
 
