@@ -169,10 +169,12 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
     };
   }, []);
 
-  const parseDeviationDraft = (value: string) => value.split(String.fromCharCode(10)).flatMap(line => line.split(';')).map(line => {
-    const match = line.trim().match(/^([0-9]+(?:[.][0-9]+)?)[,; ]+([0-9]+(?:[.][0-9]+)?)[ ]*([EW])$/i);
-    return match ? { heading: Number(match[1]), deviation: Number(match[2]) * (match[3].toUpperCase() === 'E' ? 1 : -1) } : null;
-  }).filter((point): point is { heading: number; deviation: number } => point !== null);
+  const parseDeviationDraft = (value: string) => value.split(String.fromCharCode(10)).flatMap(line => line.split(';'))
+    .map(line => line.trim()).filter(Boolean).map(line => {
+      const match = line.match(/^([0-9]+(?:[.][0-9]+)?)[,; ]+([0-9]+(?:[.][0-9]+)?)[ ]*([EW])$/i);
+      if (!match) throw new RangeError(`Invalid deviation entry: ${line}`);
+      return { heading: Number(match[1]), deviation: Number(match[2]) * (match[3].toUpperCase() === 'E' ? 1 : -1) };
+    });
 
   const openDeviationCard = (card: SavedDeviationCard) => {
     setDeviationDraftId(card.id);
@@ -180,6 +182,9 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
     setDeviationDraftText(card.points.slice().sort((a, b) => a.heading - b.heading)
       .map(point => `${point.heading.toFixed(1).padStart(5, '0')}, ${Math.abs(point.deviation).toFixed(1)}${point.deviation >= 0 ? 'E' : 'W'}`).join(String.fromCharCode(10)));
   };
+
+  let deviationDraftPreview: Array<{ heading: number; deviation: number }> = [];
+  try { deviationDraftPreview = parseDeviationDraft(deviationDraftText); } catch { /* Keep the editor usable while an entry is incomplete. */ }
 
   const handleSaveDeviationDraft = () => {
     try {
@@ -626,6 +631,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
 045, 0.8E
 090, 0.4E`}/></label>
             <p className="text-[10px] text-[var(--ink-soft)]">Use headings from 000° to below 360°. Enter East as positive and West as negative via the E/W suffix.</p>
+            {deviationDraftPreview.length >= 2 && <div className="rounded-lg border border-[var(--line)] p-2"><p className="text-[10px] text-[var(--ink-soft)] mb-1">Live curve preview</p><DeviationCardChart points={deviationDraftPreview} title={deviationDraftName || 'Deviation card draft'}/></div>}
             <div className="flex gap-2"><button type="button" onClick={handleSaveDeviationDraft} className="rounded-lg bg-[var(--accent-green)] text-white px-3 py-2 text-xs">{deviationDraftId ? 'Update card' : 'Save card'}</button><button type="button" onClick={() => { setDeviationDraftId(''); setDeviationDraftName(''); }} className="rounded-lg border border-[var(--line)] px-3 py-2 text-xs">Clear editor</button></div>
           </div>
         </section>
