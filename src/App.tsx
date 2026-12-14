@@ -128,11 +128,14 @@ export default function App() {
     const inputs = calculation.inputParameters || {};
     const nextDate = typeof inputs.date === 'string' ? inputs.date : observer.date;
     const nextTime = typeof inputs.time === 'string' ? inputs.time : observer.time;
+    const savedLat = Number(inputs.lat ?? calculation.observerPosition?.lat);
+    const savedLon = Number(inputs.lon ?? calculation.observerPosition?.lon);
+    const savedTimezone = Number(inputs.timezone ?? calculation.observerPosition?.timezone ?? observer.timezone);
     setObserver({
       ...observer,
-      lat: calculation.observerPosition.lat,
-      lon: calculation.observerPosition.lon,
-      timezone: calculation.observerPosition.timezone ?? observer.timezone,
+      lat: Number.isFinite(savedLat) ? savedLat : calculation.observerPosition.lat,
+      lon: Number.isFinite(savedLon) ? savedLon : calculation.observerPosition.lon,
+      timezone: Number.isFinite(savedTimezone) ? savedTimezone : observer.timezone,
       date: nextDate,
       time: nextTime,
     });

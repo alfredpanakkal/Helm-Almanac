@@ -15,6 +15,7 @@ import { saveCalculation, loadDeviationCards, saveDeviationCard, deleteDeviation
 import { parseBoundedNumber, isValidObserverCoordinates } from '../utils/inputValidation';
 import { calculateCompassError, calculateDeviationWithOptionalVariation, calculateRequiredCompassHeading, formatOptionalVariation, interpolateDeviationCard, signedAngleDifference, normalizeHeading } from '../utils/compassError';
 import { calculateTrueAmplitude, calculateAzimuthABC } from '../utils/celestialNavigation';
+import { normalizeQuickCompassRestoreInputs } from '../utils/compassErrorRestoration';
 import { MagneticVariationHelper } from './MagneticVariationHelper';
 
 interface CompassTabProps {
@@ -35,7 +36,15 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
       'compass',
       `${observer.date} ${observer.time}`,
       { lat: observer.lat, lon: observer.lon, timezone: observer.timezone },
-      { method, date: observer.date, time: observer.time, ...inputs },
+      {
+        method,
+        date: observer.date,
+        time: observer.time,
+        lat: observer.lat,
+        lon: observer.lon,
+        timezone: observer.timezone,
+        ...inputs
+      },
       summary,
       `Calculated via ${method.toUpperCase()} method`
     );
@@ -284,13 +293,15 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
     restoredAmplitudeContextRef.current = `${asText(inputs.ampBody, 'sun')}|${observer.date}|${observer.time}`;
     restoredAzimuthContextRef.current = `${asText(inputs.azBody, 'sun')}|${observer.date}|${observer.time}`;
     setMethod(inputs.method === 'amplitude' || inputs.method === 'azimuth' ? inputs.method : 'quick');
-    setQuickBody(asText(inputs.quickBody, ''));
-    setQuickTrueBearing(asText(inputs.quickTrueBearing, ''));
-    setQuickGyroBearing(asText(inputs.quickGyroBearing, ''));
-    setQuickGyroHeading(asText(inputs.quickGyroHeading, ''));
-    setQuickCompassHeading(asText(inputs.quickCompassHeading, ''));
-    setQuickVariation(asText(inputs.quickVariation, ''));
-    setQuickVariationDirection(inputs.quickVariationDirection === 'E' ? 'E' : 'W');
+    // Normalize both current snapshots and older saved field names.
+    const quickInputs = normalizeQuickCompassRestoreInputs(inputs);
+    setQuickBody(quickInputs.body);
+    setQuickTrueBearing(quickInputs.trueBearing);
+    setQuickGyroBearing(quickInputs.gyroBearing);
+    setQuickGyroHeading(quickInputs.gyroHeading);
+    setQuickCompassHeading(quickInputs.compassHeading);
+    setQuickVariation(quickInputs.variation);
+    setQuickVariationDirection(quickInputs.variationDirection);
     setAmpBody(asText(inputs.ampBody, 'sun'));
     setAmpDecDeg(asText(inputs.ampDecDeg, '20'));
     setAmpDecMin(asText(inputs.ampDecMin, '51.2'));
