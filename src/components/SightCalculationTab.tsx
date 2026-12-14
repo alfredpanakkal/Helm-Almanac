@@ -23,6 +23,7 @@ import {
 } from '../utils/sightCalculations/reverseCalculations';
 import { CorrectSextantAltitudeInput, CorrectedSextantAltitude } from '../utils/sightCalculations/types';
 import { SightPZXDiagram } from './SightPZXDiagram';
+import { matchesRestoredCorrectionContext } from '../utils/sightCalculations/restoration';
 
 type CelestialChoice = 'sun' | 'moon' | 'venus' | 'mars' | 'jupiter' | 'saturn' | 'star';
 type ReductionMethod = 'intercept' | 'longitude' | 'meridian' | 'exmeridian';
@@ -263,8 +264,8 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition; restore
   useEffect(() => {
     // Restored values belong to the saved body's exact observation epoch.
     const restored = restoredCorrectionInputsRef.current;
-    if (restored && restored.body === body && restored.utcDate === utcDate &&
-        restored.utcTime === utcTime && restored.chronometerErrorSeconds === chronometerErrorSeconds) return;
+    if (matchesRestoredCorrectionContext(restored, { body, utcDate, utcTime, chronometerErrorSeconds },
+      ['body', 'utcDate', 'utcTime', 'chronometerErrorSeconds'])) return;
     setSemidiameterMinutes('');
     setHorizontalParallaxMinutes('');
     setSemidiameterSource('manual');
@@ -273,7 +274,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition; restore
 
   useEffect(() => {
     // Preserve a restored manual SD while its saved convention remains selected.
-    if (restoredCorrectionInputsRef.current?.correctionConvention === correctionConvention) return;
+    if (matchesRestoredCorrectionContext(restoredCorrectionInputsRef.current, { correctionConvention }, ['correctionConvention'])) return;
     setSemidiameterMinutes('');
     setSemidiameterSource('manual');
   }, [correctionConvention]);
@@ -281,8 +282,8 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition; restore
   useEffect(() => {
     // A restored UK Moon SD is valid only with its saved HP and convention.
     const restored = restoredCorrectionInputsRef.current;
-    if (restored && restored.body === body && restored.correctionConvention === correctionConvention &&
-        restored.horizontalParallaxMinutes === horizontalParallaxMinutes) return;
+    if (matchesRestoredCorrectionContext(restored, { body, correctionConvention, horizontalParallaxMinutes },
+      ['body', 'correctionConvention', 'horizontalParallaxMinutes'])) return;
     if (correctionConvention === 'uk' && body === 'moon') {
       setSemidiameterMinutes('');
       setSemidiameterSource('manual');
@@ -292,11 +293,13 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition; restore
   useEffect(() => {
     // Keep a saved refraction override until one of its dependent sight inputs changes.
     const restored = restoredCorrectionInputsRef.current;
-    if (restored && restored.body === body && restored.utcDate === utcDate && restored.utcTime === utcTime &&
-        restored.chronometerErrorSeconds === chronometerErrorSeconds &&
-        restored.correctionConvention === correctionConvention && restored.hsDegrees === hsDegrees &&
-        restored.indexCorrectionMinutes === indexCorrectionMinutes && restored.heightOfEyeMeters === heightOfEyeMeters &&
-        restored.targetHoDegrees === targetHoDegrees && restored.mode === mode && restored.reverseMethod === reverseMethod) return;
+    if (matchesRestoredCorrectionContext(restored, {
+      body, utcDate, utcTime, chronometerErrorSeconds, correctionConvention, hsDegrees,
+      indexCorrectionMinutes, heightOfEyeMeters, targetHoDegrees, mode, reverseMethod,
+    }, [
+      'body', 'utcDate', 'utcTime', 'chronometerErrorSeconds', 'correctionConvention', 'hsDegrees',
+      'indexCorrectionMinutes', 'heightOfEyeMeters', 'targetHoDegrees', 'mode', 'reverseMethod',
+    ])) return;
     setRefractionMinutes('');
     setRefractionSource('manual');
   }, [body, correctedUtc, correctionConvention, hsDegrees, indexCorrectionMinutes, heightOfEyeMeters, targetHoDegrees, mode, reverseMethod]);
