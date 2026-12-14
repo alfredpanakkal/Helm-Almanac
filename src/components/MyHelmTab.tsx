@@ -618,9 +618,11 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                   <button type="button" aria-label={`Delete ${card.name}`} onClick={() => { if (window.confirm(`Delete deviation card "${card.name}"?`)) { deleteDeviationCard(card.id); if (activeDeviationCardId === card.id) handleSelectActiveDeviationCard(''); setDeviationCards(loadDeviationCards()); if (deviationDraftId === card.id) setDeviationDraftId(''); } }} className="text-red-500 p-1"><Trash2 className="w-3.5 h-3.5"/></button>
                 </div>
               </div>
-              <DeviationCardChart points={card.points} title={card.name}/>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] font-mono">
-                {card.points.slice().sort((a,b) => a.heading-b.heading).map(point => <div key={point.heading} className="flex justify-between border-b border-[var(--line)] py-1"><span>{point.heading.toFixed(0)}°</span><strong>{Math.abs(point.deviation).toFixed(1)}° {point.deviation >= 0 ? 'E' : 'W'}</strong></div>)}
+              <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-3 items-center">
+                <div className="grid grid-cols-2 gap-x-3 text-[10px] font-mono">
+                  {card.points.slice().sort((a,b) => a.heading-b.heading).map(point => <div key={point.heading} className="flex justify-between border-b border-[var(--line)] py-1"><span>{point.heading.toFixed(0)}°</span><strong>{Math.abs(point.deviation).toFixed(1)}° {point.deviation >= 0 ? 'E' : 'W'}</strong></div>)}
+                </div>
+                <DeviationCardChart points={card.points} title={card.name}/>
               </div>
             </article>
           ))}
