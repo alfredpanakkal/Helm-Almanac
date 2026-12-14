@@ -156,3 +156,22 @@ describe('reverse deviation and deviation-card interpolation', () => {
     assert.throws(() => interpolateDeviationCard(5, [{ heading: 0, deviation: 1 }, { heading: 360, deviation: 2 }]), RangeError);
   });
 });
+
+
+describe('reverse calculation using a saved deviation card', () => {
+  it('solves the compass heading using the interpolated card deviation', () => {
+    const points = [{ heading: 0, deviation: 2 }, { heading: 90, deviation: 2 }, { heading: 180, deviation: 2 }, { heading: 270, deviation: 2 }];
+    assert.ok(Math.abs(calculateCompassHeadingFromDeviationCard(105, 3, points) - 100) < 0.01);
+  });
+
+  it('handles a card whose deviation changes across north', () => {
+    const points = [{ heading: 350, deviation: 1 }, { heading: 10, deviation: 3 }, { heading: 180, deviation: 0 }];
+    const compass = calculateCompassHeadingFromDeviationCard(15, 2, points);
+    const deviation = interpolateDeviationCard(compass, points);
+    assert.ok(Math.abs(signedAngleDifference(compass + 2 + deviation, 15)) < 0.05);
+  });
+
+  it('rejects an incomplete deviation card', () => {
+    assert.throws(() => calculateCompassHeadingFromDeviationCard(100, 2, [{ heading: 0, deviation: 1 }]), RangeError);
+  });
+});
