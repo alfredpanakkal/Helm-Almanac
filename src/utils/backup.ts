@@ -41,8 +41,19 @@ export function validateLocalBackup(value: unknown): value is { version: number;
   if (data[STORAGE_KEYS.HISTORY] !== undefined && (!Array.isArray(data[STORAGE_KEYS.HISTORY]) || !validHistory(data[STORAGE_KEYS.HISTORY] as unknown[]))) return false;
   if (data[STORAGE_KEYS.VESSELS] !== undefined && (!Array.isArray(data[STORAGE_KEYS.VESSELS]) || !validVessels(data[STORAGE_KEYS.VESSELS] as unknown[]))) return false;
   if (data[STORAGE_KEYS.LEGACY_WAYPOINTS] !== undefined && (!Array.isArray(data[STORAGE_KEYS.LEGACY_WAYPOINTS]) || !validLegacyWaypoints(data[STORAGE_KEYS.LEGACY_WAYPOINTS] as unknown[]))) return false;
-  if (data[STORAGE_KEYS.DEVIATION_CARDS] !== undefined && (!Array.isArray(data[STORAGE_KEYS.DEVIATION_CARDS]) || !(data[STORAGE_KEYS.DEVIATION_CARDS] as unknown[]).every(item => isRecord(item) && typeof item.id === 'string' && typeof item.name === 'string' && Array.isArray(item.points) && item.points.length >= 2 && item.points.every(point => isRecord(point) && Number.isFinite(point.heading) && Number(point.heading) >= 0 && Number(point.heading) < 360 && Number.isFinite(point.deviation) && Math.abs(Number(point.deviation)) <= 180)))) return false;
+  const validDeviationCards = (items: unknown[]) => items.every(item => isRecord(item) &&
+    typeof item.id === 'string' && typeof item.name === 'string' &&
+    Array.isArray(item.points) && item.points.length >= 2 &&
+    item.points.every(point => isRecord(point) && Number.isFinite(point.heading) &&
+      Number(point.heading) >= 0 && Number(point.heading) < 360 &&
+      Number.isFinite(point.deviation) && Math.abs(Number(point.deviation)) <= 180) &&
+    new Set(item.points.map(point => Number((point as Record<string, unknown>).heading).toFixed(4))).size === item.points.length);
+  if (data[STORAGE_KEYS.DEVIATION_CARDS] !== undefined &&
+      (!Array.isArray(data[STORAGE_KEYS.DEVIATION_CARDS]) || !validDeviationCards(data[STORAGE_KEYS.DEVIATION_CARDS] as unknown[]))) return false;
   if (data[STORAGE_KEYS.ACTIVE_DEVIATION_CARD] !== undefined && typeof data[STORAGE_KEYS.ACTIVE_DEVIATION_CARD] !== 'string') return false;
+  if (typeof data[STORAGE_KEYS.ACTIVE_DEVIATION_CARD] === 'string' && data[STORAGE_KEYS.ACTIVE_DEVIATION_CARD] &&
+      Array.isArray(data[STORAGE_KEYS.DEVIATION_CARDS]) &&
+      !(data[STORAGE_KEYS.DEVIATION_CARDS] as Array<{ id: string }>).some(card => card.id === data[STORAGE_KEYS.ACTIVE_DEVIATION_CARD])) return false;
   const preferences = data[STORAGE_KEYS.PREFERENCES];
   if (preferences !== undefined && (!isRecord(preferences) || !validPreferences(preferences))) return false;
   if (data[STORAGE_KEYS.OBSERVER] !== undefined) {
