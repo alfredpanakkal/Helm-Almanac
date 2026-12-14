@@ -244,8 +244,8 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
 
   // Auto pre-fill declination on body change or almanac update
   useEffect(() => {
-    if (restoredAmplitudeContextRef.current === `${ampBody}|${observer.date}|${observer.time}`) {
-      restoredAmplitudeContextRef.current = null;
+    if (restoredAmplitudeContextRef.current) {
+      if (restoredAmplitudeContextRef.current === `${ampBody}|${observer.date}|${observer.time}`) restoredAmplitudeContextRef.current = null;
       return;
     }
     const data = getBodyAlmanacData(ampBody);
@@ -310,8 +310,8 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
   const [azResult, setAzResult] = useState<any>(null);
 
   useEffect(() => {
-    if (restoredAzimuthContextRef.current === `${azBody}|${observer.date}|${observer.time}`) {
-      restoredAzimuthContextRef.current = null;
+    if (restoredAzimuthContextRef.current) {
+      if (restoredAzimuthContextRef.current === `${azBody}|${observer.date}|${observer.time}`) restoredAzimuthContextRef.current = null;
       return;
     }
     const data = getBodyAlmanacData(azBody);
