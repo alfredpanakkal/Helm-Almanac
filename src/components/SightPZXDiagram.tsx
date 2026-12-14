@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { formatAngle } from '../utils/formatNautical';
 
 interface SightPZXDiagramProps {
   latitudeDegrees: number;
@@ -13,7 +14,7 @@ interface SightPZXDiagramProps {
 type DiagramView = 'triangle' | 'position';
 
 function angleLabel(value: number): string {
-  return Math.abs(value).toFixed(1) + '°';
+  return formatAngle(Math.abs(value));
 }
 
 export const SightPZXDiagram: React.FC<SightPZXDiagramProps> = ({
@@ -91,7 +92,7 @@ export const SightPZXDiagram: React.FC<SightPZXDiagramProps> = ({
             <div><dt className="text-[var(--ink-soft)]">Co-latitude</dt><dd className="font-mono font-semibold">{angleLabel(coLatitude)}</dd></div>
             <div><dt className="text-[var(--ink-soft)]">Polar distance</dt><dd className="font-mono font-semibold">{angleLabel(polarDistance)}</dd></div>
             <div><dt className="text-[var(--ink-soft)]">Zenith distance</dt><dd className="font-mono font-semibold">{angleLabel(zenithDistance)}</dd></div>
-            <div><dt className="text-[var(--ink-soft)]">LHA</dt><dd className="font-mono font-semibold">{lhaDegrees.toFixed(3)}°</dd></div>
+            <div><dt className="text-[var(--ink-soft)]">LHA</dt><dd className="font-mono font-semibold">{formatAngle(lhaDegrees, undefined, 3)}</dd></div>
           </dl>
         </div>
       ) : (
@@ -121,9 +122,9 @@ export const SightPZXDiagram: React.FC<SightPZXDiagramProps> = ({
             {azimuthDegrees === null && <text x="150" y="116" textAnchor="middle" fill="var(--ink-soft)" fontSize="10">Azimuth unavailable</text>}
           </svg>
           <dl className="grid grid-cols-2 sm:grid-cols-1 gap-x-3 gap-y-2 text-xs">
-            <div><dt className="text-[var(--ink-soft)]">True azimuth</dt><dd className="font-mono font-semibold">{azimuthDegrees === null ? '—' : azimuthDegrees.toFixed(2) + '°'}</dd></div>
+            <div><dt className="text-[var(--ink-soft)]">True azimuth</dt><dd className="font-mono font-semibold">{azimuthDegrees === null ? '—' : formatAngle(azimuthDegrees, undefined, 2)}</dd></div>
             <div><dt className="text-[var(--ink-soft)]">Intercept</dt><dd className="font-mono font-semibold">{interceptNm === undefined ? '—' : Math.abs(interceptNm).toFixed(2) + ' NM ' + interceptDirection}</dd></div>
-            <div><dt className="text-[var(--ink-soft)]">LOP bearing</dt><dd className="font-mono font-semibold">{azimuthDegrees === null ? '—' : ((azimuthDegrees + 90) % 360).toFixed(2) + '°'}</dd></div>
+            <div><dt className="text-[var(--ink-soft)]">LOP bearing</dt><dd className="font-mono font-semibold">{azimuthDegrees === null ? '—' : formatAngle((azimuthDegrees + 90) % 360, undefined, 2)}</dd></div>
           </dl>
         </div>
       )}

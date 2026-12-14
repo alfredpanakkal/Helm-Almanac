@@ -706,15 +706,16 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
             {/* Coordinate Format */}
             <div className="p-3 bg-[var(--paper-dim)] border border-[var(--line)] rounded-lg space-y-1.5">
               <label className="block text-[10px] font-mono uppercase tracking-wider text-[var(--ink-soft)] font-semibold">
-                Coordinate Display
+                Angular Display Format
               </label>
               <select
                 value={preferences.coordinateFormat}
                 onChange={(e) => setPreferences(saveUserPreferences({ coordinateFormat: e.target.value as any }))}
                 className="w-full text-xs font-mono p-1.5 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] outline-none focus:border-[var(--brass)]"
               >
-                <option value="dms">DMS (Degrees & Minutes: 10° 04.2' N)</option>
-                <option value="decimal">Decimal Degrees (10.0700°)</option>
+                <option value="dms">DMS — Degrees, minutes, seconds (10° 04′ 12″ N)</option>
+                <option value="ddm">DDM — Degrees and decimal minutes (10° 04.2′ N)</option>
+                <option value="decimal">DD — Decimal degrees (10.0700°)</option>
               </select>
             </div>
 

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Calculator, ChevronDown, ChevronUp } from 'lucide-react';
 import { calculateMagneticVariation, type MagneticDirection } from '../utils/magneticVariation';
+import { formatAngle } from '../utils/formatNautical';
 
 interface MagneticVariationHelperProps {
   variation: string;
@@ -30,7 +31,7 @@ function formatVariation(degrees: number, minutes: number, direction: MagneticDi
   const roundedTotalMinutes = Math.round((degrees * 60 + minutes) * 10) / 10;
   const roundedDegrees = Math.floor(roundedTotalMinutes / 60);
   const roundedMinutes = roundedTotalMinutes - roundedDegrees * 60;
-  return `${roundedDegrees}° ${roundedMinutes.toFixed(1)}′ ${direction}`;
+  return `${formatAngle(roundedDegrees + roundedMinutes / 60)} ${direction}`;
 }
 
 export const MagneticVariationHelper: React.FC<MagneticVariationHelperProps> = ({

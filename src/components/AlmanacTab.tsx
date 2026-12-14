@@ -11,7 +11,7 @@ import {
   getAltAz,
   norm360
 } from '../utils/astronomy';
-import { formatNautical } from '../utils/formatNautical';
+import { formatAngle, formatNautical } from '../utils/formatNautical';
 import { Sun, Moon, Sparkles, Star as StarIcon, Compass, BookOpen, Clock, Save, Check } from 'lucide-react';
 import { saveCalculation } from '../utils/localStore';
 import { scheduleIdleTask } from '../utils/idleTask';
@@ -142,8 +142,8 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
         Merpass: times.merpass,
         CivilTwilight: `${times.civilTwilightAM} / ${times.civilTwilightPM}`,
         MoonPhase: times.moonPhase,
-        SunDec: `${sunCoords.dec >= 0 ? '+' : ''}${sunCoords.dec.toFixed(1)}°`,
-        SunAlt: `${sunAltAz.alt.toFixed(1)}°`
+        SunDec: formatNautical(sunCoords.dec, true),
+        SunAlt: formatAngle(sunAltAz.alt)
       },
       `Observed at ${formatNautical(observer.lat, true)}, ${formatNautical(observer.lon, false)}`
     );
@@ -452,13 +452,13 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
               <div>
                 <span className="block text-[9px] text-[var(--ink-soft)] uppercase tracking-wider mb-0.5">Alt (Hc)</span>
                 <span className="font-semibold text-[var(--ink)]">
-                  {starAltAz.alt > 0 ? `${starAltAz.alt.toFixed(1)}°` : "— (Below Horizon)"}
+                  {starAltAz.alt > 0 ? `${formatAngle(starAltAz.alt)}` : "— (Below Horizon)"}
                 </span>
               </div>
               <div>
                 <span className="block text-[9px] text-[var(--ink-soft)] uppercase tracking-wider mb-0.5">Azimuth (Zn)</span>
                 <span className="font-semibold text-[var(--brass)]">
-                  {starAltAz.alt > 0 && starAltAz.az !== null ? `${starAltAz.az.toFixed(1)}° (T)` : "—"}
+                  {starAltAz.alt > 0 && starAltAz.az !== null ? `${formatAngle(starAltAz.az)} (T)` : "—"}
                 </span>
               </div>
               <div className="col-span-2">

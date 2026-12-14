@@ -212,7 +212,7 @@ export function saveVessel(vesselData: Partial<VesselProfile> & { name: string }
 }
 export function deleteVessel(id: string): void { saveVessels(loadVessels().filter(vessel => vessel.id !== id)); }
 
-const DEFAULT_PREFERENCES: UserPreferences = { theme: 'system', units: 'nautical', timeFormat: '24h', coordinateFormat: 'dms', defaultTab: 'almanac', updatedAt: new Date().toISOString() };
+const DEFAULT_PREFERENCES: UserPreferences = { theme: 'system', units: 'nautical', timeFormat: '24h', coordinateFormat: 'ddm', coordinateFormatVersion: 2, defaultTab: 'almanac', updatedAt: new Date().toISOString() };
 export function loadUserPreferences(): UserPreferences {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.PREFERENCES);
@@ -221,20 +221,23 @@ export function loadUserPreferences(): UserPreferences {
     const theme = ['system', 'light', 'dark'].includes(parsed?.theme) ? parsed.theme : 'system';
     const units = ['nautical', 'metric', 'imperial'].includes(parsed?.units) ? parsed.units : 'nautical';
     const timeFormat = ['24h', '12h'].includes(parsed?.timeFormat) ? parsed.timeFormat : '24h';
-    const coordinateFormat = ['dms', 'decimal'].includes(parsed?.coordinateFormat) ? parsed.coordinateFormat : 'dms';
+    const storedFormat = parsed?.coordinateFormat;
+    const coordinateFormat = parsed?.coordinateFormatVersion === 2
+      ? (['dms', 'ddm', 'decimal'].includes(storedFormat) ? storedFormat : 'ddm')
+      : (storedFormat === 'decimal' ? 'decimal' : 'ddm');
     const defaultTab = ['almanac', 'stars', 'compass', 'myhelm', 'accuracy', 'about'].includes(parsed?.defaultTab) ? parsed.defaultTab : 'almanac';
     const defaultPosition = isValidObserverCoordinates(parsed?.defaultPosition?.lat, parsed?.defaultPosition?.lon) &&
       isValidUtcOffset(parsed?.defaultPosition?.timezone)
       ? parsed.defaultPosition
       : undefined;
     return {
-      ...DEFAULT_PREFERENCES, theme, units, timeFormat, coordinateFormat, defaultTab,
+      ...DEFAULT_PREFERENCES, theme, units, timeFormat, coordinateFormat, coordinateFormatVersion: 2, defaultTab,
       defaultPosition, updatedAt: typeof parsed?.updatedAt === 'string' ? parsed.updatedAt : DEFAULT_PREFERENCES.updatedAt
     };
   } catch { return { ...DEFAULT_PREFERENCES }; }
 }
 export function saveUserPreferences(preferences: Partial<UserPreferences>): UserPreferences {
-  const updated = { ...loadUserPreferences(), ...preferences, updatedAt: new Date().toISOString() };
+  const updated = { ...loadUserPreferences(), ...preferences, coordinateFormatVersion: 2 as const, updatedAt: new Date().toISOString() };
   writeValue(STORAGE_KEYS.PREFERENCES, updated, 'preferences');
   return updated;
 }

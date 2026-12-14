@@ -12,6 +12,7 @@ import {
   toRad
 } from '../utils/astronomy';
 import { Search, Eye, EyeOff, Sparkles, Star as StarIcon } from 'lucide-react';
+import { formatAngle } from '../utils/formatNautical';
 
 interface StarChartTabProps {
   observer: ObserverPosition;
@@ -247,14 +248,14 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
                 </div>
                 <div className="text-[10px] font-mono text-[var(--ink-soft)]">
                   {selectedBody.alt !== undefined && selectedBody.alt > 0
-                    ? `Visible · Altitude: ${selectedBody.alt.toFixed(1)}°`
+                    ? `Visible · Altitude: ${formatAngle(selectedBody.alt)}`
                     : "Not visible · Below horizon"}
                 </div>
               </div>
               <div className="text-right font-mono text-xs">
                 <div className="text-[var(--ink-soft)] text-[10px]">Zn (Azimuth)</div>
                 <div className="font-bold text-[var(--brass)]">
-                  {selectedBody.az !== null && selectedBody.az !== undefined ? `${selectedBody.az.toFixed(1)}° (T)` : "—"}
+                  {selectedBody.az !== null && selectedBody.az !== undefined ? `${formatAngle(selectedBody.az)} (T)` : "—"}
                 </div>
               </div>
             </div>
@@ -322,13 +323,13 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
                       {star.name}
                     </div>
                     <div className="text-[10px] font-mono text-[var(--ink-soft)]">
-                      mag {star.mag} · Dec {star.dec >= 0 ? `N${star.dec.toFixed(0)}°` : `S${Math.abs(star.dec).toFixed(0)}°`}
+                      mag {star.mag} · Dec {star.dec >= 0 ? formatNautical(star.dec, true)}
                     </div>
                   </div>
                   <div className="text-right font-mono text-xs">
                     {star.alt > 0 ? (
                       <div className="text-[var(--brass)] font-semibold">
-                        {star.alt.toFixed(0)}° / {star.az === null ? '—' : `${star.az.toFixed(0)}°`}
+                        {formatAngle(star.alt, undefined, 0)} / {star.az === null ? '—' : formatAngle(star.az, undefined, 0)}
                       </div>
                     ) : (
                       <div className="text-[var(--ink-soft)] text-[10px] opacity-60">below horizon</div>
