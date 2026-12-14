@@ -557,8 +557,8 @@ test('angular display preference updates the shared observer header immediately'
   await expect(observerHeader.getByText(/10° 04′ 12″ N/)).toBeVisible();
 
   await formatSelect.selectOption('decimal');
-  await expect(observerHeader.getByText(/10\\.0700° N/)).toBeVisible();
+  await expect(observerHeader.getByText(/10\.0700° N/)).toBeVisible();
 
   await formatSelect.selectOption('ddm');
-  await expect(observerHeader.getByText(/10° 4\\.2′ N/)).toBeVisible();
+  await expect(observerHeader.getByText(/10° 4\.2′ N/)).toBeVisible();
 });
