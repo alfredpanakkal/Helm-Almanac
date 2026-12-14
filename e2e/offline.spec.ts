@@ -86,6 +86,16 @@ test('My Helm saves a deviation card and Compass Error uses it as the reference'
   await expect(page.getByText(/Ship card deviation at/)).toBeVisible();
   await expect(page.getByText('Present deviation', { exact: true })).toBeVisible();
   await expect(page.getByText('Difference from ship card', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Amplitude', exact: true }).click();
+  await page.getByRole('button', { name: 'Calculate Amplitude Sight' }).click();
+  await expect(page.getByText('Ship card expected deviation:', { exact: true })).toBeVisible();
+  await expect(page.getByText('Difference from card:', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Azimuth', exact: true }).click();
+  await page.getByRole('button', { name: 'Calculate Azimuth Sight' }).click();
+  await expect(page.getByText('Ship card expected deviation:', { exact: true })).toBeVisible();
+  await expect(page.getByText('Difference from card:', { exact: true })).toBeVisible();
 });
 
 test('Almanac survives an offline reload and an unopened feature reports its first-download requirement', async ({ page, context }) => {
