@@ -688,7 +688,7 @@ test('restores saved Compass amplitude and azimuth calculations with their own i
   await expect(amplitudeDeclination.locator('input').nth(0)).toHaveValue('12');
   await expect(amplitudeDeclination.locator('input').nth(1)).toHaveValue('34.5');
   await expect(amplitudeDeclination.locator('select')).toHaveValue('S');
-  await expect(page.getByLabel('Obs Bearing (°C)')).toHaveValue('070');
+  await expect(page.getByText('Obs Bearing (°C)', { exact: true }).locator('..').locator('input')).toHaveValue('070');
 
   const storedSnapshotAfterRestore = await page.evaluate(() => localStorage.getItem('helm_calculations_cache'));
   expect(storedSnapshotAfterRestore).toBe(storedSnapshot);
