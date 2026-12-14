@@ -66,7 +66,7 @@ test('My Helm saves a deviation card and Compass Error uses it as the reference'
   ].join('\n'));
   await page.getByRole('button', { name: 'Save card' }).click();
 
-  await expect(page.getByRole('img', { name: 'Deviation curve for MV Test' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Deviation curve for MV Test' }).first()).toBeVisible();
   const activeCard = page.getByLabel('Active card used by Compass Error');
   await expect(activeCard).toHaveValue(/.+/);
   const activeCardId = await activeCard.inputValue();
