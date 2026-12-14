@@ -52,11 +52,13 @@ import {
 interface MyHelmTabProps {
   observer: ObserverPosition;
   onChangeObserver: (pos: ObserverPosition) => void;
+  onRestoreCalculation: (calculation: SavedCalculation) => void;
 }
 
 export const MyHelmTab: React.FC<MyHelmTabProps> = ({
   observer,
   onChangeObserver,
+  onRestoreCalculation,
 }) => {
   const [activeSection, setActiveSection] = useState<'positions' | 'calculations' | 'history' | 'vessels' | 'preferences'>('positions');
   
@@ -467,19 +469,14 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                     <div className="flex items-center gap-1.5">
                       <button
                         onClick={() => {
-                          onChangeObserver({
-                            ...observer,
-                            lat: calc.observerPosition.lat,
-                            lon: calc.observerPosition.lon,
-                            timezone: calc.observerPosition.timezone ?? observer.timezone
-                          });
-                          setLocalFeedback(`Restored coordinates for ${calc.title}`);
+                          onRestoreCalculation(calc);
+                          setLocalFeedback(`Restored inputs for ${calc.title}`);
                           setTimeout(() => setLocalFeedback(null), 2500);
                         }}
                         className="px-2 py-1 bg-[var(--paper)] border border-[var(--line)] hover:border-[var(--brass)] rounded text-[10px] font-mono text-[var(--ink)] cursor-pointer"
-                        title="Apply saved calculation coordinates"
+                        title="Restore the saved calculation inputs"
                       >
-                        Restore Coordinates
+                        Restore Inputs
                       </button>
                       <button
                         onClick={() => {
