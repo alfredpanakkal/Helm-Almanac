@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { formatAngle, formatNautical } from '../src/utils/formatNautical';
+import { loadUserPreferences } from '../src/utils/localStore';
 
 describe('shared angular display formatting', () => {
   it('formats coordinates as DDM by default to preserve the previous display', () => {
@@ -36,5 +37,32 @@ describe('shared angular display formatting', () => {
   it('returns an em dash for non-finite values', () => {
     assert.equal(formatAngle(Number.NaN, 'dms'), '—');
     assert.equal(formatNautical(Number.POSITIVE_INFINITY, true, 'ddm'), '—');
+  });
+});
+
+
+describe('angular display preference migration', () => {
+  it('maps the legacy dms preference to DDM so existing displays do not change', () => {
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    const storage = { value: JSON.stringify({ coordinateFormat: 'dms' }), getItem() { return this.value; }, setItem(_key: string, value: string) { this.value = value; } };
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: storage });
+    try {
+      assert.equal(loadUserPreferences().coordinateFormat, 'ddm');
+    } finally {
+      if (original) Object.defineProperty(globalThis, 'localStorage', original);
+      else Reflect.deleteProperty(globalThis, 'localStorage');
+    }
+  });
+
+  it('keeps an explicitly selected DMS format after the preference schema upgrade', () => {
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    const storage = { value: JSON.stringify({ coordinateFormat: 'dms', coordinateFormatVersion: 2 }), getItem() { return this.value; }, setItem(_key: string, value: string) { this.value = value; } };
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: storage });
+    try {
+      assert.equal(loadUserPreferences().coordinateFormat, 'dms');
+    } finally {
+      if (original) Object.defineProperty(globalThis, 'localStorage', original);
+      else delete (globalThis as typeof globalThis & { localStorage?: Storage }).localStorage;
+    }
   });
 });
