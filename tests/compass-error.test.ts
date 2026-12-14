@@ -171,6 +171,29 @@ describe('reverse calculation using a saved deviation card', () => {
     assert.ok(Math.abs(signedAngleDifference(compass + 2 + deviation, 15)) < 0.05);
   });
 
+  it('solves a unique reverse heading on a sharp, closely spaced card segment', () => {
+    const points = [
+      { heading: 33, deviation: 0 },
+      { heading: 47, deviation: -20 },
+      { heading: 302, deviation: 38 },
+      { heading: 309, deviation: -10 },
+      { heading: 331, deviation: -12 },
+    ];
+    const compassHeading = calculateCompassHeadingFromDeviationCard(355.18548387096774, 15, points);
+    assert.ok(Math.abs(signedAngleDifference(compassHeading, 348.75)) < 0.001);
+  });
+
+  it('rejects a card with multiple possible reverse solutions', () => {
+    const points = [
+      { heading: 101.17, deviation: 2.9983563242209996 },
+      { heading: 103.3, deviation: 54.27337495660203 },
+      { heading: 116.37, deviation: 1.2639355584461427 },
+      { heading: 197.69, deviation: 29.406496500770956 },
+      { heading: 289.18, deviation: 9.772763055742871 },
+    ];
+    assert.throws(() => calculateCompassHeadingFromDeviationCard(106.62505712648318, -9.002503093611157, points), RangeError);
+  });
+
   it('rejects an incomplete deviation card', () => {
     assert.throws(() => calculateCompassHeadingFromDeviationCard(100, 2, [{ heading: 0, deviation: 1 }]), RangeError);
   });
