@@ -1,4 +1,4 @@
-import { SavedCalculation } from '../types';
+import type { SavedCalculation } from '../types';
 
 /**
  * Creates an isolated restore payload with a fresh identity for the tab effect.
