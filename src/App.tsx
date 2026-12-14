@@ -11,6 +11,7 @@ import {
   saveCachedTab 
 } from './utils/storage';
 import { loadUserPreferences, subscribeToDataChanges } from './utils/localStore';
+import { restoreObserverFromCalculation } from './utils/calculationRestoration';
 
 const AlmanacTab = lazy(() =>
   import('./components/AlmanacTab').then(({ AlmanacTab }) => ({ default: AlmanacTab }))
@@ -126,19 +127,7 @@ export default function App() {
 
   const handleRestoreCalculation = (calculation: SavedCalculation) => {
     const inputs = calculation.inputParameters || {};
-    const nextDate = typeof inputs.date === 'string' ? inputs.date : observer.date;
-    const nextTime = typeof inputs.time === 'string' ? inputs.time : observer.time;
-    const savedLat = Number(inputs.lat ?? calculation.observerPosition?.lat);
-    const savedLon = Number(inputs.lon ?? calculation.observerPosition?.lon);
-    const savedTimezone = Number(inputs.timezone ?? calculation.observerPosition?.timezone ?? observer.timezone);
-    setObserver({
-      ...observer,
-      lat: Number.isFinite(savedLat) ? savedLat : calculation.observerPosition.lat,
-      lon: Number.isFinite(savedLon) ? savedLon : calculation.observerPosition.lon,
-      timezone: Number.isFinite(savedTimezone) ? savedTimezone : observer.timezone,
-      date: nextDate,
-      time: nextTime,
-    });
+    setObserver(restoreObserverFromCalculation(calculation, observer));
     setAzimuthTransfer(null);
     setRestoreRequest(calculation);
     if (calculation.type === 'compass') setActiveTab('compass');
