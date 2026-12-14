@@ -28,6 +28,12 @@ describe('saved calculation observer restoration', () => {
     });
   });
 
+  it('falls back to a valid saved timezone when the input timezone is invalid', () => {
+    assert.equal(restoreObserverFromCalculation(calculation({ timezone: 15 }, {
+      lat: 12, lon: 45, timezone: 4,
+    }), current).timezone, 4);
+  });
+
   it('does not apply out-of-range or malformed coordinates and timezone', () => {
     assert.deepEqual(restoreObserverFromCalculation(calculation({
       lat: 999, lon: -181, timezone: 15, date: '2026-02-30', time: 'not-a-time',
