@@ -674,7 +674,7 @@ test('restores saved Compass amplitude and azimuth calculations with their own i
   await page.getByRole('button', { name: 'Restore Inputs' }).nth(0).click();
 
   await expect(page.getByRole('button', { name: 'Azimuth', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  const azimuthDeclination = page.getByText('Declination (Dec)', { exact: true }).locator('..');
+  const azimuthDeclination = page.getByText('Dec Direction', { exact: true }).locator('..');
   await expect(azimuthDeclination.locator('input').nth(0)).toHaveValue('23');
   await expect(azimuthDeclination.locator('input').nth(1)).toHaveValue('45.6');
   await expect(azimuthDeclination.locator('select')).toHaveValue('N');
