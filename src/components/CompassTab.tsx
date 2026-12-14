@@ -181,7 +181,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
   const formatCardText = (points: Array<{ heading: number; deviation: number }>) =>
     points.slice().sort((a, b) => a.heading - b.heading).map(point =>
       `${point.heading.toFixed(1).padStart(5, '0')}, ${Math.abs(point.deviation).toFixed(1)}${point.deviation >= 0 ? 'E' : 'W'}`
-    ).join('\\n');
+    ).join(String.fromCharCode(10));
   const handleLoadDeviationCard = (id: string) => {
     setActiveDeviationCardId(id);
     saveActiveDeviationCardId(id);
@@ -487,7 +487,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
               <div><span className="block text-[10px] text-[var(--ink-soft)]">Compass error</span><strong className="text-lg font-mono text-[var(--ink)]">{formatError(quickCompassError)}</strong></div>
               <div><span className="block text-[10px] text-[var(--ink-soft)]">Magnetic deviation</span><strong className="text-lg font-mono text-[var(--ink)]">{formatError(quickDeviation)}</strong></div>
             </div>
-            {activeDeviationCardId && (
+            {activeDeviationCard && (
               <div className="border-t border-[var(--line)] pt-3 space-y-1.5" data-testid="deviation-card-comparison">
                 <div className="flex justify-between gap-2 text-xs"><span className="text-[var(--ink-soft)]">Ship card deviation at {compassHeadingValue === null ? '—' : formatAngle(compassHeadingValue) + ' C'}</span><strong className="font-mono">{formatError(cardDeviationAtLiveHeading)}</strong></div>
                 <div className="flex justify-between gap-2 text-xs"><span className="text-[var(--ink-soft)]">Present deviation</span><strong className="font-mono">{formatError(quickDeviation)}</strong></div>
