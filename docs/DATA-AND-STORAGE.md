@@ -11,7 +11,7 @@ Helm Almanac keeps application records in the browser profile that created them.
 | Calculations | Calculation type, inputs, observer snapshot, result summary and notes |
 | History | Recent calculation title, summary, timestamp and optional observer position |
 | Vessels | Name, optional vessel identifiers, dimensions and notes |
-| Preferences | Theme, units, time format, coordinate format, default tab and optional default position |
+| Preferences | Theme, units, time format, angular display format (DMS, DDM or decimal degrees), default tab and optional default position |
 | Active tab | Last selected application view |
 
 The exact local-storage keys are listed in [Storage map](STORAGE-MAP.md).

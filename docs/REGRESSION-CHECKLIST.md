@@ -33,6 +33,8 @@ Use this checklist when changing observer controls, calculations, storage or the
 - [ ] Check east/west variation and deviation sign handling.
 - [ ] Confirm the optional chart-based variation helper is collapsed by default in Quick, Amplitude and Azimuth.
 - [ ] Check a 2°30′ E chart variation with 5′ E/year over 18 months gives 2°37.5′ E.
+- [ ] Change angular display format between DMS, DDM and decimal degrees; confirm coordinates, almanac values, compass results and sight results update without changing stored values.
+- [ ] Import a backup with the legacy `coordinateFormat: "dms"` preference and confirm it retains its previous DDM display.
 - [ ] Check initial variation and annual-change directions are independent, including E-to-W and W-to-E zero crossings.
 - [ ] Confirm the result does not replace manual variation until **Use value** is selected.
 - [ ] Confirm the transferred value is used by the existing method without changing its formula.
