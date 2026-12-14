@@ -204,7 +204,7 @@ export default function App() {
                   id={`tab-${tab.id}`}
                   aria-pressed={activeTab === tab.id}
                   onClick={() => setActiveTab(tab.id as any)}
-                  className={`flex items-center gap-2 px-3 py-3 text-xs sm:text-sm font-medium border-b-2 cursor-pointer transition-colors shrink-0 ${
+                  className={`flex items-center gap-2 min-h-11 px-3 py-3 text-xs sm:text-sm font-medium border-b-2 cursor-pointer transition-colors shrink-0 ${
                     activeTab === tab.id
                       ? "border-[var(--brass)] text-[var(--brass)] font-semibold"
                       : "border-transparent text-[var(--ink-soft)] hover:text-[var(--ink)] hover:border-[var(--line)]"

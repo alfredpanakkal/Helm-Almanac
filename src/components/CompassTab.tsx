@@ -11,9 +11,9 @@ import {
 import { Compass, Calculator, Info, Save, Check } from 'lucide-react';
 import { formatAngle, formatNautical } from '../utils/formatNautical';
 import { AmplitudeCalculationDetails, AzimuthCalculationDetails } from './CompassCalculationDetails';
-import { saveCalculation, loadDeviationCards, saveDeviationCard, deleteDeviationCard, SavedDeviationCard } from '../utils/localStore';
+import { saveCalculation, loadDeviationCards, saveDeviationCard, deleteDeviationCard, loadActiveDeviationCardId, saveActiveDeviationCardId, subscribeToDataChanges, SavedDeviationCard } from '../utils/localStore';
 import { parseBoundedNumber, isValidObserverCoordinates } from '../utils/inputValidation';
-import { calculateCompassError, calculateDeviationWithOptionalVariation, calculateRequiredCompassHeading, formatOptionalVariation, interpolateDeviationCard, signedAngleDifference, normalizeHeading } from '../utils/compassError';
+import { calculateCompassError, calculateDeviationWithOptionalVariation, calculateRequiredCompassHeading, calculateCompassHeadingFromDeviationCard, formatOptionalVariation, interpolateDeviationCard, signedAngleDifference, normalizeHeading } from '../utils/compassError';
 import { calculateTrueAmplitude, calculateAzimuthABC } from '../utils/celestialNavigation';
 import { normalizeQuickCompassRestoreInputs } from '../utils/compassErrorRestoration';
 import { MagneticVariationHelper } from './MagneticVariationHelper';
@@ -43,6 +43,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
         lat: observer.lat,
         lon: observer.lon,
         timezone: observer.timezone,
+        activeDeviationCardId,
         ...inputs
       },
       summary,
@@ -99,10 +100,27 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
   const [targetDeviationDirection, setTargetDeviationDirection] = useState<'E' | 'W'>('E');
   const [deviationCardText, setDeviationCardText] = useState('000, 0.0E\n045, 0.0E\n090, 0.0E\n135, 0.0E\n180, 0.0E\n225, 0.0E\n270, 0.0E\n315, 0.0E');
   const [deviationCards, setDeviationCards] = useState<SavedDeviationCard[]>(() => loadDeviationCards());
-  const [activeDeviationCardId, setActiveDeviationCardId] = useState('');
+  const [activeDeviationCardId, setActiveDeviationCardId] = useState(() => loadActiveDeviationCardId());
   const [deviationCardName, setDeviationCardName] = useState('Ship deviation card');
   const [deviationCardFeedback, setDeviationCardFeedback] = useState<string | null>(null);
 
+
+  useEffect(() => {
+    const syncDeviationCards = () => {
+      const cards = loadDeviationCards();
+      setDeviationCards(cards);
+      const activeId = loadActiveDeviationCardId();
+      const selected = cards.find(card => card.id === activeId);
+      setActiveDeviationCardId(selected?.id || '');
+      if (selected) {
+        setDeviationCardName(selected.name);
+        setDeviationCardText(selected.points.slice().sort((a, b) => a.heading - b.heading)
+          .map(point => `${point.heading.toFixed(1).padStart(5, '0')}, ${Math.abs(point.deviation).toFixed(1)}${point.deviation >= 0 ? 'E' : 'W'}`).join(String.fromCharCode(10)));
+      }
+    };
+    syncDeviationCards();
+    return subscribeToDataChanges(syncDeviationCards);
+  }, []);
 
   useEffect(() => {
     if (!azimuthTransfer) return;
@@ -138,24 +156,35 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
   const quickCompassError = quickResult?.compassError ?? null;
   const quickDeviation = calculateDeviationWithOptionalVariation(quickCompassError, variationValue, quickVariationDirection);
   const formatError = (value: number | null) => value === null ? '—' : `${formatAngle(Math.abs(value))} ${value >= 0 ? 'E' : 'W'}`;
+  const activeDeviationCard = deviationCards.find(card => card.id === activeDeviationCardId) || null;
   const targetDeviationValue = parseQuickAngle(targetDeviation, 180);
   const signedTargetDeviation = targetDeviationValue === null ? null :
     targetDeviationValue * (targetDeviationDirection === 'E' ? 1 : -1);
   const signedVariation = variationValue === null ? null :
     variationValue * (quickVariationDirection === 'E' ? 1 : -1);
-  const requiredCompassHeading = quickTrueHeading !== null && signedVariation !== null &&
-    signedTargetDeviation !== null && quickVariationValid
-      ? calculateRequiredCompassHeading(quickTrueHeading, signedVariation, signedTargetDeviation)
-      : null;
+  let requiredCompassHeading: number | null = null;
+  if (quickTrueHeading !== null && signedVariation !== null && quickVariationValid &&
+      (activeDeviationCard || signedTargetDeviation !== null)) {
+    try {
+      requiredCompassHeading = activeDeviationCard
+        ? calculateCompassHeadingFromDeviationCard(quickTrueHeading, signedVariation, activeDeviationCard.points)
+        : calculateRequiredCompassHeading(quickTrueHeading, signedVariation, signedTargetDeviation!);
+    } catch { requiredCompassHeading = null; }
+  }
   const deviationCardPoints = deviationCardText.split(/[\r\n;]/).map(line => {
     const match = line.trim().match(/^(\d+(?:\.\d+)?)\s*[,;\s]\s*(\d+(?:\.\d+)?)\s*([EW])$/i);
     return match ? { heading: Number(match[1]), deviation: Number(match[2]) * (match[3].toUpperCase() === 'E' ? 1 : -1) } : null;
   }).filter((point): point is { heading: number; deviation: number } => point !== null);
+  const referenceDeviationPoints = activeDeviationCard?.points ?? deviationCardPoints;
+  const getCardDeviation = (heading: number | null, points = referenceDeviationPoints): number | null => {
+    if (heading === null || points.length < 2) return null;
+    try { return interpolateDeviationCard(heading, points); } catch { return null; }
+  };
   let cardDeviationAtRequiredHeading: number | null = null;
   let deviationCardError: string | null = null;
-  if (requiredCompassHeading !== null && deviationCardPoints.length >= 2) {
+  if (requiredCompassHeading !== null && referenceDeviationPoints.length >= 2) {
     try {
-      cardDeviationAtRequiredHeading = interpolateDeviationCard(requiredCompassHeading, deviationCardPoints);
+      cardDeviationAtRequiredHeading = interpolateDeviationCard(requiredCompassHeading, referenceDeviationPoints);
     } catch (error) {
       deviationCardError = error instanceof Error ? error.message : 'Invalid deviation card.';
     }
@@ -163,24 +192,23 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
 
 
 
-  const cardDeviationAtLiveHeading = quickDeviation !== null && compassHeadingValue !== null && deviationCardPoints.length >= 2
-    ? (() => { try { return interpolateDeviationCard(compassHeadingValue, deviationCardPoints); } catch { return null; } })()
-    : null;
+  const cardDeviationAtLiveHeading = activeDeviationCard ? getCardDeviation(compassHeadingValue, activeDeviationCard.points) : null;
   const deviationCardDifference = quickDeviation !== null && cardDeviationAtLiveHeading !== null
     ? signedAngleDifference(quickDeviation, cardDeviationAtLiveHeading) : null;
   const formatCardText = (points: Array<{ heading: number; deviation: number }>) =>
     points.slice().sort((a, b) => a.heading - b.heading).map(point =>
       `${point.heading.toFixed(1).padStart(5, '0')}, ${Math.abs(point.deviation).toFixed(1)}${point.deviation >= 0 ? 'E' : 'W'}`
-    ).join('\\n');
+    ).join(String.fromCharCode(10));
   const handleLoadDeviationCard = (id: string) => {
     setActiveDeviationCardId(id);
+    saveActiveDeviationCardId(id);
     const card = deviationCards.find(item => item.id === id);
     if (card) { setDeviationCardName(card.name); setDeviationCardText(formatCardText(card.points)); }
   };
   const handleSaveDeviationCard = () => {
     try {
       const card = saveDeviationCard(deviationCardName, deviationCardPoints, activeDeviationCardId || undefined);
-      setDeviationCards(loadDeviationCards()); setActiveDeviationCardId(card.id);
+      setDeviationCards(loadDeviationCards()); setActiveDeviationCardId(card.id); saveActiveDeviationCardId(card.id);
       setDeviationCardFeedback('Deviation card saved');
     } catch (error) { setDeviationCardFeedback(error instanceof Error ? error.message : 'Could not save deviation card'); }
   };
@@ -218,6 +246,8 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
   const [ampVariation, setAmpVariation] = useState("2.5");
   const [ampVarDir, setAmpVarDir] = useState<"E" | "W">("W");
   const [ampResult, setAmpResult] = useState<any>(null);
+  const ampCardDeviation = ampResult && activeDeviationCard ? getCardDeviation(Number(ampResult.obsBearing), activeDeviationCard.points) : null;
+  const ampCardDifference = ampResult && ampCardDeviation !== null ? signedAngleDifference(ampResult.deviationValue, ampCardDeviation) : null;
 
   // Auto pre-fill declination on body change or almanac update
   useEffect(() => {
@@ -266,6 +296,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
         obsBearing: obsBearing.toFixed(1),
         error: `${formatAngle(Math.abs(error))} ${errorDirection}`,
         deviation: `${formatAngle(Math.abs(deviation))} ${deviationDirection}`,
+        deviationValue: deviation,
         checkTrue: normalizeHeading(obsBearing + signedVariation + deviation)
       });
     } catch (error) {
@@ -285,6 +316,8 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
   const [azVariation, setAzVariation] = useState("2.5");
   const [azVarDir, setAzVarDir] = useState<"E" | "W">("W");
   const [azResult, setAzResult] = useState<any>(null);
+  const azCardDeviation = azResult && activeDeviationCard ? getCardDeviation(Number(azResult.obsBearing), activeDeviationCard.points) : null;
+  const azCardDifference = azResult && azCardDeviation !== null ? signedAngleDifference(azResult.deviationValue, azCardDeviation) : null;
 
   useEffect(() => {
     if (restoreRequest?.type !== 'compass') return;
@@ -292,6 +325,11 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
     const asText = (value: unknown, fallback: string) => value === undefined || value === null ? fallback : String(value);
     restoredAmplitudeContextRef.current = `${asText(inputs.ampBody, 'sun')}|${observer.date}|${observer.time}`;
     restoredAzimuthContextRef.current = `${asText(inputs.azBody, 'sun')}|${observer.date}|${observer.time}`;
+    if (typeof inputs.activeDeviationCardId === 'string') {
+      const restoredCardId = loadDeviationCards().some(card => card.id === inputs.activeDeviationCardId) ? inputs.activeDeviationCardId : '';
+      setActiveDeviationCardId(restoredCardId);
+      saveActiveDeviationCardId(restoredCardId);
+    }
     setMethod(inputs.method === 'amplitude' || inputs.method === 'azimuth' ? inputs.method : 'quick');
     // Normalize both current snapshots and older saved field names.
     const quickInputs = normalizeQuickCompassRestoreInputs(inputs);
@@ -364,8 +402,10 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
       setAzResult({
         lha: geometry.lha.toFixed(1),
         trueZn: geometry.trueAzimuth.toFixed(1),
+        obsBearing: obsBearing.toFixed(1),
         error: `${formatAngle(Math.abs(error))} ${errorDirection}`,
-        deviation: `${formatAngle(Math.abs(deviation))} ${deviationDirection}`
+        deviation: `${formatAngle(Math.abs(deviation))} ${deviationDirection}`,
+        deviationValue: deviation
       });
     } catch (error) {
       alert(error instanceof Error ? error.message : 'Unable to calculate azimuth for these inputs.');
@@ -391,6 +431,16 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
           </button>
         ))}
       </nav>
+      <section className="rounded-xl border border-[var(--line)] bg-[var(--paper-dim)] p-3 flex flex-wrap items-center gap-3" aria-label="Active ship deviation card">
+        <div className="min-w-0 flex-1">
+          <p className="text-[10px] uppercase tracking-wider text-[var(--ink-soft)] font-mono">Deviation reference</p>
+          <p className="text-xs text-[var(--ink)] font-semibold">{activeDeviationCard ? activeDeviationCard.name : 'No saved card selected'}</p>
+        </div>
+        <select aria-label="Select active ship deviation card" value={activeDeviationCardId} onChange={event => handleLoadDeviationCard(event.target.value)} className="min-h-10 max-w-full sm:max-w-64 rounded-lg border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] text-xs p-2">
+          <option value="">No card — show observed deviation only</option>
+          {deviationCards.map(card => <option key={card.id} value={card.id}>{card.name}</option>)}
+        </select>
+      </section>
 
       {method === 'quick' && (
         <section className="instrument-panel p-4 sm:p-5 shadow-none space-y-4" aria-labelledby="quick-compass-heading">
@@ -456,7 +506,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
               <div><span className="block text-[10px] text-[var(--ink-soft)]">Compass error</span><strong className="text-lg font-mono text-[var(--ink)]">{formatError(quickCompassError)}</strong></div>
               <div><span className="block text-[10px] text-[var(--ink-soft)]">Magnetic deviation</span><strong className="text-lg font-mono text-[var(--ink)]">{formatError(quickDeviation)}</strong></div>
             </div>
-            {activeDeviationCardId && (
+            {activeDeviationCard && (
               <div className="border-t border-[var(--line)] pt-3 space-y-1.5" data-testid="deviation-card-comparison">
                 <div className="flex justify-between gap-2 text-xs"><span className="text-[var(--ink-soft)]">Ship card deviation at {compassHeadingValue === null ? '—' : formatAngle(compassHeadingValue) + ' C'}</span><strong className="font-mono">{formatError(cardDeviationAtLiveHeading)}</strong></div>
                 <div className="flex justify-between gap-2 text-xs"><span className="text-[var(--ink-soft)]">Present deviation</span><strong className="font-mono">{formatError(quickDeviation)}</strong></div>
@@ -520,7 +570,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <button type="button" onClick={handleSaveDeviationCard} className="rounded-lg bg-[var(--accent-green)] text-white text-[10px] px-3 py-2">Save card</button>
-                      {activeDeviationCardId && <button type="button" onClick={() => { deleteDeviationCard(activeDeviationCardId); setDeviationCards(loadDeviationCards()); setActiveDeviationCardId(''); setDeviationCardFeedback('Card deleted'); }} className="rounded-lg border border-[var(--line)] text-[10px] px-3 py-2">Delete card</button>}
+                      {activeDeviationCardId && <button type="button" onClick={() => { deleteDeviationCard(activeDeviationCardId); setDeviationCards(loadDeviationCards()); setActiveDeviationCardId(''); saveActiveDeviationCardId(''); setDeviationCardFeedback('Card deleted'); }} className="rounded-lg border border-[var(--line)] text-[10px] px-3 py-2">Delete card</button>}
                     </div>
                     {deviationCardFeedback && <p role="status" className="text-[10px] text-[var(--ink-soft)]">{deviationCardFeedback}</p>}
                   </div>
@@ -708,9 +758,13 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
                       <span className="font-semibold text-[var(--ink)]">{ampVariation}° {ampVarDir}</span>
                     </div>
                     <div className="flex justify-between py-1 border-t border-[var(--line)] pt-1.5">
-                      <span className="text-[var(--ink-soft)] font-bold">Compass Deviation:</span>
+                      <span className="text-[var(--ink-soft)] font-bold">Observed deviation:</span>
                       <span className="font-bold text-emerald-700">{ampResult.deviation}</span>
                     </div>
+                    {activeDeviationCard && <>
+                      <div className="flex justify-between py-1"><span className="text-[var(--ink-soft)]">Ship card expected deviation:</span><strong>{formatError(ampCardDeviation)}</strong></div>
+                      <div className="flex justify-between py-1"><span className="text-[var(--ink-soft)]">Difference from card:</span><strong>{formatError(ampCardDifference)}</strong></div>
+                    </>}
                   </div>
                   <div className="text-[10px] text-[var(--ink-soft)] leading-relaxed border-t border-[var(--line)] pt-2 mt-2">
                     <strong>Plotting Check:</strong><br />
@@ -914,9 +968,13 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
                       <span className="font-bold text-red-600">{azResult.error}</span>
                     </div>
                     <div className="flex justify-between py-1 border-t border-[var(--line)] pt-1.5">
-                      <span className="text-[var(--ink-soft)] font-bold">Deviation:</span>
+                      <span className="text-[var(--ink-soft)] font-bold">Observed deviation:</span>
                       <span className="font-bold text-emerald-700">{azResult.deviation}</span>
                     </div>
+                    {activeDeviationCard && <>
+                      <div className="flex justify-between py-1"><span className="text-[var(--ink-soft)]">Ship card expected deviation:</span><strong>{formatError(azCardDeviation)}</strong></div>
+                      <div className="flex justify-between py-1"><span className="text-[var(--ink-soft)]">Difference from card:</span><strong>{formatError(azCardDifference)}</strong></div>
+                    </>}
                   </div>
                   <div className="text-[10px] text-[var(--ink-soft)] leading-relaxed border-t border-[var(--line)] pt-2 mt-2">
                     <strong>Check:</strong> True Azimuth Zn ({azResult.trueZn}°) is compared against observed bearing on the compass card to locate exact deviation values.

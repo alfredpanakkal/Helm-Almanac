@@ -12,7 +12,7 @@ import {
   restoreLocalBackup,
   LOCAL_BACKUP_VERSION
 } from '../src/utils/backup';
-import { loadSavedPositions, savePosition } from '../src/utils/localStore';
+import { loadSavedPositions, savePosition, loadActiveDeviationCardId, saveActiveDeviationCardId } from '../src/utils/localStore';
 
 function createMemoryStorage() {
   const values = new Map<string, string>();
@@ -92,6 +92,29 @@ describe('local backup restore', () => {
     ]);
   });
 
+  it('validates version 2 deviation cards and requires the active card to exist', () => {
+    const card = { id: 'ship-1', name: 'MV Test', points: [{ heading: 0, deviation: 1 }, { heading: 180, deviation: -1 }] };
+    const backup = { version: 2, exportedAt: '2026-12-14T00:00:00.000Z', data: {
+      helm_deviation_cards: [card],
+      helm_active_deviation_card: 'ship-1'
+    } };
+    assert.equal(validateLocalBackup(backup), true);
+    assert.equal(validateLocalBackup({ ...backup, data: { ...backup.data, helm_active_deviation_card: 'missing' } }), false);
+    assert.equal(validateLocalBackup({ ...backup, data: { ...backup.data, helm_deviation_cards: [{ ...card, points: [{ heading: 0, deviation: 1 }, { heading: 0, deviation: 2 }] }] } }), false);
+  });
+
+  it('keeps device deviation cards when importing a version 1 backup', () => {
+    const { values, storage } = createMemoryStorage();
+    values.set('helm_deviation_cards', JSON.stringify([{ id: 'ship-1', name: 'MV Test', points: [{ heading: 0, deviation: 1 }, { heading: 180, deviation: -1 }] }]));
+    values.set('helm_active_deviation_card', 'ship-1');
+    const backup = JSON.stringify({ version: 1, exportedAt: '2026-12-09T00:00:00.000Z', data: { helm_positions_cache: [] } });
+
+    restoreLocalBackup(backup, storage);
+
+    assert.equal(values.get('helm_active_deviation_card'), 'ship-1');
+    assert.equal(JSON.parse(values.get('helm_deviation_cards') || '[]')[0].id, 'ship-1');
+  });
+
   it('rolls back earlier writes if a restore fails part-way through', () => {
     const { values, storage } = createMemoryStorage();
     values.set('helm_positions_cache', '[{"id":"keep"}]');
@@ -123,6 +146,17 @@ describe('local backup restore', () => {
 
     assert.throws(() => restoreLocalBackup(JSON.stringify({ version: 99, exportedAt: 'now', data: {} }), storage));
     assert.equal(values.get('helm_positions_cache'), '[{"id":"existing"}]');
+  });
+});
+
+describe('active deviation card selection', () => {
+  it('persists and clears the selected card ID in local storage', () => {
+    const { values, storage } = createMemoryStorage();
+    values.set('helm_deviation_cards', JSON.stringify([{ id: 'ship-1', name: 'MV Test', points: [{ heading: 0, deviation: 1 }, { heading: 180, deviation: -1 }], createdAt: '2026-01-01', updatedAt: '2026-01-01' }]));
+    saveActiveDeviationCardId('ship-1', storage as Pick<Storage, 'setItem'>);
+    assert.equal(loadActiveDeviationCardId(storage), 'ship-1');
+    saveActiveDeviationCardId('', storage as Pick<Storage, 'setItem'>);
+    assert.equal(loadActiveDeviationCardId(storage), '');
   });
 });
 

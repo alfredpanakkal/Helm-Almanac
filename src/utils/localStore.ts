@@ -13,7 +13,8 @@ export const STORAGE_KEYS = {
   VESSELS: 'helm_vessels_cache',
   PREFERENCES: 'helm_preferences_cache',
   SIGHT_CALCULATION_DEFAULTS: 'helm_sight_calculation_defaults',
-  DEVIATION_CARDS: 'helm_deviation_cards'
+  DEVIATION_CARDS: 'helm_deviation_cards',
+  ACTIVE_DEVIATION_CARD: 'helm_active_deviation_card'
 } as const;
 
 type DataChangeListener = (collectionName: string) => void;
@@ -256,7 +257,8 @@ export function loadDeviationCards(storage: Pick<Storage, 'getItem'> = localStor
     card && typeof card.id === 'string' && typeof card.name === 'string' &&
     Array.isArray(card.points) && card.points.length >= 2 &&
     card.points.every(point => Number.isFinite(point?.heading) && point.heading >= 0 && point.heading < 360 &&
-      Number.isFinite(point?.deviation) && Math.abs(point.deviation) <= 180)
+      Number.isFinite(point?.deviation) && Math.abs(point.deviation) <= 180) &&
+    new Set(card.points.map(point => Number(point.heading.toFixed(4)))).size === card.points.length
   );
 }
 
@@ -276,6 +278,7 @@ export function saveDeviationCard(name: string, points: SavedDeviationCard['poin
   });
   const cards = loadDeviationCards();
   const existing = cards.find(card => card.id === existingId);
+  if (!existing && cards.length >= 20) throw new RangeError('You can save up to 20 deviation cards. Delete an older card before adding another.');
   const now = new Date().toISOString();
   const card: SavedDeviationCard = {
     id: existing?.id || `devcard_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
@@ -290,4 +293,18 @@ export function saveDeviationCard(name: string, points: SavedDeviationCard['poin
 
 export function deleteDeviationCard(id: string): void {
   writeValue(STORAGE_KEYS.DEVIATION_CARDS, loadDeviationCards().filter(card => card.id !== id), 'deviation-cards');
+}
+
+
+export function loadActiveDeviationCardId(storage: Pick<Storage, 'getItem'> = localStorage): string {
+  try {
+    const id = storage.getItem(STORAGE_KEYS.ACTIVE_DEVIATION_CARD) || '';
+    return id && loadDeviationCards(storage).some(card => card.id === id) ? id : '';
+  } catch { return ''; }
+}
+
+export function saveActiveDeviationCardId(id: string, storage: Pick<Storage, 'setItem'> = localStorage): void {
+  if (id) storage.setItem(STORAGE_KEYS.ACTIVE_DEVIATION_CARD, id);
+  else if ('removeItem' in storage) (storage as Pick<Storage, 'removeItem'>).removeItem(STORAGE_KEYS.ACTIVE_DEVIATION_CARD);
+  notifyLocalDataChange('deviation-cards');
 }
