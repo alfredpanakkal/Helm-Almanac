@@ -26,7 +26,7 @@ Plots the bundled navigational-star list and selected solar-system bodies on a p
 
 **File:** `src/components/CompassTab.tsx`
 
-Provides amplitude, azimuth and intercept methods. It uses the shared observer position and current ephemeris values to prefill selected body data. Users can save calculation results to My Helm.
+Provides Quick Compass Error, Amplitude and Azimuth methods. Each method has an optional chart-based magnetic variation helper below its existing variation input; manual entry remains available and calculated values are transferred only when requested. It uses the shared observer position and current ephemeris values to prefill selected body data. Users can save calculation results to My Helm.
 
 ## My Helm
 

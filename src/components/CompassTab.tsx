@@ -14,6 +14,7 @@ import { saveCalculation, loadDeviationCards, saveDeviationCard, deleteDeviation
 import { parseBoundedNumber, isValidObserverCoordinates } from '../utils/inputValidation';
 import { calculateCompassError, calculateDeviationWithOptionalVariation, calculateRequiredCompassHeading, formatOptionalVariation, interpolateDeviationCard, signedAngleDifference, normalizeHeading } from '../utils/compassError';
 import { calculateTrueAmplitude, calculateAzimuthABC } from '../utils/celestialNavigation';
+import { MagneticVariationHelper } from './MagneticVariationHelper';
 
 interface CompassTabProps {
   observer: ObserverPosition;
@@ -362,17 +363,25 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
               <input type="number" min="0" max="360" step="0.1" inputMode="decimal" value={quickCompassHeading} onChange={e => setQuickCompassHeading(e.target.value)} placeholder="Ship compass heading" className="w-full text-sm font-mono p-2.5 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none" />
             </div>
             <div>
-              <label className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Magnetic variation (°)</label>
-              <input type="number" min="0" max="180" step="0.1" inputMode="decimal" value={quickVariation} onChange={e => setQuickVariation(e.target.value)} placeholder="Variation magnitude" className="w-full text-sm font-mono p-2.5 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none" />
+              <label htmlFor="quick-magnetic-variation" className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Magnetic variation (°)</label>
+              <input id="quick-magnetic-variation" type="number" min="0" max="180" step="0.1" inputMode="decimal" value={quickVariation} onChange={e => setQuickVariation(e.target.value)} placeholder="Variation magnitude" className="w-full text-sm font-mono p-2.5 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none" />
             </div>
             <div>
-              <label className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Variation direction</label>
-              <select value={quickVariationDirection} onChange={e => setQuickVariationDirection(e.target.value as 'E' | 'W')} className="w-full text-sm font-mono p-2.5 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none">
+              <label htmlFor="quick-magnetic-variation-direction" className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Variation direction</label>
+              <select id="quick-magnetic-variation-direction" value={quickVariationDirection} onChange={e => setQuickVariationDirection(e.target.value as 'E' | 'W')} className="w-full text-sm font-mono p-2.5 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none">
                 <option value="E">East</option>
                 <option value="W">West</option>
               </select>
             </div>
           </div>
+          <MagneticVariationHelper
+            variation={quickVariation}
+            direction={quickVariationDirection}
+            onApply={(value, direction) => {
+              setQuickVariation(value);
+              setQuickVariationDirection(direction);
+            }}
+          />
 
           <div className="bg-[var(--paper-dim)] border border-[var(--line)] rounded-xl p-3 sm:p-4 space-y-3">
             <div className="flex items-center justify-between">
@@ -567,18 +576,20 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Var (°)</label>
+                  <label htmlFor="amplitude-magnetic-variation" className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Var (°)</label>
                   <input
                     type="number"
                     step="0.1"
+                    id="amplitude-magnetic-variation"
                     value={ampVariation}
                     onChange={(e) => setAmpVariation(e.target.value)}
                     className="w-full text-xs font-mono p-2 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Var Direction</label>
+                  <label htmlFor="amplitude-magnetic-variation-direction" className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Var Direction</label>
                   <select
+                    id="amplitude-magnetic-variation-direction"
                     value={ampVarDir}
                     onChange={(e) => setAmpVarDir(e.target.value as "E" | "W")}
                     className="w-full text-xs font-mono p-2 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
@@ -588,6 +599,14 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
                   </select>
                 </div>
               </div>
+              <MagneticVariationHelper
+                variation={ampVariation}
+                direction={ampVarDir}
+                onApply={(value, direction) => {
+                  setAmpVariation(value);
+                  setAmpVarDir(direction);
+                }}
+              />
 
               <button
                 onClick={calculateAmplitude}
@@ -766,18 +785,20 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Var (°)</label>
+                  <label htmlFor="azimuth-magnetic-variation" className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Var (°)</label>
                   <input
                     type="number"
                     step="0.1"
+                    id="azimuth-magnetic-variation"
                     value={azVariation}
                     onChange={(e) => setAzVariation(e.target.value)}
                     className="w-full text-xs font-mono p-2 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Var Direction</label>
+                  <label htmlFor="azimuth-magnetic-variation-direction" className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase tracking-wider mb-1">Var Direction</label>
                   <select
+                    id="azimuth-magnetic-variation-direction"
                     value={azVarDir}
                     onChange={(e) => setAzVarDir(e.target.value as "E" | "W")}
                     className="w-full text-xs font-mono p-2 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
@@ -787,6 +808,14 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
                   </select>
                 </div>
               </div>
+              <MagneticVariationHelper
+                variation={azVariation}
+                direction={azVarDir}
+                onApply={(value, direction) => {
+                  setAzVariation(value);
+                  setAzVarDir(direction);
+                }}
+              />
 
               <button
                 onClick={calculateAzimuth}

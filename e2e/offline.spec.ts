@@ -470,3 +470,49 @@ test('responsive app shell fits target viewports and preserves touch and motion 
   expect(motion.animationDuration).toBeLessThanOrEqual(0.02);
   expect(motion.transitionDuration).toBeLessThanOrEqual(0.02);
 });
+
+
+test('magnetic variation helper stays optional and applies the calculated value in all compass methods', async ({ page }) => {
+  await openFreshApp(page);
+  await page.locator('#tab-compass').click();
+
+  const calculateFromChart = page.getByRole('button', { name: 'Calculate from chart' });
+  await expect(calculateFromChart).toBeVisible();
+  await calculateFromChart.click();
+
+  const variationInput = page.getByLabel('Magnetic variation (°)');
+  await expect(variationInput).toHaveValue('');
+  await page.getByLabel('Reference year').fill('2025');
+  await page.getByLabel('Target year').fill('2026');
+  await page.getByLabel('Chart variation (°)').fill('2');
+  await page.getByLabel('Minutes (′)').fill('30');
+  await page.locator('#magnetic-variation-helper-panel select').nth(0).selectOption('E');
+  await page.getByLabel('Annual change (′/year)').fill('5');
+  await page.getByLabel('Target month').selectOption('7');
+  await page.getByRole('button', { name: 'Calculate variation' }).click();
+
+  await expect(page.getByText('2° 37.5′ E')).toBeVisible();
+  await page.getByLabel('Annual change (′/year)').fill('6');
+  await expect(page.getByText('2° 37.5′ E')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Use value' })).toHaveCount(0);
+  await page.getByLabel('Annual change (′/year)').fill('5');
+  await page.getByRole('button', { name: 'Calculate variation' }).click();
+  await expect(page.getByText('2° 37.5′ E')).toBeVisible();
+
+  await expect(variationInput).toHaveValue('');
+  await page.getByRole('button', { name: 'Use value' }).click();
+  await expect(variationInput).toHaveValue('2.625');
+  await expect(page.getByLabel('Variation direction')).toHaveValue('E');
+
+  await variationInput.fill('2.999999');
+  await calculateFromChart.click();
+  await expect(page.getByLabel('Chart variation (°)')).toHaveValue('3');
+  await expect(page.getByLabel('Minutes (′)')).toHaveValue('0');
+  await calculateFromChart.click();
+
+  await page.getByRole('button', { name: 'Amplitude' }).click();
+  await expect(page.getByRole('button', { name: 'Calculate from chart' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Azimuth' }).click();
+  await expect(page.getByRole('button', { name: 'Calculate from chart' })).toBeVisible();
+});
