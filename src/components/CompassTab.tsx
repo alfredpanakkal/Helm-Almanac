@@ -332,7 +332,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
     }
     setMethod(inputs.method === 'amplitude' || inputs.method === 'azimuth' ? inputs.method : 'quick');
     // Normalize both current snapshots and older saved field names.
-    const quickInputs = normalizeQuickCompassRestoreInputs(inputs);
+    const quickInputs = normalizeQuickCompassRestoreInputs(restoreRequest);
     setQuickBody(quickInputs.body);
     setQuickTrueBearing(quickInputs.trueBearing);
     setQuickGyroBearing(quickInputs.gyroBearing);
