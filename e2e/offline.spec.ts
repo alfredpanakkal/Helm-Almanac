@@ -99,7 +99,7 @@ test('My Helm saves a deviation card and Compass Error uses it as the reference'
   await expect(page.getByText('Ship card expected deviation:', { exact: true })).toBeVisible();
   await expect(page.getByText('Difference from card:', { exact: true })).toBeVisible();
 });
- 
+
 test('restores a saved sight refraction override with its advanced field visible', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openFreshApp(page);
@@ -113,7 +113,7 @@ test('restores a saved sight refraction override with its advanced field visible
 
   await page.locator('#tab-myhelm').click();
   await page.getByRole('button', { name: /Calculations/ }).click();
-  await expect(page.getByText('Intercept Method', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Sight · Intercept Method/)).toBeVisible();
   await page.getByRole('button', { name: 'Restore Inputs' }).click();
 
   await expect(page.getByRole('button', { name: 'Hide atmospheric and tabular corrections' })).toBeVisible();
