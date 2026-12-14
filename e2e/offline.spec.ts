@@ -157,6 +157,54 @@ test('restores all saved Quick Compass Error inputs', async ({ page }) => {
 });
 
 
+
+test('restores legacy Quick Compass inputs from the saved result summary', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openFreshApp(page);
+  await page.locator('#tab-compass').click();
+
+  const quickInputs = page.locator('section[aria-labelledby="quick-compass-heading"] input[type="number"]');
+  await quickInputs.nth(0).fill('247.2');
+  await quickInputs.nth(1).fill('247');
+  await quickInputs.nth(2).fill('218');
+  await quickInputs.nth(3).fill('225');
+  await page.locator('#quick-magnetic-variation').fill('2.6');
+  await page.locator('#quick-magnetic-variation-direction').selectOption('W');
+  await page.getByRole('button', { name: 'Save observation' }).click();
+
+  // Recreate a pre-PR-79 snapshot: only the method and observer context were stored,
+  // while the displayed result summary retained the original readings.
+  await page.evaluate(() => {
+    const key = 'helm_calculations_cache';
+    const calculations = JSON.parse(localStorage.getItem(key) || '[]');
+    const calculation = calculations.find((item: { title?: string }) => item.title === 'Quick Compass Error');
+    if (!calculation) throw new Error('Saved Quick Compass Error calculation was not found.');
+    calculation.inputParameters = {
+      method: 'quick',
+      date: calculation.inputParameters.date,
+      time: calculation.inputParameters.time,
+      lat: calculation.inputParameters.lat,
+      lon: calculation.inputParameters.lon,
+      timezone: calculation.inputParameters.timezone,
+    };
+    localStorage.setItem(key, JSON.stringify(calculations));
+  });
+
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Quick Compass Error' })).toBeVisible();
+  await page.locator('#tab-myhelm').click();
+  await page.getByRole('button', { name: /Calculations/ }).click();
+  await page.getByRole('button', { name: 'Restore Inputs' }).click();
+
+  const restoredInputs = page.locator('section[aria-labelledby="quick-compass-heading"] input[type="number"]');
+  await expect(restoredInputs.nth(0)).toHaveValue('247.2');
+  await expect(restoredInputs.nth(1)).toHaveValue('247');
+  await expect(restoredInputs.nth(2)).toHaveValue('218');
+  await expect(restoredInputs.nth(3)).toHaveValue('225');
+  await expect(page.locator('#quick-magnetic-variation')).toHaveValue('2.6');
+  await expect(page.locator('#quick-magnetic-variation-direction')).toHaveValue('W');
+});
+
 test('Almanac survives an offline reload and an unopened feature reports its first-download requirement', async ({ page, context }) => {
   await openFreshApp(page);
 
