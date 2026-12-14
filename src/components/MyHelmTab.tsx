@@ -79,7 +79,14 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
   const [activeDeviationCardId, setActiveDeviationCardId] = useState(loadActiveDeviationCardId);
   const [deviationDraftId, setDeviationDraftId] = useState('');
   const [deviationDraftName, setDeviationDraftName] = useState('');
-  const [deviationDraftText, setDeviationDraftText] = useState('000, 0.0E\\n045, 0.0E\\n090, 0.0E\\n135, 0.0E\\n180, 0.0E\\n225, 0.0E\\n270, 0.0E\\n315, 0.0E');
+  const [deviationDraftText, setDeviationDraftText] = useState(`000, 0.0E
+045, 0.0E
+090, 0.0E
+135, 0.0E
+180, 0.0E
+225, 0.0E
+270, 0.0E
+315, 0.0E`);
 
   const [localFeedback, setLocalFeedback] = useState<string | null>(null);
 
@@ -162,8 +169,8 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
     };
   }, []);
 
-  const parseDeviationDraft = (value: string) => value.split(/[\\r\\n;]/).map(line => {
-    const match = line.trim().match(/^(\\d+(?:\\.\\d+)?)\\s*[,;\\s]\\s*(\\d+(?:\\.\\d+)?)\\s*([EW])$/i);
+  const parseDeviationDraft = (value: string) => value.split(String.fromCharCode(10)).flatMap(line => line.split(';')).map(line => {
+    const match = line.trim().match(/^([0-9]+(?:[.][0-9]+)?)[,; ]+([0-9]+(?:[.][0-9]+)?)[ ]*([EW])$/i);
     return match ? { heading: Number(match[1]), deviation: Number(match[2]) * (match[3].toUpperCase() === 'E' ? 1 : -1) } : null;
   }).filter((point): point is { heading: number; deviation: number } => point !== null);
 
@@ -171,7 +178,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
     setDeviationDraftId(card.id);
     setDeviationDraftName(card.name);
     setDeviationDraftText(card.points.slice().sort((a, b) => a.heading - b.heading)
-      .map(point => `${point.heading.toFixed(1).padStart(5, '0')}, ${Math.abs(point.deviation).toFixed(1)}${point.deviation >= 0 ? 'E' : 'W'}`).join('\\n'));
+      .map(point => `${point.heading.toFixed(1).padStart(5, '0')}, ${Math.abs(point.deviation).toFixed(1)}${point.deviation >= 0 ? 'E' : 'W'}`).join(String.fromCharCode(10)));
   };
 
   const handleSaveDeviationDraft = () => {
@@ -585,7 +592,14 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
               </select>
             </label>
             <div className="flex items-end">
-              <button type="button" onClick={() => { setDeviationDraftId(''); setDeviationDraftName(''); setDeviationDraftText('000, 0.0E\\n045, 0.0E\\n090, 0.0E\\n135, 0.0E\\n180, 0.0E\\n225, 0.0E\\n270, 0.0E\\n315, 0.0E'); }} className="w-full rounded-lg bg-[var(--brass)] text-white px-3 py-2 text-xs font-mono"><Plus className="inline w-3.5 h-3.5 mr-1"/>New deviation card</button>
+              <button type="button" onClick={() => { setDeviationDraftId(''); setDeviationDraftName(''); setDeviationDraftText(`000, 0.0E
+045, 0.0E
+090, 0.0E
+135, 0.0E
+180, 0.0E
+225, 0.0E
+270, 0.0E
+315, 0.0E`); }} className="w-full rounded-lg bg-[var(--brass)] text-white px-3 py-2 text-xs font-mono"><Plus className="inline w-3.5 h-3.5 mr-1"/>New deviation card</button>
             </div>
           </div>
           {deviationCards.length === 0 && <p className="text-xs text-[var(--ink-soft)] border border-dashed border-[var(--line)] rounded-lg p-4 text-center">No saved deviation cards yet. Create one using the editor below.</p>}
@@ -608,7 +622,9 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
           <div className="rounded-lg border border-[var(--line)] p-3 space-y-3">
             <h4 className="text-xs font-semibold text-[var(--ink)]">{deviationDraftId ? 'Edit deviation card' : 'Create deviation card'}</h4>
             <label className="block text-[10px] text-[var(--ink-soft)]">Card / vessel name<input value={deviationDraftName} onChange={event => setDeviationDraftName(event.target.value)} className="mt-1 w-full p-2 rounded border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] text-xs" placeholder="Vessel name or card title"/></label>
-            <label className="block text-[10px] text-[var(--ink-soft)]">One entry per line: heading, deviation and E/W<textarea rows={8} value={deviationDraftText} onChange={event => setDeviationDraftText(event.target.value)} className="mt-1 w-full p-2 rounded border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] text-xs font-mono" placeholder={'000, 0.5E\\n045, 0.8E\\n090, 0.4E'}/></label>
+            <label className="block text-[10px] text-[var(--ink-soft)]">One entry per line: heading, deviation and E/W<textarea rows={8} value={deviationDraftText} onChange={event => setDeviationDraftText(event.target.value)} className="mt-1 w-full p-2 rounded border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] text-xs font-mono" placeholder={`000, 0.5E
+045, 0.8E
+090, 0.4E`}/></label>
             <p className="text-[10px] text-[var(--ink-soft)]">Use headings from 000° to below 360°. Enter East as positive and West as negative via the E/W suffix.</p>
             <div className="flex gap-2"><button type="button" onClick={handleSaveDeviationDraft} className="rounded-lg bg-[var(--accent-green)] text-white px-3 py-2 text-xs">{deviationDraftId ? 'Update card' : 'Save card'}</button><button type="button" onClick={() => { setDeviationDraftId(''); setDeviationDraftName(''); }} className="rounded-lg border border-[var(--line)] px-3 py-2 text-xs">Clear editor</button></div>
           </div>
