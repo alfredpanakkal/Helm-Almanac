@@ -140,6 +140,8 @@ test('restores all saved Quick Compass Error inputs', async ({ page }) => {
   await page.locator('#quick-magnetic-variation-direction').selectOption('E');
   await page.getByRole('button', { name: 'Save observation' }).click();
 
+  await page.reload();
+  await expect(page.getByText('Sunrise, Sunset & Twilight')).toBeVisible();
   await page.locator('#tab-myhelm').click();
   await page.getByRole('button', { name: /Calculations/ }).click();
   await expect(page.getByText('Quick Compass Error', { exact: true })).toBeVisible();
