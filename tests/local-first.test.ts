@@ -92,6 +92,18 @@ describe('local backup restore', () => {
     ]);
   });
 
+  it('keeps device deviation cards when importing a version 1 backup', () => {
+    const { values, storage } = createMemoryStorage();
+    values.set('helm_deviation_cards', JSON.stringify([{ id: 'ship-1', name: 'MV Test', points: [{ heading: 0, deviation: 1 }, { heading: 180, deviation: -1 }] }]));
+    values.set('helm_active_deviation_card', 'ship-1');
+    const backup = JSON.stringify({ version: 1, exportedAt: '2026-12-09T00:00:00.000Z', data: { helm_positions_cache: [] } });
+
+    restoreLocalBackup(backup, storage);
+
+    assert.equal(values.get('helm_active_deviation_card'), 'ship-1');
+    assert.equal(JSON.parse(values.get('helm_deviation_cards') || '[]')[0].id, 'ship-1');
+  });
+
   it('rolls back earlier writes if a restore fails part-way through', () => {
     const { values, storage } = createMemoryStorage();
     values.set('helm_positions_cache', '[{"id":"keep"}]');
