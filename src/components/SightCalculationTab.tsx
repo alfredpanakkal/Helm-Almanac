@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Calculator, Save, Check, AlertTriangle, ArrowLeftRight, Info } from 'lucide-react';
 import { ObserverPosition, NAV_STARS, SavedCalculation } from '../types';
 import { getGHAAries, getSunCoordinates, getMoonCoordinates, getPlanetCoordinates, getAltAz, norm360 } from '../utils/astronomy';
@@ -23,6 +23,7 @@ import {
 } from '../utils/sightCalculations/reverseCalculations';
 import { CorrectSextantAltitudeInput, CorrectedSextantAltitude } from '../utils/sightCalculations/types';
 import { SightPZXDiagram } from './SightPZXDiagram';
+import { matchesRestoredCorrectionContext } from '../utils/sightCalculations/restoration';
 
 type CelestialChoice = 'sun' | 'moon' | 'venus' | 'mars' | 'jupiter' | 'saturn' | 'star';
 type ReductionMethod = 'intercept' | 'longitude' | 'meridian' | 'exmeridian';
@@ -215,51 +216,9 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition; restore
   const [error, setError] = useState<string | null>(null);
   const [savedFeedback, setSavedFeedback] = useState(false);
   const [defaultsSaved, setDefaultsSaved] = useState(false);
+  const restoredCorrectionInputsRef = useRef<Record<string, unknown> | null>(null);
 
-  useEffect(() => {
-    if (restoreRequest?.type !== 'sight') return;
-    const inputs = restoreRequest.inputParameters || {};
-    const asText = (value: unknown, fallback: string) => value === undefined || value === null ? fallback : String(value);
-    setMode(inputs.mode === 'reverse' ? 'reverse' : 'reduction');
-    setReductionMethod(['longitude', 'meridian', 'exmeridian'].includes(inputs.reductionMethod) ? inputs.reductionMethod : 'intercept');
-    setReverseMethod(inputs.reverseMethod || 'meridian-hs');
-    setBody(inputs.body || 'sun');
-    setCorrectionConvention(inputs.correctionConvention === 'uk' ? 'uk' : 'us');
-    setStarName(asText(inputs.starName, 'Sirius'));
-    setStarShaOverride(asText(inputs.starShaOverride, ''));
-    setStarDeclinationOverride(asText(inputs.starDeclinationOverride, ''));
-    setUtcDate(asText(inputs.utcDate, utcDate));
-    setUtcTime(asText(inputs.utcTime, utcTime));
-    setChronometerErrorSeconds(asText(inputs.chronometerErrorSeconds, '0'));
-    setHsDegrees(asText(inputs.hsDegrees, '30'));
-    setIndexCorrectionMinutes(asText(inputs.indexCorrectionMinutes, String(initialSightDefaults.indexCorrectionMinutes)));
-    setHeightOfEyeMeters(asText(inputs.heightOfEyeMeters, String(initialSightDefaults.heightOfEyeMeters)));
-    setPressureHpa(asText(inputs.pressureHpa, '1010'));
-    setTemperatureCelsius(asText(inputs.temperatureCelsius, '10'));
-    setLimb(inputs.limb || 'lower');
-    setSemidiameterMinutes(asText(inputs.semidiameterMinutes, ''));
-    setSemidiameterSource(inputs.semidiameterSource === 'nautical-almanac' ? 'nautical-almanac' : 'manual');
-    setHorizontalParallaxMinutes(asText(inputs.horizontalParallaxMinutes, ''));
-    setHorizontalParallaxSource(inputs.horizontalParallaxSource === 'nautical-almanac' ? 'nautical-almanac' : 'manual');
-    setRefractionMinutes(asText(inputs.refractionMinutes, ''));
-    setRefractionSource(inputs.refractionSource === 'nautical-almanac' ? 'nautical-almanac' : 'manual');
-    setBodyMeridianSide(inputs.bodyMeridianSide || 'unknown');
-    setTransit(inputs.transit || 'upper');
-    setBodyBearing(inputs.bodyBearing || 'unknown');
-    setExMeridianLimitMinutes(asText(inputs.exMeridianLimitMinutes, ''));
-    setTargetHoDegrees(asText(inputs.targetHoDegrees, '30'));
-    setReverseHcDegrees(asText(inputs.reverseHcDegrees, '30'));
-    setReverseInterceptNm(asText(inputs.reverseInterceptNm, '0'));
-    setMeridianAltitudeDegrees(asText(inputs.meridianAltitudeDegrees, '30'));
-    setMeridianLatitudeSource(inputs.meridianLatitudeSource === 'observed' ? 'observed' : 'dr');
-    setMeridianObservedLatitudeDegrees(asText(inputs.meridianObservedLatitudeDegrees, String(observer.lat)));
-    setManualCheckValue(asText(inputs.manualCheckValue, ''));
-    setTimeScanStepMinutes(asText(inputs.timeScanStepMinutes, '2'));
-    setShowAdvancedCorrections(false);
-    setShowCorrectionOverrides(false);
-    setResult(null);
-    setError(null);
-  }, [restoreRequest?.id]);
+
 
   useEffect(() => {
     setResult(null);
@@ -303,7 +262,10 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition; restore
   }, [body, bodyData]);
 
   useEffect(() => {
-    // Manual Almanac overrides are date/body-specific; never carry them into a different ephemeris.
+    // Restored values belong to the saved body's exact observation epoch.
+    const restored = restoredCorrectionInputsRef.current;
+    if (matchesRestoredCorrectionContext(restored, { body, utcDate, utcTime, chronometerErrorSeconds },
+      ['body', 'utcDate', 'utcTime', 'chronometerErrorSeconds'])) return;
     setSemidiameterMinutes('');
     setHorizontalParallaxMinutes('');
     setSemidiameterSource('manual');
@@ -311,13 +273,17 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition; restore
   }, [body, correctedUtc]);
 
   useEffect(() => {
-    // A manual SD value belongs to its correction convention; do not carry it into the other workflow.
+    // Preserve a restored manual SD while its saved convention remains selected.
+    if (matchesRestoredCorrectionContext(restoredCorrectionInputsRef.current, { correctionConvention }, ['correctionConvention'])) return;
     setSemidiameterMinutes('');
     setSemidiameterSource('manual');
   }, [correctionConvention]);
 
   useEffect(() => {
-    // In the UK Moon profile, a manual SD override is tied to the HP used to derive the limb semidiameter.
+    // A restored UK Moon SD is valid only with its saved HP and convention.
+    const restored = restoredCorrectionInputsRef.current;
+    if (matchesRestoredCorrectionContext(restored, { body, correctionConvention, horizontalParallaxMinutes },
+      ['body', 'correctionConvention', 'horizontalParallaxMinutes'])) return;
     if (correctionConvention === 'uk' && body === 'moon') {
       setSemidiameterMinutes('');
       setSemidiameterSource('manual');
@@ -325,10 +291,64 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition; restore
   }, [horizontalParallaxMinutes, correctionConvention, body]);
 
   useEffect(() => {
-    // Tabular refraction is tied to the apparent altitude and selected workflow.
+    // Keep a saved refraction override until one of its dependent sight inputs changes.
+    const restored = restoredCorrectionInputsRef.current;
+    if (matchesRestoredCorrectionContext(restored, {
+      body, utcDate, utcTime, chronometerErrorSeconds, correctionConvention, hsDegrees,
+      indexCorrectionMinutes, heightOfEyeMeters, targetHoDegrees, mode, reverseMethod,
+    }, [
+      'body', 'utcDate', 'utcTime', 'chronometerErrorSeconds', 'correctionConvention', 'hsDegrees',
+      'indexCorrectionMinutes', 'heightOfEyeMeters', 'targetHoDegrees', 'mode', 'reverseMethod',
+    ])) return;
     setRefractionMinutes('');
     setRefractionSource('manual');
   }, [body, correctedUtc, correctionConvention, hsDegrees, indexCorrectionMinutes, heightOfEyeMeters, targetHoDegrees, mode, reverseMethod]);
+
+  useEffect(() => {
+    if (restoreRequest?.type !== 'sight') return;
+    const inputs = restoreRequest.inputParameters || {};
+    restoredCorrectionInputsRef.current = { ...inputs };
+    const asText = (value: unknown, fallback: string) => value === undefined || value === null ? fallback : String(value);
+    setMode(inputs.mode === 'reverse' ? 'reverse' : 'reduction');
+    setReductionMethod(['longitude', 'meridian', 'exmeridian'].includes(inputs.reductionMethod) ? inputs.reductionMethod : 'intercept');
+    setReverseMethod(inputs.reverseMethod || 'meridian-hs');
+    setBody(inputs.body || 'sun');
+    setCorrectionConvention(inputs.correctionConvention === 'uk' ? 'uk' : 'us');
+    setStarName(asText(inputs.starName, 'Sirius'));
+    setStarShaOverride(asText(inputs.starShaOverride, ''));
+    setStarDeclinationOverride(asText(inputs.starDeclinationOverride, ''));
+    setUtcDate(asText(inputs.utcDate, utcDate));
+    setUtcTime(asText(inputs.utcTime, utcTime));
+    setChronometerErrorSeconds(asText(inputs.chronometerErrorSeconds, '0'));
+    setHsDegrees(asText(inputs.hsDegrees, '30'));
+    setIndexCorrectionMinutes(asText(inputs.indexCorrectionMinutes, String(initialSightDefaults.indexCorrectionMinutes)));
+    setHeightOfEyeMeters(asText(inputs.heightOfEyeMeters, String(initialSightDefaults.heightOfEyeMeters)));
+    setPressureHpa(asText(inputs.pressureHpa, '1010'));
+    setTemperatureCelsius(asText(inputs.temperatureCelsius, '10'));
+    setLimb(inputs.limb || 'lower');
+    setSemidiameterMinutes(asText(inputs.semidiameterMinutes, ''));
+    setSemidiameterSource(inputs.semidiameterSource === 'nautical-almanac' ? 'nautical-almanac' : 'manual');
+    setHorizontalParallaxMinutes(asText(inputs.horizontalParallaxMinutes, ''));
+    setHorizontalParallaxSource(inputs.horizontalParallaxSource === 'nautical-almanac' ? 'nautical-almanac' : 'manual');
+    setRefractionMinutes(asText(inputs.refractionMinutes, ''));
+    setRefractionSource(inputs.refractionSource === 'nautical-almanac' ? 'nautical-almanac' : 'manual');
+    setBodyMeridianSide(inputs.bodyMeridianSide || 'unknown');
+    setTransit(inputs.transit || 'upper');
+    setBodyBearing(inputs.bodyBearing || 'unknown');
+    setExMeridianLimitMinutes(asText(inputs.exMeridianLimitMinutes, ''));
+    setTargetHoDegrees(asText(inputs.targetHoDegrees, '30'));
+    setReverseHcDegrees(asText(inputs.reverseHcDegrees, '30'));
+    setReverseInterceptNm(asText(inputs.reverseInterceptNm, '0'));
+    setMeridianAltitudeDegrees(asText(inputs.meridianAltitudeDegrees, '30'));
+    setMeridianLatitudeSource(inputs.meridianLatitudeSource === 'observed' ? 'observed' : 'dr');
+    setMeridianObservedLatitudeDegrees(asText(inputs.meridianObservedLatitudeDegrees, String(observer.lat)));
+    setManualCheckValue(asText(inputs.manualCheckValue, ''));
+    setTimeScanStepMinutes(asText(inputs.timeScanStepMinutes, '2'));
+    setShowAdvancedCorrections(false);
+    setShowCorrectionOverrides(Boolean(inputs.semidiameterMinutes || inputs.horizontalParallaxMinutes || inputs.refractionMinutes));
+    setResult(null);
+    setError(null);
+  }, [restoreRequest?.id]);
 
   const bodyKind = getBodyKind(body);
   const bodyLabel = getBodyLabel(body, starName);
