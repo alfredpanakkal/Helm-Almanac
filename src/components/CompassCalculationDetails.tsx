@@ -177,7 +177,7 @@ export const AmplitudeCalculationDetails: React.FC<AmplitudeDetailsProps> = (pro
       <DetailStep title="3. Obtain the amplitude" formula="Amp = Sin⁻¹(Sin Amp)" substitution={`Amp = Sin⁻¹(${fmt(Math.abs(sinAmp))})`} result={`True amplitude = ${formatAngle(Math.abs(calcAmp))}`} />
       <DetailStep title="4. Name the amplitude" substitution={`Prefix: ${event === 'rising' ? 'E (rising)' : 'W (setting)'} · Suffix: ${declination >= 0 ? 'N (declination)' : 'S (declination)'}`} result={`True amplitude = ${ampName}`} />
       <DetailStep title="5. Convert amplitude to true azimuth" substitution={`True azimuth = ${formatAngle(trueAzimuth)} (T)`} />
-      <DetailStep title="6. Calculate compass error" formula="Compass error = True azimuth − Compass azimuth (shortest signed difference)" substitution={`True azimuth = ${trueAzimuth.toFixed(1)}° · Compass azimuth = ${formatAngle(observedBearing)}`} result={`Compass error = ${compassError}`} />
+      <DetailStep title="6. Calculate compass error" formula="Compass error = True azimuth − Compass azimuth (shortest signed difference)" substitution={`True azimuth = ${formatAngle(trueAzimuth)} · Compass azimuth = ${formatAngle(observedBearing)}`} result={`Compass error = ${compassError}`} />
       <DetailStep title="7. Calculate deviation" formula="Deviation = Compass error − signed variation" substitution={`Variation = ${formatAngle(Math.abs(signedVar))} ${variationDirection} · Compass error = ${compassError}`} result={`Deviation = ${deviation}`} />
       <div className="font-sans text-[10px] text-[var(--ink-soft)] pt-3 space-y-2">
         <strong>Remarks (Practical Navigation, Chapter 14)</strong>

@@ -323,7 +323,7 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
                       {star.name}
                     </div>
                     <div className="text-[10px] font-mono text-[var(--ink-soft)]">
-                      mag {star.mag} · Dec {star.dec >= 0 ? formatNautical(star.dec, true)}
+                      mag {star.mag} · Dec {formatNautical(star.dec, true)}
                     </div>
                   </div>
                   <div className="text-right font-mono text-xs">

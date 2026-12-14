@@ -1,4 +1,4 @@
-import { AngularDisplayFormat } from '../types';
+import type { AngularDisplayFormat } from '../types';
 import { loadUserPreferences } from './localStore';
 
 function resolveFormat(format?: AngularDisplayFormat): AngularDisplayFormat {
