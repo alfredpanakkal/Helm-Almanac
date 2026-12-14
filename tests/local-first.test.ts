@@ -141,6 +141,7 @@ describe('local backup restore', () => {
 describe('active deviation card selection', () => {
   it('persists and clears the selected card ID in local storage', () => {
     const { values, storage } = createMemoryStorage();
+    values.set('helm_deviation_cards', JSON.stringify([{ id: 'ship-1', name: 'MV Test', points: [{ heading: 0, deviation: 1 }, { heading: 180, deviation: -1 }], createdAt: '2026-01-01', updatedAt: '2026-01-01' }]));
     saveActiveDeviationCardId('ship-1', storage as Pick<Storage, 'setItem'>);
     assert.equal(loadActiveDeviationCardId(storage), 'ship-1');
     saveActiveDeviationCardId('', storage as Pick<Storage, 'setItem'>);
