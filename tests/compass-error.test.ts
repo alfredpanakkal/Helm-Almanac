@@ -185,13 +185,14 @@ describe('reverse calculation using a saved deviation card', () => {
 
   it('rejects a card with multiple possible reverse solutions', () => {
     const points = [
-      { heading: 101.17, deviation: 2.9983563242209996 },
-      { heading: 103.3, deviation: 54.27337495660203 },
-      { heading: 116.37, deviation: 1.2639355584461427 },
-      { heading: 197.69, deviation: 29.406496500770956 },
-      { heading: 289.18, deviation: 9.772763055742871 },
+      { heading: 45.17, deviation: -9.880095989004175 },
+      { heading: 66.24, deviation: -34.78680637709552 },
+      { heading: 86.89, deviation: -69.17166814169641 },
+      { heading: 128.89, deviation: -28.17722630669114 },
+      { heading: 162.82, deviation: 34.357192912039196 },
+      { heading: 267.52, deviation: -39.78327823838649 },
     ];
-    assert.throws(() => calculateCompassHeadingFromDeviationCard(106.62505712648318, -9.002503093611157, points), RangeError);
+    assert.throws(() => calculateCompassHeadingFromDeviationCard(20.13028237496016, -5.3943244019140035, points), RangeError);
   });
 
   it('rejects an incomplete deviation card', () => {
