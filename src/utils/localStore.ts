@@ -296,7 +296,10 @@ export function deleteDeviationCard(id: string): void {
 
 
 export function loadActiveDeviationCardId(storage: Pick<Storage, 'getItem'> = localStorage): string {
-  try { return storage.getItem(STORAGE_KEYS.ACTIVE_DEVIATION_CARD) || ''; } catch { return ''; }
+  try {
+    const id = storage.getItem(STORAGE_KEYS.ACTIVE_DEVIATION_CARD) || '';
+    return id && loadDeviationCards(storage).some(card => card.id === id) ? id : '';
+  } catch { return ''; }
 }
 
 export function saveActiveDeviationCardId(id: string, storage: Pick<Storage, 'setItem'> = localStorage): void {
