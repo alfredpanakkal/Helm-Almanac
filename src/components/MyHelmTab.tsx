@@ -22,12 +22,19 @@ import {
   loadUserPreferences,
   saveUserPreferences,
   subscribeToDataChanges,
-  saveCalculation
+  saveCalculation,
+  loadDeviationCards,
+  saveDeviationCard,
+  deleteDeviationCard,
+  loadActiveDeviationCardId,
+  saveActiveDeviationCardId,
+  SavedDeviationCard
 } from '../utils/localStore';
 import { formatNautical, degToDMS, dmsToDeg } from '../utils/astronomy';
 import { createLocalBackup, restoreLocalBackup } from '../utils/backup';
 import { loadCachedObserver } from '../utils/storage';
 import { useDialogFocus } from '../hooks/useDialogFocus';
+import { DeviationCardChart } from './DeviationCardChart';
 import { 
   Anchor, 
   Bookmark, 
@@ -60,7 +67,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
   onChangeObserver,
   onRestoreCalculation,
 }) => {
-  const [activeSection, setActiveSection] = useState<'positions' | 'calculations' | 'history' | 'vessels' | 'preferences'>('positions');
+  const [activeSection, setActiveSection] = useState<'positions' | 'calculations' | 'deviation' | 'history' | 'vessels' | 'preferences'>('positions');
   
   // Data state
   const [positions, setPositions] = useState<SavedPosition[]>([]);
@@ -68,6 +75,11 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
   const [history, setHistory] = useState<RecentHistoryItem[]>([]);
   const [vessels, setVessels] = useState<VesselProfile[]>([]);
   const [preferences, setPreferences] = useState<UserPreferences>(loadUserPreferences());
+  const [deviationCards, setDeviationCards] = useState<SavedDeviationCard[]>(loadDeviationCards);
+  const [activeDeviationCardId, setActiveDeviationCardId] = useState(loadActiveDeviationCardId);
+  const [deviationDraftId, setDeviationDraftId] = useState('');
+  const [deviationDraftName, setDeviationDraftName] = useState('');
+  const [deviationDraftText, setDeviationDraftText] = useState('000, 0.0E\\n045, 0.0E\\n090, 0.0E\\n135, 0.0E\\n180, 0.0E\\n225, 0.0E\\n270, 0.0E\\n315, 0.0E');
 
   const [localFeedback, setLocalFeedback] = useState<string | null>(null);
 
@@ -132,6 +144,10 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
     setHistory(loadRecentHistory());
     setVessels(loadVessels());
     setPreferences(loadUserPreferences());
+    const cards = loadDeviationCards();
+    setDeviationCards(cards);
+    const activeId = loadActiveDeviationCardId();
+    setActiveDeviationCardId(cards.some(card => card.id === activeId) ? activeId : '');
   };
 
   useEffect(() => {
@@ -145,6 +161,37 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
       unsubData();
     };
   }, []);
+
+  const parseDeviationDraft = (value: string) => value.split(/[\\r\\n;]/).map(line => {
+    const match = line.trim().match(/^(\\d+(?:\\.\\d+)?)\\s*[,;\\s]\\s*(\\d+(?:\\.\\d+)?)\\s*([EW])$/i);
+    return match ? { heading: Number(match[1]), deviation: Number(match[2]) * (match[3].toUpperCase() === 'E' ? 1 : -1) } : null;
+  }).filter((point): point is { heading: number; deviation: number } => point !== null);
+
+  const openDeviationCard = (card: SavedDeviationCard) => {
+    setDeviationDraftId(card.id);
+    setDeviationDraftName(card.name);
+    setDeviationDraftText(card.points.slice().sort((a, b) => a.heading - b.heading)
+      .map(point => `${point.heading.toFixed(1).padStart(5, '0')}, ${Math.abs(point.deviation).toFixed(1)}${point.deviation >= 0 ? 'E' : 'W'}`).join('\\n'));
+  };
+
+  const handleSaveDeviationDraft = () => {
+    try {
+      const card = saveDeviationCard(deviationDraftName, parseDeviationDraft(deviationDraftText), deviationDraftId || undefined);
+      saveActiveDeviationCardId(card.id);
+      setDeviationDraftId(card.id);
+      setDeviationCards(loadDeviationCards());
+      setActiveDeviationCardId(card.id);
+      setLocalFeedback('Deviation card saved and set active');
+    } catch (error) {
+      setLocalFeedback(error instanceof Error ? error.message : 'Could not save deviation card');
+    }
+  };
+
+  const handleSelectActiveDeviationCard = (id: string) => {
+    const validId = deviationCards.some(card => card.id === id) ? id : '';
+    saveActiveDeviationCardId(validId);
+    setActiveDeviationCardId(validId);
+  };
 
   // -------------------------------------------------------------
   // Position Handlers
@@ -323,6 +370,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
           {[
             { id: 'positions', label: `Saved Positions (${positions.length})`, icon: MapPin },
             { id: 'calculations', label: `Calculations (${calculations.length})`, icon: Bookmark },
+            { id: 'deviation', label: `Deviation Cards (${deviationCards.length})`, icon: Compass },
             { id: 'history', label: `Recent (${history.length})`, icon: Clock },
             { id: 'vessels', label: `My Vessels (${vessels.length})`, icon: Ship },
             { id: 'preferences', label: 'Preferences', icon: Sliders }
@@ -520,7 +568,55 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
       )}
 
       {/* ------------------------------------------------------------- */}
-      {/* SECTION 3: RECENT CALCULATION HISTORY */}
+      {/* SECTION 3: SHIP DEVIATION CARDS */}
+      {/* ------------------------------------------------------------- */}
+      {activeSection === 'deviation' && (
+        <section className="instrument-panel p-4 sm:p-5 shadow-none space-y-4" aria-labelledby="deviation-cards-heading">
+          <div>
+            <h3 id="deviation-cards-heading" className="font-serif font-semibold text-sm text-[var(--ink)]">Ship Deviation Cards</h3>
+            <p className="text-[11px] text-[var(--ink-soft)]">Manage the vessel's compass deviation table. The active card is used as the reference in Compass Error calculations.</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+            <label className="text-[10px] text-[var(--ink-soft)] space-y-1">
+              Active card used by Compass Error
+              <select aria-label="Active ship deviation card" value={activeDeviationCardId} onChange={event => handleSelectActiveDeviationCard(event.target.value)} className="w-full p-2 rounded border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] text-xs">
+                <option value="">No card selected</option>
+                {deviationCards.map(card => <option key={card.id} value={card.id}>{card.name}</option>)}
+              </select>
+            </label>
+            <div className="flex items-end">
+              <button type="button" onClick={() => { setDeviationDraftId(''); setDeviationDraftName(''); setDeviationDraftText('000, 0.0E\\n045, 0.0E\\n090, 0.0E\\n135, 0.0E\\n180, 0.0E\\n225, 0.0E\\n270, 0.0E\\n315, 0.0E'); }} className="w-full rounded-lg bg-[var(--brass)] text-white px-3 py-2 text-xs font-mono"><Plus className="inline w-3.5 h-3.5 mr-1"/>New deviation card</button>
+            </div>
+          </div>
+          {deviationCards.length === 0 && <p className="text-xs text-[var(--ink-soft)] border border-dashed border-[var(--line)] rounded-lg p-4 text-center">No saved deviation cards yet. Create one using the editor below.</p>}
+          {deviationCards.map(card => (
+            <article key={card.id} className="rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div><h4 className="text-sm font-semibold text-[var(--ink)]">{card.name}</h4><p className="text-[10px] text-[var(--ink-soft)]">Updated {new Date(card.updatedAt).toLocaleDateString()}</p></div>
+                <div className="flex gap-2 items-center">
+                  {activeDeviationCardId === card.id && <span className="text-[10px] text-emerald-700 font-semibold">Active</span>}
+                  <button type="button" onClick={() => openDeviationCard(card)} className="text-xs border border-[var(--line)] rounded px-2 py-1"><Edit3 className="inline w-3 h-3 mr-1"/>Edit</button>
+                  <button type="button" aria-label={`Delete ${card.name}`} onClick={() => { if (window.confirm(`Delete deviation card "${card.name}"?`)) { deleteDeviationCard(card.id); if (activeDeviationCardId === card.id) handleSelectActiveDeviationCard(''); setDeviationCards(loadDeviationCards()); if (deviationDraftId === card.id) setDeviationDraftId(''); } }} className="text-red-500 p-1"><Trash2 className="w-3.5 h-3.5"/></button>
+                </div>
+              </div>
+              <DeviationCardChart points={card.points} title={card.name}/>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] font-mono">
+                {card.points.slice().sort((a,b) => a.heading-b.heading).map(point => <div key={point.heading} className="flex justify-between border-b border-[var(--line)] py-1"><span>{point.heading.toFixed(0)}°</span><strong>{Math.abs(point.deviation).toFixed(1)}° {point.deviation >= 0 ? 'E' : 'W'}</strong></div>)}
+              </div>
+            </article>
+          ))}
+          <div className="rounded-lg border border-[var(--line)] p-3 space-y-3">
+            <h4 className="text-xs font-semibold text-[var(--ink)]">{deviationDraftId ? 'Edit deviation card' : 'Create deviation card'}</h4>
+            <label className="block text-[10px] text-[var(--ink-soft)]">Card / vessel name<input value={deviationDraftName} onChange={event => setDeviationDraftName(event.target.value)} className="mt-1 w-full p-2 rounded border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] text-xs" placeholder="Vessel name or card title"/></label>
+            <label className="block text-[10px] text-[var(--ink-soft)]">One entry per line: heading, deviation and E/W<textarea rows={8} value={deviationDraftText} onChange={event => setDeviationDraftText(event.target.value)} className="mt-1 w-full p-2 rounded border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] text-xs font-mono" placeholder={'000, 0.5E\\n045, 0.8E\\n090, 0.4E'}/></label>
+            <p className="text-[10px] text-[var(--ink-soft)]">Use headings from 000° to below 360°. Enter East as positive and West as negative via the E/W suffix.</p>
+            <div className="flex gap-2"><button type="button" onClick={handleSaveDeviationDraft} className="rounded-lg bg-[var(--accent-green)] text-white px-3 py-2 text-xs">{deviationDraftId ? 'Update card' : 'Save card'}</button><button type="button" onClick={() => { setDeviationDraftId(''); setDeviationDraftName(''); }} className="rounded-lg border border-[var(--line)] px-3 py-2 text-xs">Clear editor</button></div>
+          </div>
+        </section>
+      )}
+
+      {/* ------------------------------------------------------------- */}
+      {/* SECTION 4: RECENT CALCULATION HISTORY */}
       {/* ------------------------------------------------------------- */}
       {activeSection === 'history' && (
         <div className="instrument-panel p-4 sm:p-5 shadow-none space-y-4">
@@ -583,7 +679,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
       )}
 
       {/* ------------------------------------------------------------- */}
-      {/* SECTION 4: MY VESSELS */}
+      {/* SECTION 5: MY VESSELS */}
       {/* ------------------------------------------------------------- */}
       {activeSection === 'vessels' && (
         <div className="instrument-panel p-4 sm:p-5 shadow-none space-y-4">
@@ -664,7 +760,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
       )}
 
       {/* ------------------------------------------------------------- */}
-      {/* SECTION 5: LOCAL PREFERENCES & BACKUP */}
+      {/* SECTION 6: LOCAL PREFERENCES & BACKUP */}
       {/* ------------------------------------------------------------- */}
       {activeSection === 'preferences' && (
         <div className="instrument-panel p-4 sm:p-5 shadow-none space-y-4">
