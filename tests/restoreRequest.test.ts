@@ -33,3 +33,19 @@ testCase('restore request preserves all saved values without mutating the stored
   assert.deepEqual(restored.observerPosition, savedCalculation.observerPosition);
   assert.notEqual(restored, savedCalculation);
 });
+
+
+testCase('restoring a different saved calculation keeps its own record identity and values', () => {
+  const otherCalculation = {
+    ...savedCalculation,
+    id: 'saved-calculation-2',
+    title: 'Amplitude Compass Error',
+    inputParameters: { method: 'amplitude', ampBody: 'sun', ampObsBearing: '070' },
+  };
+  const restored = createRestoreRequest(otherCalculation, 3);
+
+  assert.equal(restored.id, 'saved-calculation-2:3');
+  assert.equal(restored.title, 'Amplitude Compass Error');
+  assert.deepEqual(restored.inputParameters, otherCalculation.inputParameters);
+  assert.equal(otherCalculation.id, 'saved-calculation-2');
+});
