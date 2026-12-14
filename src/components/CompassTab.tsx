@@ -96,13 +96,20 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
 
 
   useEffect(() => {
-    const unsubscribe = subscribeToDataChanges(() => {
+    const syncDeviationCards = () => {
       const cards = loadDeviationCards();
       setDeviationCards(cards);
       const activeId = loadActiveDeviationCardId();
-      setActiveDeviationCardId(cards.some(card => card.id === activeId) ? activeId : '');
-    });
-    return unsubscribe;
+      const selected = cards.find(card => card.id === activeId);
+      setActiveDeviationCardId(selected?.id || '');
+      if (selected) {
+        setDeviationCardName(selected.name);
+        setDeviationCardText(selected.points.slice().sort((a, b) => a.heading - b.heading)
+          .map(point => `${point.heading.toFixed(1).padStart(5, '0')}, ${Math.abs(point.deviation).toFixed(1)}${point.deviation >= 0 ? 'E' : 'W'}`).join(String.fromCharCode(10)));
+      }
+    };
+    syncDeviationCards();
+    return subscribeToDataChanges(syncDeviationCards);
   }, []);
 
   useEffect(() => {
@@ -417,7 +424,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
           <p className="text-[10px] uppercase tracking-wider text-[var(--ink-soft)] font-mono">Deviation reference</p>
           <p className="text-xs text-[var(--ink)] font-semibold">{activeDeviationCard ? activeDeviationCard.name : 'No saved card selected'}</p>
         </div>
-        <select aria-label="Select active ship deviation card" value={activeDeviationCardId} onChange={event => { const id = event.target.value; setActiveDeviationCardId(id); saveActiveDeviationCardId(id); }} className="min-h-10 max-w-full sm:max-w-64 rounded-lg border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] text-xs p-2">
+        <select aria-label="Select active ship deviation card" value={activeDeviationCardId} onChange={event => handleLoadDeviationCard(event.target.value)} className="min-h-10 max-w-full sm:max-w-64 rounded-lg border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] text-xs p-2">
           <option value="">No card — show observed deviation only</option>
           {deviationCards.map(card => <option key={card.id} value={card.id}>{card.name}</option>)}
         </select>
