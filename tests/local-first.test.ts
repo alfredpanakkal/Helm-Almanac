@@ -12,7 +12,7 @@ import {
   restoreLocalBackup,
   LOCAL_BACKUP_VERSION
 } from '../src/utils/backup';
-import { loadSavedPositions, savePosition } from '../src/utils/localStore';
+import { loadSavedPositions, savePosition, loadActiveDeviationCardId, saveActiveDeviationCardId } from '../src/utils/localStore';
 
 function createMemoryStorage() {
   const values = new Map<string, string>();
@@ -135,6 +135,16 @@ describe('local backup restore', () => {
 
     assert.throws(() => restoreLocalBackup(JSON.stringify({ version: 99, exportedAt: 'now', data: {} }), storage));
     assert.equal(values.get('helm_positions_cache'), '[{"id":"existing"}]');
+  });
+});
+
+describe('active deviation card selection', () => {
+  it('persists and clears the selected card ID in local storage', () => {
+    const { values, storage } = createMemoryStorage();
+    saveActiveDeviationCardId('ship-1', storage as Pick<Storage, 'setItem'>);
+    assert.equal(loadActiveDeviationCardId(storage), 'ship-1');
+    saveActiveDeviationCardId('', storage as Pick<Storage, 'setItem'>);
+    assert.equal(loadActiveDeviationCardId(storage), '');
   });
 });
 
