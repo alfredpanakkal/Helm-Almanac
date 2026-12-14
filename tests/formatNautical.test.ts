@@ -62,7 +62,7 @@ describe('angular display preference migration', () => {
       assert.equal(loadUserPreferences().coordinateFormat, 'dms');
     } finally {
       if (original) Object.defineProperty(globalThis, 'localStorage', original);
-      else delete (globalThis as typeof globalThis & { localStorage?: Storage }).localStorage;
+      else Reflect.deleteProperty(globalThis, 'localStorage');
     }
   });
 });
