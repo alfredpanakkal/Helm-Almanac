@@ -188,12 +188,15 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
 
   const handleSaveDeviationDraft = () => {
     try {
+      const shouldActivate = !deviationDraftId || !activeDeviationCardId || activeDeviationCardId === deviationDraftId;
       const card = saveDeviationCard(deviationDraftName, parseDeviationDraft(deviationDraftText), deviationDraftId || undefined);
-      saveActiveDeviationCardId(card.id);
+      if (shouldActivate) {
+        saveActiveDeviationCardId(card.id);
+        setActiveDeviationCardId(card.id);
+      }
       setDeviationDraftId(card.id);
       setDeviationCards(loadDeviationCards());
-      setActiveDeviationCardId(card.id);
-      setLocalFeedback('Deviation card saved and set active');
+      setLocalFeedback(shouldActivate ? 'Deviation card saved and set active' : 'Deviation card updated');
     } catch (error) {
       setLocalFeedback(error instanceof Error ? error.message : 'Could not save deviation card');
     }
