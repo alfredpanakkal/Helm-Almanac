@@ -42,7 +42,7 @@ test('waypoint selection and deletion are separate keyboard-accessible actions',
 test('star chart keyboard selection works and enlarged pointer targets avoid overlap', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#tab-almanac')).toBeVisible();
-  await page.locator('#tab-stars').click();
+  // The star chart is now integrated into the Almanac view; no separate tab is expected.
   await expect(page.getByText('Sky View (Stereographic Polar Projection)')).toBeVisible();
 
   const polaris = page.locator('g[aria-label="Select Polaris"]');
