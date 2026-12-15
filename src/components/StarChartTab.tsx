@@ -13,17 +13,20 @@ import {
 } from '../utils/astronomy';
 import { Search, Eye, EyeOff, Sparkles, Star as StarIcon } from 'lucide-react';
 import { formatAngle } from '../utils/formatNautical';
+import { getRecommendedStars } from '../utils/starRecommendations';
 
 interface StarChartTabProps {
   observer: ObserverPosition;
   selectedStarName: string;
   onSelectStar: (name: string) => void;
+  onUseAzimuth?: (body: string, azimuth: number) => void;
 }
 
 export const StarChartTab: React.FC<StarChartTabProps> = ({
   observer,
   selectedStarName,
-  onSelectStar
+  onSelectStar,
+  onUseAzimuth
 }) => {
   const [search, setSearch] = useState("");
   const [filterVisible, setFilterVisible] = useState(true);
@@ -120,6 +123,8 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
   const selectedBody =
     processedStars.find((s) => s.name === selectedStarName) ||
     processedBodies.find((b) => b.name === selectedStarName);
+  const selectedStar = processedStars.find((star) => star.name === selectedStarName);
+  const recommendedStars = getRecommendedStars(processedStars);
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-12 gap-5 animate-fadeIn">
@@ -258,26 +263,53 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
             </svg>
           </div>
 
-          {/* Quick Selection Readout Card */}
+          {/* Shared selected-object readout for chart, recommendations and catalogue. */}
           {selectedBody && (
-            <div className="w-full mt-4 bg-[var(--surface-muted)] border border-[var(--line)] rounded-lg p-3 flex justify-between items-center">
-              <div>
-                <div className="font-serif font-semibold text-[var(--ink)] flex items-center gap-1">
-                  <StarIcon className="w-4 h-4 text-[var(--brass)] fill-[var(--brass)]" />
-                  {selectedBody.name}
+            <div className="w-full mt-4 bg-[var(--surface-muted)] border border-[var(--line)] rounded-lg p-3">
+              <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
+                <div>
+                  <div className="font-semibold text-sm text-[var(--ink)] flex items-center gap-1">
+                    <StarIcon className="w-4 h-4 text-[var(--brass)]" /> {selectedBody.name}
+                  </div>
+                  <div className="text-[10px] font-mono text-[var(--ink-soft)]">
+                    {selectedBody.alt !== undefined && selectedBody.alt > 0
+                      ? 'Above horizon · ' + formatAngle(selectedBody.alt) + ' altitude'
+                      : 'Below horizon'}
+                  </div>
                 </div>
-                <div className="text-[10px] font-mono text-[var(--ink-soft)]">
-                  {selectedBody.alt !== undefined && selectedBody.alt > 0
-                    ? `Visible · Altitude: ${formatAngle(selectedBody.alt)}`
-                    : "Not visible · Below horizon"}
+                <span className="text-[10px] font-mono text-[var(--ink-soft)]">
+                  Magnitude {selectedBody.mag}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-xs">
+                {selectedStar && (
+                  <div>
+                    <span className="block text-[9px] text-[var(--ink-soft)] uppercase mb-0.5">SHA</span>
+                    <strong>{formatNautical(selectedStar.sha, false)}</strong>
+                  </div>
+                )}
+                <div>
+                  <span className="block text-[9px] text-[var(--ink-soft)] uppercase mb-0.5">Declination</span>
+                  <strong>{formatNautical(selectedBody.dec, true)}</strong>
+                </div>
+                <div>
+                  <span className="block text-[9px] text-[var(--ink-soft)] uppercase mb-0.5">Altitude (Hc)</span>
+                  <strong>{selectedBody.alt !== undefined && selectedBody.alt > 0 ? formatAngle(selectedBody.alt) : '—'}</strong>
+                </div>
+                <div>
+                  <span className="block text-[9px] text-[var(--ink-soft)] uppercase mb-0.5">Azimuth (Zn)</span>
+                  <strong className="text-[var(--brass)]">{selectedBody.az !== null && selectedBody.az !== undefined ? formatAngle(selectedBody.az) + ' (T)' : '—'}</strong>
                 </div>
               </div>
-              <div className="text-right font-mono text-xs">
-                <div className="text-[var(--ink-soft)] text-[10px]">Zn (Azimuth)</div>
-                <div className="font-bold text-[var(--brass)]">
-                  {selectedBody.az !== null && selectedBody.az !== undefined ? `${formatAngle(selectedBody.az)} (T)` : "—"}
-                </div>
-              </div>
+              {onUseAzimuth && selectedBody.alt !== undefined && selectedBody.alt > 0 && selectedBody.az !== null && selectedBody.az !== undefined && (
+                <button
+                  type="button"
+                  onClick={() => onUseAzimuth(selectedBody.name, selectedBody.az as number)}
+                  className="min-h-11 w-full mt-3 px-3 py-2 rounded-lg border border-[var(--brass)] text-[var(--brass)] text-xs font-mono font-semibold hover:bg-[var(--paper)] cursor-pointer transition-colors"
+                >
+                  Use azimuth for compass error
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -285,6 +317,39 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
 
       {/* RIGHT COLUMN: SEARCH CATALOGUE & STAR LIST (5 cols) */}
       <div className="md:col-span-5 flex flex-col space-y-3">
+        <div className="instrument-panel p-4 sm:p-5 shadow-none">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <h2 className="instrument-section-heading flex items-center gap-1">
+              <Sparkles className="w-3.5 h-3.5" /> Best stars to consider
+            </h2>
+            <span className="instrument-eyebrow">Top 5 · Visible</span>
+          </div>
+          <p className="text-[10px] text-[var(--ink-soft)] mb-2">Brightest navigational stars currently above the horizon, ranked by apparent magnitude.</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            {recommendedStars.map((star, index) => (
+              <button
+                key={star.name}
+                type="button"
+                aria-pressed={selectedStarName === star.name}
+                onClick={() => onSelectStar(star.name)}
+                className={selectedStarName === star.name ? "min-h-11 flex items-center justify-between gap-2 rounded border border-[var(--brass)] bg-[var(--paper-dim)] px-2.5 py-2 text-left" : "min-h-11 flex items-center justify-between gap-2 rounded border border-[var(--line)] hover:border-[var(--brass)] px-2.5 py-2 text-left"}
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <span className="text-[10px] text-[var(--ink-soft)] font-mono">{index + 1}.</span>
+                  <span className="min-w-0">
+                    <span className="block text-xs font-semibold truncate">{star.name}</span>
+                    <span className="block text-[10px] text-[var(--ink-soft)] font-mono">Alt {formatAngle(star.alt, undefined, 0)}</span>
+                  </span>
+                </span>
+                <span className="text-[10px] font-mono text-[var(--brass)] shrink-0">mag {star.mag}</span>
+              </button>
+            ))}
+            {recommendedStars.length === 0 && (
+              <p className="text-xs text-[var(--ink-soft)] col-span-full py-2">No navigational stars are currently above the horizon.</p>
+            )}
+          </div>
+        </div>
+
         <div className="instrument-panel p-4 sm:p-5 shadow-none flex-1 flex flex-col min-h-[400px] md:min-h-[460px]">
           <h2 className="instrument-section-heading mb-3 flex items-center gap-1">
             <Sparkles className="w-3.5 h-3.5" /> Stars Catalogue
