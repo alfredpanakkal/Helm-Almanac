@@ -84,6 +84,23 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
     };
   };
 
+  // Keep enlarged pointer targets inside the available space between plotted points.
+  const visibleChartCoordinates = [
+    ...processedBodies.filter((body) => body.alt !== undefined && body.alt >= -5 && body.az !== null)
+      .map((body) => getProjectionCoords(body.alt as number, body.az as number)),
+    ...processedStars.filter((star) => star.alt > 0 && star.az !== null)
+      .map((star) => getProjectionCoords(star.alt, star.az as number)),
+  ];
+  const getSafeHitRadius = (x: number, y: number) => {
+    const nearestDistance = visibleChartCoordinates.reduce((nearest, point) => {
+      const distance = Math.hypot(point.x - x, point.y - y);
+      return distance > 0.01 ? Math.min(nearest, distance) : nearest;
+    }, Number.POSITIVE_INFINITY);
+    return Number.isFinite(nearestDistance)
+      ? Math.max(2, Math.min(10, nearestDistance / 2 - 1))
+      : 10;
+  };
+
   // Build list of star items for searching/filtering
   const allListItems = processedStars.filter((s) =>
     s.name.toLowerCase().includes(search.toLowerCase())
@@ -114,7 +131,8 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
           </h2>
 
           <div className="w-full max-w-[340px] aspect-square relative rounded-full bg-[var(--surface-muted)] border border-[var(--line)] p-2">
-            <svg viewBox="0 0 300 300" className="w-full h-full select-none">
+            <p id="star-chart-description" className="sr-only">Interactive polar sky chart. Use Tab to focus a plotted celestial body or navigational star, then press Enter or Space to select it.</p>
+            <svg aria-describedby="star-chart-description" viewBox="0 0 300 300" className="w-full h-full select-none">
               {/* Grid Lines */}
               {/* Outer Horizon Circle */}
               <circle
@@ -175,6 +193,7 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
 
                 return (
                   <g key={b.name} role="button" tabIndex={0} aria-label={`Select ${b.name}`} aria-pressed={isSelected} className="chart-point cursor-pointer" onClick={() => onSelectStar(b.name)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelectStar(b.name); } }}>
+                    <circle cx={x} cy={y} r={getSafeHitRadius(x, y)} fill="transparent" aria-hidden="true" />
                     {isSelected && (
                       <circle cx={x} cy={y} r={size + 4} fill="none" stroke="var(--focus-ring)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" aria-hidden="true" />
                     )}
@@ -209,6 +228,7 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
 
                 return (
                   <g key={star.name} role="button" tabIndex={0} aria-label={`Select ${star.name}`} aria-pressed={isSelected} className="chart-point cursor-pointer" onClick={() => onSelectStar(star.name)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelectStar(star.name); } }}>
+                    <circle cx={x} cy={y} r={getSafeHitRadius(x, y)} fill="transparent" aria-hidden="true" />
                     {isSelected && (
                       <circle cx={x} cy={y} r={r + 4} fill="none" stroke="var(--focus-ring)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" aria-hidden="true" />
                     )}
@@ -293,7 +313,7 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
                 onClick={() => setFilterVisible(!filterVisible)}
                 className={`min-h-11 text-[10px] font-mono px-3 py-2 rounded border cursor-pointer transition-all flex items-center gap-1 ${
                   filterVisible
-                    ? "bg-[var(--accent-green)] text-white border-[var(--accent-green)]"
+                    ? "bg-[var(--brass)] text-[color:var(--on-primary)] border-[var(--brass)]"
                     : "bg-[var(--paper-dim)] border-[var(--line)] text-[var(--ink-soft)]"
                 }`}
               >
