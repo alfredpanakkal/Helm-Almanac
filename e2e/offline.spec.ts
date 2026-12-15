@@ -19,6 +19,15 @@ async function openFreshApp(page: import('@playwright/test').Page) {
   await expect(page.locator('#tab-almanac')).toBeVisible();
 }
 
+
+async function openNavigationTool(
+  page: import('@playwright/test').Page,
+  tool: 'Compass Error' | 'Sight Reduction',
+) {
+  await page.locator('#tab-navigation').click();
+  await page.getByRole('button', { name: tool, exact: true }).click();
+}
+
 async function readAppCachePaths(page: import('@playwright/test').Page) {
   return page.evaluate(async () => {
     const cacheName = (await caches.keys()).find((name) => name.startsWith('helm-almanac-'));
@@ -72,7 +81,7 @@ test('My Helm saves a deviation card and Compass Error uses it as the reference'
   await expect(activeCard).toHaveValue(/.+/);
   const activeCardId = await activeCard.inputValue();
 
-  await page.locator('#tab-compass').click();
+  await openNavigationTool(page, 'Compass Error');
   const compassCard = page.getByLabel('Select active ship deviation card');
   await expect(compassCard).toHaveValue(activeCardId);
 
@@ -104,7 +113,7 @@ test('My Helm saves a deviation card and Compass Error uses it as the reference'
 test('restores a saved sight refraction override with its advanced field visible', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openFreshApp(page);
-  await page.locator('#tab-sight').click();
+  await openNavigationTool(page, 'Sight Reduction');
 
   await page.getByLabel('Sextant altitude (Hs) °').fill('35');
   await page.getByRole('button', { name: 'Show atmospheric and tabular corrections' }).click();
@@ -130,7 +139,7 @@ test('restores a saved sight refraction override with its advanced field visible
 test('restores all saved Quick Compass Error inputs', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openFreshApp(page);
-  await page.locator('#tab-compass').click();
+  await openNavigationTool(page, 'Compass Error');
 
   const quickInputs = page.locator('section[aria-labelledby="quick-compass-heading"] input[type="number"]');
   await quickInputs.nth(0).fill('120');
@@ -162,7 +171,7 @@ test('restores all saved Quick Compass Error inputs', async ({ page }) => {
 test('restores legacy Quick Compass inputs from the saved result summary', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openFreshApp(page);
-  await page.locator('#tab-compass').click();
+  await openNavigationTool(page, 'Compass Error');
 
   const quickInputs = page.locator('section[aria-labelledby="quick-compass-heading"] input[type="number"]');
   await quickInputs.nth(0).fill('247.2');
@@ -222,7 +231,7 @@ test('Almanac and integrated star chart survive an offline reload', async ({ pag
 test('a lazy feature works offline after its first online visit', async ({ page, context }) => {
   await openFreshApp(page);
 
-  await page.locator('#tab-sight').click();
+  await openNavigationTool(page, 'Sight Reduction');
   await expect(page.getByTestId('sight-calculation-heading')).toBeVisible();
 
   const manifest = await page.evaluate(async () => (await fetch('/manifest.json')).json()) as Record<string, { file?: string }>;
@@ -234,7 +243,7 @@ test('a lazy feature works offline after its first online visit', async ({ page,
 
   await context.setOffline(true);
   await page.reload();
-  await page.locator('#tab-sight').click();
+  await openNavigationTool(page, 'Sight Reduction');
   await expect(page.getByTestId('sight-calculation-heading')).toBeVisible();
 });
 
@@ -242,7 +251,7 @@ test('a lazy feature works offline after its first online visit', async ({ page,
 test('Sight Calculation loads, runs a reverse sight and remains available offline', async ({ page, context }) => {
   await openFreshApp(page);
 
-  await page.locator('#tab-sight').click();
+  await openNavigationTool(page, 'Sight Reduction');
   await expect(page.getByTestId('sight-calculation-heading')).toBeVisible();
 
   await page.getByTestId('sight-mode-reverse').click();
@@ -262,13 +271,14 @@ test('Sight Calculation loads, runs a reverse sight and remains available offlin
 
   await context.setOffline(true);
   await page.reload();
+  await openNavigationTool(page, 'Sight Reduction');
   await expect(page.getByTestId('sight-calculation-heading')).toBeVisible();
 });
 
 
 test('Sight Calculation accepts Almanac star data and reverses a sextant sight', async ({ page }) => {
   await openFreshApp(page);
-  await page.locator('#tab-sight').click();
+  await openNavigationTool(page, 'Sight Reduction');
   await expect(page.getByTestId('sight-calculation-heading')).toBeVisible();
 
   await page.getByTestId('sight-body-select').selectOption('star');
@@ -343,7 +353,7 @@ test('first visit renders the Almanac under a reproducible 2G-like network profi
 
 test('Sight Calculation defaults to the existing US correction convention', async ({ page }) => {
   await openFreshApp(page);
-  await page.locator('#tab-sight').click();
+  await openNavigationTool(page, 'Sight Reduction');
   await expect(page.getByTestId('sight-calculation-heading')).toBeVisible();
 
   await expect(page.getByTestId('sight-convention-us')).toHaveAttribute('aria-pressed', 'true');
@@ -369,7 +379,7 @@ test('Sight Calculation defaults to the existing US correction convention', asyn
 
 test('UK lunar SD summary follows a manually overridden HP', async ({ page }) => {
   await openFreshApp(page);
-  await page.locator('#tab-sight').click();
+  await openNavigationTool(page, 'Sight Reduction');
   await expect(page.getByTestId('sight-calculation-heading')).toBeVisible();
 
   await page.getByTestId('sight-body-select').selectOption('moon');
@@ -393,7 +403,7 @@ test('UK lunar SD summary follows a manually overridden HP', async ({ page }) =>
 
 test('changing correction convention clears SD override but retains date-specific HP override', async ({ page }) => {
   await openFreshApp(page);
-  await page.locator('#tab-sight').click();
+  await openNavigationTool(page, 'Sight Reduction');
   await page.getByTestId('sight-body-select').selectOption('moon');
   await page.getByTestId('sight-overrides-toggle').click();
 
@@ -410,7 +420,7 @@ test('changing correction convention clears SD override but retains date-specifi
 
 test('clears tabular refraction override when the sight inputs or convention change', async ({ page }) => {
   await openFreshApp(page);
-  await page.locator('#tab-sight').click();
+  await openNavigationTool(page, 'Sight Reduction');
   await page.getByTestId('sight-advanced-toggle').click();
 
   const refraction = page.getByPlaceholder('Optional negative value');
@@ -430,7 +440,7 @@ test('clears tabular refraction override when the sight inputs or convention cha
 
 test('shows correction convention only for calculations that apply sight corrections', async ({ page }) => {
   await openFreshApp(page);
-  await page.locator('#tab-sight').click();
+  await openNavigationTool(page, 'Sight Reduction');
   await page.getByTestId('sight-mode-reverse').click();
 
   const usConvention = page.getByTestId('sight-convention-us');
@@ -443,7 +453,7 @@ test('shows correction convention only for calculations that apply sight correct
 
 test('clears date-specific manual SD and HP overrides when body or UTC date changes', async ({ page }) => {
   await openFreshApp(page);
-  await page.locator('#tab-sight').click();
+  await openNavigationTool(page, 'Sight Reduction');
   await page.getByTestId('sight-body-select').selectOption('moon');
   await page.getByTestId('sight-overrides-toggle').click();
 
@@ -471,7 +481,7 @@ test('clears date-specific manual SD and HP overrides when body or UTC date chan
 
 test('saves the selected correction convention with the local sight calculation', async ({ page }) => {
   await openFreshApp(page);
-  await page.locator('#tab-sight').click();
+  await openNavigationTool(page, 'Sight Reduction');
   await page.getByTestId('sight-convention-uk').click();
   await page.getByTestId('sight-calculate').click();
   await expect(page.getByTestId('sight-calculation-result')).toBeVisible();
@@ -489,7 +499,7 @@ test('saves the selected correction convention with the local sight calculation'
 
 test('Meridian Passage reverse check calculates Hs from a known observed latitude', async ({ page }) => {
   await openFreshApp(page);
-  await page.locator('#tab-sight').click();
+  await openNavigationTool(page, 'Sight Reduction');
   await page.getByTestId('sight-mode-reverse').click();
   await page.getByTestId('sight-reverse-method').selectOption('meridian-hs');
   await page.getByTestId('sight-meridian-latitude-source').selectOption('observed');
@@ -538,22 +548,15 @@ test('responsive app shell fits target viewports and preserves touch and motion 
   await expect(page.getByText('Sunrise, Sunset & Twilight')).toBeVisible();
 
   const widths = [1440, 1024, 768, 390, 320];
-  const desktopLabels = [
-    'Celestial Almanac',
-    'Compass Error',
-    'Sight Calculation',
-    'My Helm',
-    'About',
-  ];
-  const mobileLabels = ['Almanac', 'Compass', 'Sight', 'My Helm', 'About'];
+  const workspaceLabels = ['Almanac', 'Navigation', 'My Helm', 'Help'];
 
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
-    const navigation = page.getByRole('navigation', { name: 'Almanac views' });
+    const navigation = page.getByRole('navigation', { name: 'Main workspaces' });
     await expect(navigation).toBeVisible();
 
     const metrics = await page.evaluate(() => {
-      const nav = document.querySelector('nav[aria-label="Almanac views"]');
+      const nav = document.querySelector('nav[aria-label="Main workspaces"]');
       const tabLabels = Array.from(nav?.querySelectorAll('button') ?? [])
         .map((button) => button.innerText.trim());
       const formControls = Array.from(document.querySelectorAll(
@@ -581,7 +584,7 @@ test('responsive app shell fits target viewports and preserves touch and motion 
     expect(metrics.formControlHeights.every((height) => height >= 44)).toBe(true);
     // Allow sub-pixel layout rounding (for example, 43.99997px for a 44px minimum).
     expect(metrics.touchTargetHeights.every((height) => height >= 43.9)).toBe(true);
-    expect(metrics.tabLabels).toEqual(width < 1024 ? mobileLabels : desktopLabels);
+    expect(metrics.tabLabels).toEqual(workspaceLabels);
     if (width < 640) {
       expect(metrics.almanacTableScrolls).toBe(true);
       expect(metrics.almanacValueWhiteSpace).toBe('nowrap');
@@ -633,7 +636,7 @@ test('responsive app shell fits target viewports and preserves touch and motion 
 test('magnetic variation helper fields stack on mobile and retain columns on wider screens', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openFreshApp(page);
-  await page.locator('#tab-compass').click();
+  await openNavigationTool(page, 'Compass Error');
   await page.getByRole('button', { name: 'Calculate from chart' }).click();
 
   const panel = page.locator('#magnetic-variation-helper-panel');
@@ -657,7 +660,7 @@ test('magnetic variation helper fields stack on mobile and retain columns on wid
 
 test('magnetic variation helper stays optional and applies the calculated value in all compass methods', async ({ page }) => {
   await openFreshApp(page);
-  await page.locator('#tab-compass').click();
+  await openNavigationTool(page, 'Compass Error');
 
   const calculateFromChart = page.getByRole('button', { name: 'Calculate from chart' });
   await expect(calculateFromChart).toBeVisible();
@@ -724,7 +727,7 @@ test('angular display preference updates the shared observer header immediately'
 
 test('restores the same saved Quick Compass observation repeatedly without changing its stored record', async ({ page }) => {
   await openFreshApp(page);
-  await page.locator('#tab-compass').click();
+  await openNavigationTool(page, 'Compass Error');
 
   const quickInputs = page.locator('section[aria-labelledby="quick-compass-heading"] input[type="number"]');
   await quickInputs.nth(0).fill('247.2');

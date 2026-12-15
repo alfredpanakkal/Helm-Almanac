@@ -5,7 +5,8 @@ import { HeaderControls } from './components/HeaderControls';
 import { FeatureLoadErrorBoundary } from './components/FeatureLoadErrorBoundary';
 import { formatNautical } from './utils/formatNautical';
 import { formatObserverTimeLabel } from './utils/observerDisplay';
-import { MapPin, Calendar, Clock, Info, Navigation, Bookmark, Calculator } from 'lucide-react';
+import { normalizeWorkspaceTab, type WorkspaceTab } from './utils/workspaceNavigation';
+import { MapPin, Calendar, Clock, Info, Navigation, Bookmark, BookOpen } from 'lucide-react';
 import { 
   loadCachedObserver, 
   saveCachedObserver, 
@@ -20,11 +21,8 @@ const AlmanacTab = lazy(() =>
 );
 
 
-const CompassTab = lazy(() =>
-  import('./components/CompassTab').then(({ CompassTab }) => ({ default: CompassTab }))
-);
-const SightCalculationTab = lazy(() =>
-  import('./components/SightCalculationTab').then(({ SightCalculationTab }) => ({ default: SightCalculationTab }))
+const NavigationWorkspace = lazy(() =>
+  import('./components/NavigationWorkspace').then(({ NavigationWorkspace }) => ({ default: NavigationWorkspace }))
 );
 const AboutTab = lazy(() =>
   import('./components/AboutTab').then(({ AboutTab }) => ({ default: AboutTab }))
@@ -65,10 +63,10 @@ function UtcClock() {
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'almanac' | 'compass' | 'sight' | 'myhelm' | 'about'>(() => {
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>(() => {
     const cached = loadCachedTab();
-    if (cached && ['almanac', 'stars', 'compass', 'sight', 'myhelm', 'accuracy', 'about'].includes(cached)) {
-      return (cached === 'accuracy' ? 'about' : cached === 'stars' ? 'almanac' : cached) as any;
+    if (cached && ['almanac', 'stars', 'compass', 'sight', 'myhelm', 'accuracy', 'about', 'navigation', 'help'].includes(cached)) {
+      return normalizeWorkspaceTab(cached);
     }
     return 'almanac';
   });
@@ -132,8 +130,8 @@ export default function App() {
     // Give every restore action a fresh key, including repeated restores of the same record.
     restoreSequence.current += 1;
     setRestoreRequest(createRestoreRequest(calculation, restoreSequence.current));
-    if (calculation.type === 'compass') setActiveTab('compass');
-    else if (calculation.type === 'sight') setActiveTab('sight');
+    if (calculation.type === 'compass') setActiveTab('navigation');
+    else if (calculation.type === 'sight') setActiveTab('navigation');
     else if (calculation.type === 'star') {
       if (typeof inputs.starName === 'string') setSelectedStar(inputs.starName);
       setActiveTab('almanac');
@@ -179,13 +177,12 @@ export default function App() {
           </div>
 
           {/* TAB NAVIGATION ROW */}
-          <nav aria-label="Almanac views" className="tab-strip flex border-b border-[var(--line)] gap-1 sm:gap-2 overflow-x-auto overscroll-x-contain">
+          <nav aria-label="Main workspaces" className="tab-strip flex border-b border-[var(--line)] gap-1 sm:gap-2 overflow-x-auto overscroll-x-contain">
             {[
-              { id: 'almanac', label: 'Celestial Almanac', mobileLabel: 'Almanac', icon: Calendar },
-              { id: 'compass', label: 'Compass Error', mobileLabel: 'Compass', icon: Navigation },
-              { id: 'sight', label: 'Sight Calculation', mobileLabel: 'Sight', icon: Calculator },
+              { id: 'almanac', label: 'Almanac', mobileLabel: 'Almanac', icon: Calendar },
+              { id: 'navigation', label: 'Navigation', mobileLabel: 'Navigation', icon: Navigation },
               { id: 'myhelm', label: 'My Helm', mobileLabel: 'My Helm', icon: Bookmark },
-              { id: 'about', label: 'About', mobileLabel: 'About', icon: Info }
+              { id: 'help', label: 'Help', mobileLabel: 'Help', icon: BookOpen }
             ].map((tab) => {
               const Icon = tab.icon;
               return (
@@ -221,22 +218,17 @@ export default function App() {
                       // A fresh Almanac observation supersedes any pending saved Compass restore.
                       setRestoreRequest(null);
                       setAzimuthTransfer({ body, azimuth, date: observer.date, time: observer.time, lat: observer.lat, lon: observer.lon });
-                      setActiveTab('compass');
+                      setActiveTab('navigation');
                     }}
                   />
                 )}
-                {activeTab === 'compass' && (
-                  <CompassTab
-                    observer={observer}
-                    azimuthTransfer={azimuthTransfer}
-                    restoreRequest={restoreRequest}
-                  />
+                {activeTab === 'navigation' && (
+                  <NavigationWorkspace observer={observer} azimuthTransfer={azimuthTransfer} restoreRequest={restoreRequest} />
                 )}
-                {activeTab === 'sight' && <SightCalculationTab observer={observer} restoreRequest={restoreRequest} />}
                 {activeTab === 'myhelm' && (
                   <MyHelmTab observer={observer} onChangeObserver={setObserver} onRestoreCalculation={handleRestoreCalculation} />
                 )}
-                {activeTab === 'about' && <AboutTab observer={observer} onChangeObserver={setObserver} />}
+                {activeTab === 'help' && <AboutTab observer={observer} onChangeObserver={setObserver} />}
               </Suspense>
             </FeatureLoadErrorBoundary>
           </div>
