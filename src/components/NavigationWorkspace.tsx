@@ -1,7 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { ObserverPosition, SavedCalculation } from '../types';
-import { CompassTab } from './CompassTab';
-import { SightCalculationTab } from './SightCalculationTab';
+
+const CompassTab = lazy(() =>
+  import('./CompassTab').then(({ CompassTab }) => ({ default: CompassTab }))
+);
+const SightCalculationTab = lazy(() =>
+  import('./SightCalculationTab').then(({ SightCalculationTab }) => ({ default: SightCalculationTab }))
+);
 
 type NavigationView = 'compass' | 'sight';
 
@@ -35,9 +40,16 @@ export const NavigationWorkspace: React.FC<NavigationWorkspaceProps> = ({
           Sight Reduction
         </button>
       </nav>
-      {view === 'compass'
-        ? <CompassTab observer={observer} azimuthTransfer={azimuthTransfer} restoreRequest={restoreRequest} />
-        : <SightCalculationTab observer={observer} restoreRequest={restoreRequest} />}
+      <Suspense fallback={<div className="min-h-48 flex items-center justify-center text-xs font-mono text-[var(--ink-soft)]" role="status">Loading navigation tool…</div>}>
+        <div hidden={view !== 'compass'}>
+          <CompassTab observer={observer} azimuthTransfer={azimuthTransfer}
+            restoreRequest={restoreRequest?.type === 'compass' ? restoreRequest : null} />
+        </div>
+        <div hidden={view !== 'sight'}>
+          <SightCalculationTab observer={observer}
+            restoreRequest={restoreRequest?.type === 'sight' ? restoreRequest : null} />
+        </div>
+      </Suspense>
     </section>
   );
 };
