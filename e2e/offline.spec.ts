@@ -548,22 +548,15 @@ test('responsive app shell fits target viewports and preserves touch and motion 
   await expect(page.getByText('Sunrise, Sunset & Twilight')).toBeVisible();
 
   const widths = [1440, 1024, 768, 390, 320];
-  const desktopLabels = [
-    'Celestial Almanac',
-    'Compass Error',
-    'Sight Calculation',
-    'My Helm',
-    'About',
-  ];
-  const mobileLabels = ['Almanac', 'Compass', 'Sight', 'My Helm', 'About'];
+  const workspaceLabels = ['Almanac', 'Navigation', 'My Helm', 'Help'];
 
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
-    const navigation = page.getByRole('navigation', { name: 'Almanac views' });
+    const navigation = page.getByRole('navigation', { name: 'Main workspaces' });
     await expect(navigation).toBeVisible();
 
     const metrics = await page.evaluate(() => {
-      const nav = document.querySelector('nav[aria-label="Almanac views"]');
+      const nav = document.querySelector('nav[aria-label="Main workspaces"]');
       const tabLabels = Array.from(nav?.querySelectorAll('button') ?? [])
         .map((button) => button.innerText.trim());
       const formControls = Array.from(document.querySelectorAll(
@@ -591,7 +584,7 @@ test('responsive app shell fits target viewports and preserves touch and motion 
     expect(metrics.formControlHeights.every((height) => height >= 44)).toBe(true);
     // Allow sub-pixel layout rounding (for example, 43.99997px for a 44px minimum).
     expect(metrics.touchTargetHeights.every((height) => height >= 43.9)).toBe(true);
-    expect(metrics.tabLabels).toEqual(width < 1024 ? mobileLabels : desktopLabels);
+    expect(metrics.tabLabels).toEqual(workspaceLabels);
     if (width < 640) {
       expect(metrics.almanacTableScrolls).toBe(true);
       expect(metrics.almanacValueWhiteSpace).toBe('nowrap');
