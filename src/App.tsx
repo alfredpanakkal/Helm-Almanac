@@ -65,7 +65,7 @@ function UtcClock() {
 export default function App() {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>(() => {
     const cached = loadCachedTab();
-    if (cached && ['almanac', 'stars', 'compass', 'sight', 'myhelm', 'accuracy', 'about'].includes(cached)) {
+    if (cached && ['almanac', 'stars', 'compass', 'sight', 'myhelm', 'accuracy', 'about', 'navigation', 'help'].includes(cached)) {
       return normalizeWorkspaceTab(cached);
     }
     return 'almanac';
