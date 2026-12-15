@@ -38,6 +38,7 @@
   --ink: var(--foreground);
   --ink-soft: var(--muted-foreground);
   --brass: var(--primary);
+  --on-primary: #FFFFFF;
   --brass-line: #B7D9C2;
   --line: var(--border);
   --card: #FFFFFF;
@@ -92,6 +93,7 @@
   --background: #0E1210;
   --foreground: #E9EDE9;
   --primary: #8FCBA8;
+  --on-primary: #0E1210;
   --primary-soft: #1C2A22;
   --muted: #1B211E;
   --muted-foreground: #9FA69F;
