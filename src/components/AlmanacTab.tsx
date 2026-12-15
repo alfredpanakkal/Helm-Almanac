@@ -12,6 +12,7 @@ import {
   norm360
 } from '../utils/astronomy';
 import { formatAngle, formatNautical } from '../utils/formatNautical';
+import { getAltitudeStatus } from '../utils/observerDisplay';
 import { Sun, Moon, Sparkles, Star as StarIcon, Compass, BookOpen, Clock, Save, Check } from 'lucide-react';
 import { saveCalculation } from '../utils/localStore';
 import { scheduleIdleTask } from '../utils/idleTask';
@@ -259,6 +260,7 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
           <p className="mb-2 text-[11px] font-mono text-[var(--ink-soft)] sm:hidden">
             Swipe horizontally to view all values
           </p>
+          <p className="mb-2 text-[11px] text-[var(--ink-soft)]">Negative altitude is shown as “Below horizon”; 0° is “At horizon”. A dash in azimuth means no usable azimuth is available.</p>
           <table className="w-full min-w-[560px] border-collapse font-mono text-xs text-left whitespace-nowrap">
             <thead>
               <tr className="border-b border-[var(--line)] pb-2 text-[10px] uppercase tracking-wider text-[var(--ink-soft)]">
@@ -276,7 +278,7 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
                 </td>
                 <td className="py-2.5 text-right">{formatNautical(sunCoords.gha, false)}</td>
                 <td className="py-2.5 text-right">{formatNautical(sunCoords.dec, true)}</td>
-                <td className="py-2.5 text-right font-semibold text-[var(--ink)]">{sunAltAz.alt > 0 ? `${formatAngle(sunAltAz.alt)}` : "—"}</td>
+                <td className="py-2.5 text-right font-semibold text-[var(--ink)]">{getAltitudeStatus(sunAltAz.alt)}</td>
                 <td className="py-2.5 text-right">
                   {sunAltAz.alt > 0 && sunAltAz.az !== null ? (
                     <button type="button" onClick={() => handleUseAzimuth('Sun', sunAltAz.az)} className="text-[var(--brass)] underline underline-offset-2 hover:opacity-80 cursor-pointer" title="Use Sun azimuth for compass error">
@@ -291,7 +293,7 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
                 </td>
                 <td className="py-2.5 text-right">{formatNautical(moonCoords.gha, false)}</td>
                 <td className="py-2.5 text-right">{formatNautical(moonCoords.dec, true)}</td>
-                <td className="py-2.5 text-right font-semibold text-[var(--ink)]">{moonAltAz.alt > 0 ? `${formatAngle(moonAltAz.alt)}` : "—"}</td>
+                <td className="py-2.5 text-right font-semibold text-[var(--ink)]">{getAltitudeStatus(moonAltAz.alt)}</td>
                 <td className="py-2.5 text-right">
                   {moonAltAz.alt > 0 && moonAltAz.az !== null ? (
                     <button type="button" onClick={() => handleUseAzimuth('Moon', moonAltAz.az)} className="text-[var(--brass)] underline underline-offset-2 hover:opacity-80 cursor-pointer" title="Use Moon azimuth for compass error">
@@ -315,7 +317,7 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
                 </td>
                 <td className="py-2.5 text-right">{formatNautical(venusCoords.gha, false)}</td>
                 <td className="py-2.5 text-right">{formatNautical(venusCoords.dec, true)}</td>
-                <td className="py-2.5 text-right font-semibold text-[var(--ink)]">{venusAltAz.alt > 0 ? `${formatAngle(venusAltAz.alt)}` : "—"}</td>
+                <td className="py-2.5 text-right font-semibold text-[var(--ink)]">{getAltitudeStatus(venusAltAz.alt)}</td>
                 <td className="py-2.5 text-right">
                   {venusAltAz.alt > 0 && venusAltAz.az !== null ? (
                     <button type="button" onClick={() => handleUseAzimuth('Venus', venusAltAz.az)} className="text-[var(--brass)] underline underline-offset-2 hover:opacity-80 cursor-pointer" title="Use Venus azimuth for compass error">
@@ -330,7 +332,7 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
                 </td>
                 <td className="py-2.5 text-right">{formatNautical(marsCoords.gha, false)}</td>
                 <td className="py-2.5 text-right">{formatNautical(marsCoords.dec, true)}</td>
-                <td className="py-2.5 text-right font-semibold text-[var(--ink)]">{marsAltAz.alt > 0 ? `${formatAngle(marsAltAz.alt)}` : "—"}</td>
+                <td className="py-2.5 text-right font-semibold text-[var(--ink)]">{getAltitudeStatus(marsAltAz.alt)}</td>
                 <td className="py-2.5 text-right">
                   {marsAltAz.alt > 0 && marsAltAz.az !== null ? (
                     <button type="button" onClick={() => handleUseAzimuth('Mars', marsAltAz.az)} className="text-[var(--brass)] underline underline-offset-2 hover:opacity-80 cursor-pointer" title="Use Mars azimuth for compass error">
@@ -345,7 +347,7 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
                 </td>
                 <td className="py-2.5 text-right">{formatNautical(jupiterCoords.gha, false)}</td>
                 <td className="py-2.5 text-right">{formatNautical(jupiterCoords.dec, true)}</td>
-                <td className="py-2.5 text-right font-semibold text-[var(--ink)]">{jupiterAltAz.alt > 0 ? `${formatAngle(jupiterAltAz.alt)}` : "—"}</td>
+                <td className="py-2.5 text-right font-semibold text-[var(--ink)]">{getAltitudeStatus(jupiterAltAz.alt)}</td>
                 <td className="py-2.5 text-right">
                   {jupiterAltAz.alt > 0 && jupiterAltAz.az !== null ? (
                     <button type="button" onClick={() => handleUseAzimuth('Jupiter', jupiterAltAz.az)} className="text-[var(--brass)] underline underline-offset-2 hover:opacity-80 cursor-pointer" title="Use Jupiter azimuth for compass error">
@@ -360,7 +362,7 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
                 </td>
                 <td className="py-2.5 text-right">{formatNautical(saturnCoords.gha, false)}</td>
                 <td className="py-2.5 text-right">{formatNautical(saturnCoords.dec, true)}</td>
-                <td className="py-2.5 text-right font-semibold text-[var(--ink)]">{saturnAltAz.alt > 0 ? `${formatAngle(saturnAltAz.alt)}` : "—"}</td>
+                <td className="py-2.5 text-right font-semibold text-[var(--ink)]">{getAltitudeStatus(saturnAltAz.alt)}</td>
                 <td className="py-2.5 text-right">
                   {saturnAltAz.alt > 0 && saturnAltAz.az !== null ? (
                     <button type="button" onClick={() => handleUseAzimuth('Saturn', saturnAltAz.az)} className="text-[var(--brass)] underline underline-offset-2 hover:opacity-80 cursor-pointer" title="Use Saturn azimuth for compass error">
