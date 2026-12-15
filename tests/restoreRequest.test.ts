@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import testCase from 'node:test';
-import { createRestoreRequest } from '../src/utils/restoreRequest';
+import { createRestoreRequest, shouldApplyCompassRestore } from '../src/utils/restoreRequest';
 
 const savedCalculation = {
   id: 'saved-calculation-1',
@@ -48,4 +48,12 @@ testCase('restoring a different saved calculation keeps its own record identity 
   assert.equal(restored.title, 'Amplitude Compass Error');
   assert.deepEqual(restored.inputParameters, otherCalculation.inputParameters);
   assert.equal(otherCalculation.id, 'saved-calculation-2');
+});
+
+testCase('fresh Almanac azimuth prevents a stale Compass restore from being applied', () => {
+  const staleRestore = createRestoreRequest(savedCalculation, 4);
+
+  assert.equal(shouldApplyCompassRestore(staleRestore, true), false);
+  assert.equal(shouldApplyCompassRestore(staleRestore, false), true);
+  assert.equal(shouldApplyCompassRestore(null, false), false);
 });
