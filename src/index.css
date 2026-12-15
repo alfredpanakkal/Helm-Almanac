@@ -54,7 +54,7 @@
   --radius-panel: var(--radius);
   --radius-control: calc(var(--radius) - 2px);
   --content-max: 80rem;
-  --control-height: 2.75rem;
+  --control-height: 44px;
   --motion-fast: 150ms;
   --motion-base: 150ms;
 }
