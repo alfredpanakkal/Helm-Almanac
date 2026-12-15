@@ -13,3 +13,13 @@ export function createRestoreRequest(
     id: `${calculation.id}:${sequence}`,
   };
 }
+
+/**
+ * A fresh Almanac azimuth takes precedence over a previously requested Compass restore.
+ */
+export function shouldApplyCompassRestore(
+  restoreRequest: SavedCalculation | null | undefined,
+  hasAzimuthTransfer: boolean
+): boolean {
+  return restoreRequest?.type === 'compass' && !hasAzimuthTransfer;
+}

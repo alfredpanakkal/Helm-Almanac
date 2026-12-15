@@ -222,6 +222,8 @@ export default function App() {
                     selectedStarName={selectedStar}
                     onSelectStar={setSelectedStar}
                     onUseAzimuth={(body, azimuth) => {
+                      // A fresh Almanac observation supersedes any pending saved Compass restore.
+                      setRestoreRequest(null);
                       setAzimuthTransfer({ body, azimuth, date: observer.date, time: observer.time, lat: observer.lat, lon: observer.lon });
                       setActiveTab('compass');
                     }}
