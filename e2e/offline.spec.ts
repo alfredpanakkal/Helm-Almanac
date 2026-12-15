@@ -28,7 +28,7 @@ async function readAppCachePaths(page: import('@playwright/test').Page) {
   });
 }
 
-test('first visit caches the shell and Almanac, not untouched lazy features', async ({ page }) => {
+test('first visit caches the shell and unified Almanac including its star chart', async ({ page }) => {
   await openFreshApp(page);
 
   const timezoneOptions = await page.locator('#observer-timezone option').allTextContents();
@@ -38,14 +38,15 @@ test('first visit caches the shell and Almanac, not untouched lazy features', as
 
   const manifest = await page.evaluate(async () => (await fetch('/manifest.json')).json()) as Record<string, { file?: string }>;
   const almanacEntry = Object.entries(manifest).find(([key]) => key.endsWith('/AlmanacTab.tsx'));
-  const starEntry = Object.entries(manifest).find(([key]) => key.endsWith('/StarChartTab.tsx'));
   expect(almanacEntry?.[1].file).toBeTruthy();
-  expect(starEntry?.[1].file).toBeTruthy();
+  // The star chart is now a static child of the Almanac, not a separately
+  // lazy-loaded feature. It must be available with the initial Almanac chunk.
+  await expect(page.getByText('Sky View (Stereographic Polar Projection)')).toBeVisible();
+  expect(Object.keys(manifest).some((key) => key.endsWith('/StarChartTab.tsx'))).toBe(false);
 
   const cachedPaths = await readAppCachePaths(page);
   expect(cachedPaths).toContain('/');
   expect(cachedPaths).toContain('/' + almanacEntry![1].file);
-  expect(cachedPaths).not.toContain('/' + starEntry![1].file);
 });
 
 test('My Helm saves a deviation card and Compass Error uses it as the reference', async ({ page }) => {
@@ -205,7 +206,7 @@ test('restores legacy Quick Compass inputs from the saved result summary', async
   await expect(page.locator('#quick-magnetic-variation-direction')).toHaveValue('W');
 });
 
-test('Almanac survives an offline reload and an unopened feature reports its first-download requirement', async ({ page, context }) => {
+test('Almanac and integrated star chart survive an offline reload', async ({ page, context }) => {
   await openFreshApp(page);
 
   await page.evaluate(() => localStorage.setItem('phase5-user-data-check', 'preserved'));
@@ -215,26 +216,26 @@ test('Almanac survives an offline reload and an unopened feature reports its fir
   await expect(page.locator('#tab-almanac')).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => page.evaluate(() => localStorage.getItem('phase5-user-data-check'))).toBe('preserved');
 
-  await page.locator('#tab-stars').click();
-  await expect(page.getByRole('alert')).toContainText('needs one initial download');
+  await expect(page.getByText('Sky View (Stereographic Polar Projection)')).toBeVisible();
 });
 
 test('a lazy feature works offline after its first online visit', async ({ page, context }) => {
   await openFreshApp(page);
 
-  await page.locator('#tab-stars').click();
-  await expect(page.getByText('Sky View (Stereographic Polar Projection)')).toBeVisible();
+  await page.locator('#tab-sight').click();
+  await expect(page.getByTestId('sight-calculation-heading')).toBeVisible();
 
   const manifest = await page.evaluate(async () => (await fetch('/manifest.json')).json()) as Record<string, { file?: string }>;
-  const starEntry = Object.entries(manifest).find(([key]) => key.endsWith('/StarChartTab.tsx'));
-  expect(starEntry?.[1].file).toBeTruthy();
+  const sightEntry = Object.entries(manifest).find(([key]) => key.endsWith('/SightCalculationTab.tsx'));
+  expect(sightEntry?.[1].file).toBeTruthy();
 
   const cachedPaths = await readAppCachePaths(page);
-  expect(cachedPaths).toContain('/' + starEntry![1].file);
+  expect(cachedPaths).toContain('/' + sightEntry![1].file);
 
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByText('Sky View (Stereographic Polar Projection)')).toBeVisible();
+  await page.locator('#tab-sight').click();
+  await expect(page.getByTestId('sight-calculation-heading')).toBeVisible();
 });
 
 
@@ -539,13 +540,12 @@ test('responsive app shell fits target viewports and preserves touch and motion 
   const widths = [1440, 1024, 768, 390, 320];
   const desktopLabels = [
     'Celestial Almanac',
-    'Interactive Star Chart',
     'Compass Error',
     'Sight Calculation',
     'My Helm',
     'About',
   ];
-  const mobileLabels = ['Almanac', 'Stars', 'Compass', 'Sight', 'My Helm', 'About'];
+  const mobileLabels = ['Almanac', 'Compass', 'Sight', 'My Helm', 'About'];
 
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });

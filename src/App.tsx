@@ -5,7 +5,7 @@ import { HeaderControls } from './components/HeaderControls';
 import { FeatureLoadErrorBoundary } from './components/FeatureLoadErrorBoundary';
 import { formatNautical } from './utils/formatNautical';
 import { formatObserverTimeLabel } from './utils/observerDisplay';
-import { Compass, MapPin, Calendar, Clock, Info, Navigation, Bookmark, Calculator } from 'lucide-react';
+import { MapPin, Calendar, Clock, Info, Navigation, Bookmark, Calculator } from 'lucide-react';
 import { 
   loadCachedObserver, 
   saveCachedObserver, 
@@ -20,9 +20,6 @@ const AlmanacTab = lazy(() =>
 );
 
 
-const StarChartTab = lazy(() =>
-  import('./components/StarChartTab').then(({ StarChartTab }) => ({ default: StarChartTab }))
-);
 const CompassTab = lazy(() =>
   import('./components/CompassTab').then(({ CompassTab }) => ({ default: CompassTab }))
 );
@@ -68,10 +65,10 @@ function UtcClock() {
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'almanac' | 'stars' | 'compass' | 'sight' | 'myhelm' | 'about'>(() => {
+  const [activeTab, setActiveTab] = useState<'almanac' | 'compass' | 'sight' | 'myhelm' | 'about'>(() => {
     const cached = loadCachedTab();
     if (cached && ['almanac', 'stars', 'compass', 'sight', 'myhelm', 'accuracy', 'about'].includes(cached)) {
-      return (cached === 'accuracy' ? 'about' : cached) as any;
+      return (cached === 'accuracy' ? 'about' : cached === 'stars' ? 'almanac' : cached) as any;
     }
     return 'almanac';
   });
@@ -139,7 +136,7 @@ export default function App() {
     else if (calculation.type === 'sight') setActiveTab('sight');
     else if (calculation.type === 'star') {
       if (typeof inputs.starName === 'string') setSelectedStar(inputs.starName);
-      setActiveTab('stars');
+      setActiveTab('almanac');
     } else setActiveTab('almanac');
   };
 
@@ -185,7 +182,6 @@ export default function App() {
           <nav aria-label="Almanac views" className="tab-strip flex border-b border-[var(--line)] gap-1 sm:gap-2 overflow-x-auto overscroll-x-contain">
             {[
               { id: 'almanac', label: 'Celestial Almanac', mobileLabel: 'Almanac', icon: Calendar },
-              { id: 'stars', label: 'Interactive Star Chart', mobileLabel: 'Stars', icon: Compass },
               { id: 'compass', label: 'Compass Error', mobileLabel: 'Compass', icon: Navigation },
               { id: 'sight', label: 'Sight Calculation', mobileLabel: 'Sight', icon: Calculator },
               { id: 'myhelm', label: 'My Helm', mobileLabel: 'My Helm', icon: Bookmark },
@@ -227,13 +223,6 @@ export default function App() {
                       setAzimuthTransfer({ body, azimuth, date: observer.date, time: observer.time, lat: observer.lat, lon: observer.lon });
                       setActiveTab('compass');
                     }}
-                  />
-                )}
-                {activeTab === 'stars' && (
-                  <StarChartTab
-                    observer={observer}
-                    selectedStarName={selectedStar}
-                    onSelectStar={setSelectedStar}
                   />
                 )}
                 {activeTab === 'compass' && (

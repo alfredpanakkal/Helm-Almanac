@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ObserverPosition, NAV_STARS, Star, CelestialBody, AlmanacResults } from '../types';
+import { ObserverPosition, AlmanacResults } from '../types';
 import {
   getJulianDate,
   getGHAAries,
@@ -7,15 +7,14 @@ import {
   getMoonCoordinates,
   getPlanetCoordinates,
   calculateRiseSetTwilight,
-  formatTime,
   getAltAz,
-  norm360
 } from '../utils/astronomy';
 import { formatAngle, formatNautical } from '../utils/formatNautical';
 import { getAltitudeStatus } from '../utils/observerDisplay';
-import { Sun, Moon, Sparkles, Star as StarIcon, Compass, BookOpen, Clock, Save, Check } from 'lucide-react';
+import { Sun, Moon, Sparkles, Compass, BookOpen, Clock, Save, Check } from 'lucide-react';
 import { saveCalculation } from '../utils/localStore';
 import { scheduleIdleTask } from '../utils/idleTask';
+import { StarChartTab } from './StarChartTab';
 
 const EMPTY_ALMANAC_RESULTS: AlmanacResults = {
   sunrise: '—',
@@ -43,7 +42,6 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
   onSelectStar,
   onUseAzimuth
 }) => {
-  const [starSearch, setStarSearch] = useState("");
   const [savedFeedback, setSavedFeedback] = useState(false);
   const [riseSetResult, setRiseSetResult] = useState<{
     key: string;
@@ -152,18 +150,6 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
     setTimeout(() => setSavedFeedback(false), 2500);
   };
 
-  const activeStar = useMemo(
-    () => NAV_STARS.find((star) => star.name === selectedStarName) || NAV_STARS[0],
-    [selectedStarName]
-  );
-  const starAltAz = useMemo(() => {
-    const starGHA = norm360(ghaAries + activeStar.sha);
-    return getAltAz(starGHA, activeStar.dec, observer.lat, observer.lon);
-  }, [ghaAries, activeStar, observer.lat, observer.lon]);
-
-  const filteredStars = useMemo(() => NAV_STARS.filter((star) =>
-    star.name.toLowerCase().includes(starSearch.toLowerCase())
-  ).slice(0, 5), [starSearch]);
 
   return (
     <div className="space-y-5 animate-fadeIn">
@@ -249,6 +235,22 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
             </div>
           </div>
         </div>
+      </section>
+
+      {/* Unified star chart, recommendations and catalogue share the page selection state. */}
+      <section aria-labelledby="almanac-sky-heading">
+        <div className="flex items-center justify-between mb-2">
+          <h2 id="almanac-sky-heading" className="instrument-section-heading flex items-center gap-1">
+            <Compass className="w-3.5 h-3.5" /> Sky View &amp; Navigational Stars
+          </h2>
+          <span className="instrument-eyebrow">Live observer position</span>
+        </div>
+        <StarChartTab
+          observer={observer}
+          selectedStarName={selectedStarName}
+          onSelectStar={onSelectStar}
+          onUseAzimuth={handleUseAzimuth}
+        />
       </section>
 
       {/* 2. ALMANAC DATA (GHA & DEC TABLE) */}
@@ -376,102 +378,7 @@ export const AlmanacTab: React.FC<AlmanacTabProps> = ({
         </div>
       </section>
 
-      {/* 3. NAVIGATIONAL STARS SELECT & DETAILS */}
-      <section aria-labelledby="almanac-star-heading">
-        <h2 id="almanac-star-heading" className="instrument-section-heading mb-2 flex items-center gap-1">
-          <StarIcon className="w-3.5 h-3.5" /> Selected Star Coordinates
-        </h2>
-        <div className="instrument-panel p-4 sm:p-5 shadow-none">
-          <div className="flex flex-col md:flex-row gap-4">
-            {/* Search and Quick Selector */}
-            <div className="flex-1 space-y-2">
-              <label className="block text-[10px] font-mono uppercase tracking-wider text-[var(--ink-soft)]">
-                Select Navigation Star
-              </label>
-              <div className="relative">
-                <input
-                  type="text"
-                  placeholder="Search 57 navigational stars..."
-                  value={starSearch}
-                  onChange={(e) => setStarSearch(e.target.value)}
-                  className="w-full text-xs font-mono p-2 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)] focus:border-[var(--brass)] outline-none"
-                />
-                {starSearch && (
-                  <div className="absolute z-10 w-full mt-1 bg-[var(--card)] border border-[var(--line)] rounded shadow-md overflow-hidden max-h-48 divide-y divide-[var(--line)]">
-                    {filteredStars.map((s) => (
-                      <button
-                        key={s.name}
-                        onClick={() => {
-                          onSelectStar(s.name);
-                          setStarSearch("");
-                        }}
-                        className="min-h-11 w-full text-left px-3 py-2 hover:bg-[var(--paper-dim)] text-xs font-mono text-[var(--ink)] transition-colors cursor-pointer flex justify-between items-center"
-                      >
-                        <span>{s.name}</span>
-                        <span className="text-[10px] text-[var(--ink-soft)]">mag {s.mag}</span>
-                      </button>
-                    ))}
-                    {filteredStars.length === 0 && (
-                      <div className="p-2 text-xs text-[var(--ink-soft)] italic">No stars match search</div>
-                    )}
-                  </div>
-                )}
-              </div>
 
-              {/* Quick Preset Buttons */}
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {["Polaris", "Vega", "Sirius", "Arcturus", "Canopus"].map((name) => (
-                  <button
-                    key={name}
-                    onClick={() => onSelectStar(name)}
-                    className={`min-h-11 text-[10px] font-mono px-3 py-2 rounded-full border cursor-pointer transition-all ${
-                      selectedStarName === name
-                        ? "bg-[var(--brass)] text-white border-[var(--brass)]"
-                        : "bg-[var(--paper-dim)] border-[var(--line)] text-[var(--ink-soft)] hover:border-[var(--brass)]"
-                    }`}
-                    style={selectedStarName === name ? { color: '#ffffff' } : undefined}
-                  >
-                    {name}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Readout details */}
-            <div className="flex-1 bg-[var(--paper-dim)] border border-[var(--line)] rounded-lg p-3 grid grid-cols-2 gap-3 font-mono text-xs">
-              <div className="col-span-2 flex items-center justify-between border-b border-[var(--line)] pb-1.5">
-                <span className="font-serif font-semibold text-sm text-[var(--ink)]">{activeStar.name}</span>
-                <span className="text-[10px] text-[var(--ink-soft)]">Magnitude {activeStar.mag}</span>
-              </div>
-              <div>
-                <span className="block text-[9px] text-[var(--ink-soft)] uppercase tracking-wider mb-0.5">SHA</span>
-                <span className="font-semibold text-[var(--ink)]">{formatNautical(activeStar.sha, false)}</span>
-              </div>
-              <div>
-                <span className="block text-[9px] text-[var(--ink-soft)] uppercase tracking-wider mb-0.5">Declination</span>
-                <span className="font-semibold text-[var(--ink)]">{formatNautical(activeStar.dec, true)}</span>
-              </div>
-              <div>
-                <span className="block text-[9px] text-[var(--ink-soft)] uppercase tracking-wider mb-0.5">Alt (Hc)</span>
-                <span className="font-semibold text-[var(--ink)]">
-                  {starAltAz.alt > 0 ? `${formatAngle(starAltAz.alt)}` : "— (Below Horizon)"}
-                </span>
-              </div>
-              <div>
-                <span className="block text-[9px] text-[var(--ink-soft)] uppercase tracking-wider mb-0.5">Azimuth (Zn)</span>
-                <span className="font-semibold text-[var(--brass)]">
-                  {starAltAz.alt > 0 && starAltAz.az !== null ? `${formatAngle(starAltAz.az)} (T)` : "—"}
-                </span>
-              </div>
-              <div className="col-span-2">
-                <button type="button" disabled={starAltAz.alt <= 0 || starAltAz.az === null} onClick={() => handleUseAzimuth(activeStar.name, starAltAz.az)} className="min-h-11 w-full px-3 py-2.5 rounded-lg border border-[var(--brass)] text-[var(--brass)] text-xs font-mono font-semibold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[var(--paper)] cursor-pointer transition-colors">
-                  Use {activeStar.name} Azimuth for Compass Error
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
     </div>
   );
 };
