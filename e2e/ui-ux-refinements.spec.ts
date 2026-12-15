@@ -1,24 +1,21 @@
 import { expect, test } from '@playwright/test';
 
-test('observer panel collapses accessibly and keeps a position/time summary', async ({ page }) => {
+test('mobile observer summary opens the existing position and time editor', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  await expect(page.locator('#tab-almanac')).toBeVisible();
 
-  const toggle = page.getByRole('button', { name: 'Collapse' });
-  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  await toggle.click();
+  const summary = page.getByRole('button', { name: 'Edit observation date, time and position' });
+  const editor = page.locator('#mobile-observer-editor');
+  await expect(summary).toBeVisible();
+  await expect(editor).toBeHidden();
 
-  const controls = page.locator('#observer-input-controls');
-  await expect(controls).toBeHidden();
-  await expect(page.getByTestId('observer-mobile-summary')).toContainText(/LT \(UTC[+-]\d{2}:\d{2}\)/);
-  await expect(page.getByLabel('Latitude degrees')).toBeHidden();
-
-  await page.getByRole('button', { name: 'Edit position' }).click();
-  await expect(controls).toBeVisible();
+  await summary.click();
+  await expect(editor).toBeVisible();
   await expect(page.getByLabel('Latitude degrees')).toBeVisible();
-});
 
+  await summary.click();
+  await expect(editor).toBeHidden();
+});
 test('waypoint selection and deletion are separate keyboard-accessible actions', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#tab-almanac')).toBeVisible();
@@ -75,4 +72,14 @@ test('observer header labels local time and explicit UTC offset', async ({ page 
   await expect(page.locator('#tab-almanac')).toBeVisible();
   await expect(page.locator('header')).toContainText(/LT \(UTC[+-]\d{2}:\d{2}\)/);
   await expect(page.locator('header')).not.toContainText('(LMT)');
+});
+
+test('mobile observer summary displays the configured UTC offset', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const summary = page.getByRole('button', { name: 'Edit observation date, time and position' });
+  await expect(summary).toContainText('UTC+05:30');
+  await summary.click();
+  await page.locator('#observer-timezone').selectOption('-4');
+  await expect(summary).toContainText('UTC-04:00');
 });
