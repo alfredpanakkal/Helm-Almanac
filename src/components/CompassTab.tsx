@@ -16,6 +16,7 @@ import { parseBoundedNumber, isValidObserverCoordinates } from '../utils/inputVa
 import { calculateCompassError, calculateDeviationWithOptionalVariation, calculateRequiredCompassHeading, calculateCompassHeadingFromDeviationCard, formatOptionalVariation, interpolateDeviationCard, signedAngleDifference, normalizeHeading } from '../utils/compassError';
 import { calculateTrueAmplitude, calculateAzimuthABC } from '../utils/celestialNavigation';
 import { normalizeQuickCompassRestoreInputs } from '../utils/compassErrorRestoration';
+import { shouldApplyCompassRestore } from '../utils/restoreRequest';
 import { MagneticVariationHelper } from './MagneticVariationHelper';
 
 interface CompassTabProps {
@@ -320,7 +321,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
   const azCardDifference = azResult && azCardDeviation !== null ? signedAngleDifference(azResult.deviationValue, azCardDeviation) : null;
 
   useEffect(() => {
-    if (restoreRequest?.type !== 'compass') return;
+    if (!shouldApplyCompassRestore(restoreRequest, Boolean(azimuthTransfer))) return;
     const inputs = restoreRequest.inputParameters || {};
     const asText = (value: unknown, fallback: string) => value === undefined || value === null ? fallback : String(value);
     restoredAmplitudeContextRef.current = `${asText(inputs.ampBody, 'sun')}|${observer.date}|${observer.time}`;
@@ -358,7 +359,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
     setAzVarDir(inputs.azVarDir === 'E' ? 'E' : 'W');
     setAmpResult(null);
     setAzResult(null);
-  }, [restoreRequest?.id]);
+  }, [restoreRequest?.id, azimuthTransfer]);
 
   useEffect(() => {
     if (restoredAzimuthContextRef.current) {
