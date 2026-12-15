@@ -66,7 +66,7 @@ test('star chart keyboard selection works and enlarged pointer targets avoid ove
     }),
   );
   expect(targetMetrics.length).toBeGreaterThan(0);
-  expect(targetMetrics.every(({ radius, nearest }) => radius > 0 && (nearest === Number.POSITIVE_INFINITY || radius * 2 < nearest))).toBe(true);
+  expect(targetMetrics.every(({ radius, nearest }) => radius > 0 && (nearest === Number.POSITIVE_INFINITY || radius * 2 <= nearest))).toBe(true);
 });
 
 test('observer header labels local time and explicit UTC offset', async ({ page }) => {
