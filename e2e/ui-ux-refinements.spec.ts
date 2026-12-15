@@ -23,6 +23,7 @@ test('waypoint selection and deletion are separate keyboard-accessible actions',
   await page.goto('/');
   await expect(page.locator('#tab-almanac')).toBeVisible();
   await page.getByRole('button', { name: 'Waypoints' }).click();
+  await page.getByRole('button', { name: /Cape Horn/ }).click();
   await page.getByLabel('Waypoint name').fill('Test Cape Horn');
   await page.getByRole('button', { name: 'Cache Waypoint' }).click();
 
