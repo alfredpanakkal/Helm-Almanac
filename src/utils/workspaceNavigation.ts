@@ -9,6 +9,7 @@ export function normalizeWorkspaceTab(tab: string | null | undefined): Workspace
     case 'accuracy':
       return 'help';
     case 'stars':
+      return 'almanac';
     case 'almanac':
     case 'myhelm':
     case 'navigation':
