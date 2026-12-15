@@ -60,6 +60,7 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
     const { alt, az, lha } = getAltAz(starGHA, star.dec, observer.lat, observer.lon);
     return {
       ...star,
+      gha: starGHA,
       alt,
       az,
       lha,
@@ -281,13 +282,21 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
                   Magnitude {selectedBody.mag}
                 </span>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-xs">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 font-mono text-xs">
                 {selectedStar && (
                   <div>
                     <span className="block text-[9px] text-[var(--ink-soft)] uppercase mb-0.5">SHA</span>
                     <strong>{formatNautical(selectedStar.sha, false)}</strong>
                   </div>
                 )}
+                <div>
+                  <span className="block text-[9px] text-[var(--ink-soft)] uppercase mb-0.5">GHA</span>
+                  <strong>{formatNautical(selectedBody.gha, false)}</strong>
+                </div>
+                <div>
+                  <span className="block text-[9px] text-[var(--ink-soft)] uppercase mb-0.5">LHA</span>
+                  <strong>{formatNautical(selectedBody.lha, false)}</strong>
+                </div>
                 <div>
                   <span className="block text-[9px] text-[var(--ink-soft)] uppercase mb-0.5">Declination</span>
                   <strong>{formatNautical(selectedBody.dec, true)}</strong>
