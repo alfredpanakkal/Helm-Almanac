@@ -97,7 +97,7 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
       return distance > 0.01 ? Math.min(nearest, distance) : nearest;
     }, Number.POSITIVE_INFINITY);
     return Number.isFinite(nearestDistance)
-      ? Math.max(2, Math.min(10, nearestDistance / 2 - 1))
+      ? Math.max(1, Math.min(10, nearestDistance / 2 - 1))
       : 10;
   };
 
