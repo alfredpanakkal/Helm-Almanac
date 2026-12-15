@@ -7,7 +7,6 @@ import {
   getMoonCoordinates,
   getPlanetCoordinates,
   calculateRiseSetTwilight,
-  formatTime,
   getAltAz,
 } from '../utils/astronomy';
 import { formatAngle, formatNautical } from '../utils/formatNautical';
