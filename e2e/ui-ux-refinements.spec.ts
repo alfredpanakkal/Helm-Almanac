@@ -1,0 +1,77 @@
+import { expect, test } from '@playwright/test';
+
+test('observer panel collapses accessibly and keeps a position/time summary', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.locator('#tab-almanac')).toBeVisible();
+
+  const toggle = page.getByRole('button', { name: 'Collapse' });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await toggle.click();
+
+  const controls = page.locator('#observer-input-controls');
+  await expect(controls).toBeHidden();
+  await expect(page.getByTestId('observer-mobile-summary')).toContainText(/LT \(UTC[+-]\d{2}:\d{2}\)/);
+  await expect(page.getByLabel('Latitude degrees')).toBeHidden();
+
+  await page.getByRole('button', { name: 'Edit position' }).click();
+  await expect(controls).toBeVisible();
+  await expect(page.getByLabel('Latitude degrees')).toBeVisible();
+});
+
+test('waypoint selection and deletion are separate keyboard-accessible actions', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#tab-almanac')).toBeVisible();
+  await page.getByRole('button', { name: 'Waypoints' }).click();
+  await page.getByLabel('Waypoint name').fill('Test Cape Horn');
+  await page.getByRole('button', { name: 'Cache Waypoint' }).click();
+
+  const useWaypoint = page.getByRole('button', { name: /Use waypoint Test Cape Horn/ });
+  await useWaypoint.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Latitude degrees')).toHaveValue('56');
+
+  const deleteWaypoint = page.getByRole('button', { name: 'Remove waypoint Test Cape Horn from cache' });
+  await expect(deleteWaypoint).toHaveCSS('min-width', '44px');
+  await deleteWaypoint.focus();
+  await page.keyboard.press('Enter');
+  await expect(useWaypoint).toHaveCount(0);
+});
+
+test('star chart keyboard selection works and enlarged pointer targets avoid overlap', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#tab-almanac')).toBeVisible();
+  await page.locator('#tab-stars').click();
+  await expect(page.getByText('Sky View (Stereographic Polar Projection)')).toBeVisible();
+
+  const polaris = page.locator('g[aria-label="Select Polaris"]');
+  await expect(polaris).toBeVisible();
+  await polaris.focus();
+  await page.keyboard.press('Enter');
+  await expect(polaris).toHaveAttribute('aria-pressed', 'true');
+
+  const targetMetrics = await page.locator('g.chart-point > circle[fill="transparent"]').evaluateAll((circles) =>
+    circles.map((circle) => {
+      const radius = Number(circle.getAttribute('r'));
+      const group = circle.parentElement;
+      const x = Number(circle.getAttribute('cx'));
+      const y = Number(circle.getAttribute('cy'));
+      const nearest = Array.from(group?.parentElement?.querySelectorAll('g.chart-point > circle[fill="transparent"]') ?? [])
+        .filter((other) => other !== circle)
+        .reduce((distance, other) => Math.min(distance, Math.hypot(
+          x - Number(other.getAttribute('cx')),
+          y - Number(other.getAttribute('cy')),
+        )), Number.POSITIVE_INFINITY);
+      return { radius, nearest };
+    }),
+  );
+  expect(targetMetrics.length).toBeGreaterThan(0);
+  expect(targetMetrics.every(({ radius, nearest }) => radius > 0 && (nearest === Number.POSITIVE_INFINITY || radius * 2 < nearest))).toBe(true);
+});
+
+test('observer header labels local time and explicit UTC offset', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#tab-almanac')).toBeVisible();
+  await expect(page.locator('header')).toContainText(/LT \(UTC[+-]\d{2}:\d{2}\)/);
+  await expect(page.locator('header')).not.toContainText('(LMT)');
+});
