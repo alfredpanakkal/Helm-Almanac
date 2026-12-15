@@ -11,7 +11,7 @@ import {
 import { Compass, Calculator, Info, Save, Check } from 'lucide-react';
 import { formatAngle, formatNautical } from '../utils/formatNautical';
 import { AmplitudeCalculationDetails, AzimuthCalculationDetails } from './CompassCalculationDetails';
-import { saveCalculation, loadDeviationCards, saveDeviationCard, deleteDeviationCard, loadActiveDeviationCardId, saveActiveDeviationCardId, subscribeToDataChanges, SavedDeviationCard } from '../utils/localStore';
+import { saveCalculation, loadDeviationCards, loadActiveDeviationCardId, saveActiveDeviationCardId, subscribeToDataChanges, SavedDeviationCard } from '../utils/localStore';
 import { parseBoundedNumber, isValidObserverCoordinates } from '../utils/inputValidation';
 import { calculateCompassError, calculateDeviationWithOptionalVariation, calculateRequiredCompassHeading, calculateCompassHeadingFromDeviationCard, formatOptionalVariation, interpolateDeviationCard, signedAngleDifference, normalizeHeading } from '../utils/compassError';
 import { calculateTrueAmplitude, calculateAzimuthABC } from '../utils/celestialNavigation';
@@ -102,8 +102,6 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
   const [deviationCardText, setDeviationCardText] = useState('000, 0.0E\n045, 0.0E\n090, 0.0E\n135, 0.0E\n180, 0.0E\n225, 0.0E\n270, 0.0E\n315, 0.0E');
   const [deviationCards, setDeviationCards] = useState<SavedDeviationCard[]>(() => loadDeviationCards());
   const [activeDeviationCardId, setActiveDeviationCardId] = useState(() => loadActiveDeviationCardId());
-  const [deviationCardName, setDeviationCardName] = useState('Ship deviation card');
-  const [deviationCardFeedback, setDeviationCardFeedback] = useState<string | null>(null);
 
 
   useEffect(() => {
@@ -113,11 +111,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
       const activeId = loadActiveDeviationCardId();
       const selected = cards.find(card => card.id === activeId);
       setActiveDeviationCardId(selected?.id || '');
-      if (selected) {
-        setDeviationCardName(selected.name);
-        setDeviationCardText(selected.points.slice().sort((a, b) => a.heading - b.heading)
-          .map(point => `${point.heading.toFixed(1).padStart(5, '0')}, ${Math.abs(point.deviation).toFixed(1)}${point.deviation >= 0 ? 'E' : 'W'}`).join(String.fromCharCode(10)));
-      }
+      if (selected) setDeviationCardText(formatCardText(selected.points));
     };
     syncDeviationCards();
     return subscribeToDataChanges(syncDeviationCards);
@@ -204,16 +198,8 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
     setActiveDeviationCardId(id);
     saveActiveDeviationCardId(id);
     const card = deviationCards.find(item => item.id === id);
-    if (card) { setDeviationCardName(card.name); setDeviationCardText(formatCardText(card.points)); }
+    if (card) setDeviationCardText(formatCardText(card.points));
   };
-  const handleSaveDeviationCard = () => {
-    try {
-      const card = saveDeviationCard(deviationCardName, deviationCardPoints, activeDeviationCardId || undefined);
-      setDeviationCards(loadDeviationCards()); setActiveDeviationCardId(card.id); saveActiveDeviationCardId(card.id);
-      setDeviationCardFeedback('Deviation card saved');
-    } catch (error) { setDeviationCardFeedback(error instanceof Error ? error.message : 'Could not save deviation card'); }
-  };
-
   const handleSaveQuick = () => {
     if (!quickInputsValid || quickGyroError === null || quickTrueHeading === null || quickCompassError === null) return;
     handleSaveSight('Quick Compass Error', {
@@ -560,24 +546,13 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
                 </div>
                 <div className="space-y-1">
                   <div className="space-y-2 rounded-lg border border-[var(--line)] p-3">
-                    <h4 className="text-xs font-semibold text-[var(--ink)]">My Ship Deviation Card</h4>
-                    <p className="text-[10px] text-[var(--ink-soft)]">Enter eight quadrant headings (000, 045, 090 … 315), or paste additional headings from the vessel's card.</p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <input aria-label="Deviation card name" value={deviationCardName} onChange={e => setDeviationCardName(e.target.value)} placeholder="Vessel / card name" className="w-full text-xs p-2 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)]" />
-                      <select aria-label="Load saved deviation card" value={activeDeviationCardId} onChange={e => handleLoadDeviationCard(e.target.value)} className="w-full text-xs p-2 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)]">
-                        <option value="">Select saved card…</option>
-                        {deviationCards.map(card => <option key={card.id} value={card.id}>{card.name}</option>)}
-                      </select>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      <button type="button" onClick={handleSaveDeviationCard} className="rounded-lg bg-[var(--accent-green)] text-white text-[10px] px-3 py-2">Save card</button>
-                      {activeDeviationCardId && <button type="button" onClick={() => { deleteDeviationCard(activeDeviationCardId); setDeviationCards(loadDeviationCards()); setActiveDeviationCardId(''); saveActiveDeviationCardId(''); setDeviationCardFeedback('Card deleted'); }} className="rounded-lg border border-[var(--line)] text-[10px] px-3 py-2">Delete card</button>}
-                    </div>
-                    {deviationCardFeedback && <p role="status" className="text-[10px] text-[var(--ink-soft)]">{deviationCardFeedback}</p>}
+                    <h4 className="text-xs font-semibold text-[var(--ink)]">Saved deviation card</h4>
+                    <p className="text-[10px] text-[var(--ink-soft)]">Manage deviation cards in My Helm. Select a saved card here to compare its values with this calculation.</p>
+                    <select aria-label="Load saved deviation card" value={activeDeviationCardId} onChange={e => handleLoadDeviationCard(e.target.value)} className="w-full text-xs p-2 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)]">
+                      <option value="">Select saved card…</option>
+                      {deviationCards.map(card => <option key={card.id} value={card.id}>{card.name}</option>)}
+                    </select>
                   </div>
-                  <label className="block text-[10px] font-mono text-[var(--ink-soft)] uppercase">Deviation card (one entry per line: heading, deviation and E/W)</label>
-                  <textarea rows={4} value={deviationCardText} onChange={e => setDeviationCardText(e.target.value)} placeholder={'000, 0.5E\\n090, 1.0W\\n180, 0.5E\\n270, 1.0W'} className="w-full text-xs font-mono p-2.5 border border-[var(--line)] rounded bg-[var(--card)] text-[var(--ink)]" />
-                  <p className="text-[10px] text-[var(--ink-soft)]">Enter at least two distinct compass headings. Values between entries are interpolated, including across 000°.</p>
                 </div>
                 {deviationCardPoints.length >= 2 && requiredCompassHeading !== null && (
                   <div className="border-t border-[var(--line)] pt-3 space-y-1">
