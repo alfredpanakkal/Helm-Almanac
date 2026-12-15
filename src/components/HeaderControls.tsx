@@ -307,7 +307,7 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
               type="submit"
               className="min-h-11 px-3 py-1.5 bg-[var(--brass)] text-[color:var(--on-primary)] font-semibold rounded hover:opacity-90 cursor-pointer flex items-center gap-1 text-xs transition-opacity shrink-0"
             >
-              {showSavedFeedback ? <Check className="w-3.5 h-3.5 text-emerald-800" /> : <Save className="w-3.5 h-3.5" />}
+              {showSavedFeedback ? <Check className="w-3.5 h-3.5 text-[color:var(--on-primary)]" /> : <Save className="w-3.5 h-3.5" />}
               <span>{showSavedFeedback ? 'Cached!' : 'Cache Waypoint'}</span>
             </button>
           </form>
@@ -627,7 +627,7 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
                   setIsAutoSynced(true);
                   setMismatchModal(null);
                 }}
-                className="min-h-11 flex-1 px-3 py-2 bg-[var(--brass)] text-amber-950 font-semibold text-xs rounded-lg hover:opacity-90 transition-opacity cursor-pointer text-center font-mono"
+                className="min-h-11 flex-1 px-3 py-2 bg-[var(--brass)] text-[color:var(--on-primary)] font-semibold text-xs rounded-lg hover:opacity-90 transition-opacity cursor-pointer text-center font-mono"
               >
                 Use Location Offset ({formatUTCOffset(mismatchModal.locationOffset)})
               </button>
