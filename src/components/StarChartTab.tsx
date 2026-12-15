@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ObserverPosition, NAV_STARS, Star, CelestialBody } from '../types';
+import { ObserverPosition, NAV_STARS, CelestialBody } from '../types';
 import {
   getJulianDate,
   getGHAAries,
