@@ -16,7 +16,10 @@ async function openFreshApp(page: import('@playwright/test').Page) {
     undefined,
     { timeout: 60_000 },
   );
-  await expect(page.locator('#tab-almanac')).toBeVisible();
+  await expect.poll(async () => (
+    await page.getByRole('navigation', { name: 'Mobile workspaces' }).isVisible()
+    || await page.getByRole('navigation', { name: 'Main workspaces' }).isVisible()
+  )).toBe(true);
 }
 
 
@@ -24,8 +27,28 @@ async function openNavigationTool(
   page: import('@playwright/test').Page,
   tool: 'Compass Error' | 'Sight Reduction',
 ) {
-  await page.locator('#tab-navigation').click();
+  const mobileNavigation = page.getByRole('navigation', { name: 'Mobile workspaces' });
+  if ((page.viewportSize()?.width ?? 1024) < 640) {
+    await expect(mobileNavigation).toBeVisible();
+    await mobileNavigation.getByRole('button', { name: 'Navigation' }).click();
+  } else {
+    const desktopNavigation = page.getByRole('navigation', { name: 'Main workspaces' });
+    await expect(desktopNavigation).toBeVisible();
+    await desktopNavigation.getByRole('button', { name: 'Navigation' }).click();
+  }
   await page.getByRole('button', { name: tool, exact: true }).click();
+}
+
+async function openMyHelm(page: import('@playwright/test').Page) {
+  if ((page.viewportSize()?.width ?? 1024) < 640) {
+    const mobileProfile = page.getByRole('button', { name: 'Open My Helm' });
+    await expect(mobileProfile).toBeVisible();
+    await mobileProfile.click();
+  } else {
+    const desktopNavigation = page.getByRole('navigation', { name: 'Main workspaces' });
+    await expect(desktopNavigation).toBeVisible();
+    await desktopNavigation.getByRole('button', { name: 'My Helm' }).click();
+  }
 }
 
 async function readAppCachePaths(page: import('@playwright/test').Page) {
@@ -60,7 +83,7 @@ test('first visit caches the shell and unified Almanac including its star chart'
 
 test('My Helm saves a deviation card and Compass Error uses it as the reference', async ({ page }) => {
   await openFreshApp(page);
-  await page.locator('#tab-myhelm').click();
+  await openMyHelm(page);
   await page.getByRole('button', { name: /Deviation Cards/ }).click();
 
   await page.getByLabel('Card / vessel name').fill('MV Test');
@@ -121,7 +144,7 @@ test('restores a saved sight refraction override with its advanced field visible
   await page.getByRole('button', { name: 'Calculate sight' }).click();
   await page.getByRole('button', { name: 'Save calculation' }).click();
 
-  await page.locator('#tab-myhelm').click();
+  await openMyHelm(page);
   await page.getByRole('button', { name: /Calculations/ }).click();
   await expect(page.getByText(/Sight · Intercept Method/)).toBeVisible();
   await page.getByRole('button', { name: 'Restore Inputs' }).click();
@@ -130,7 +153,7 @@ test('restores a saved sight refraction override with its advanced field visible
   await expect(page.getByLabel('Tabular refraction (′)')).toHaveValue('-1.2');
   await expect(page.getByRole('button', { name: 'Show SD/HP overrides' })).toBeVisible();
 
-  await page.locator('#tab-myhelm').click();
+  await openMyHelm(page);
   await page.getByRole('button', { name: /Calculations/ }).click();
   await page.getByRole('button', { name: 'Restore Inputs' }).click();
   await expect(page.getByLabel('Tabular refraction (′)')).toHaveValue('-1.2');
@@ -152,7 +175,7 @@ test('restores all saved Quick Compass Error inputs', async ({ page }) => {
 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Quick Compass Error' })).toBeVisible();
-  await page.locator('#tab-myhelm').click();
+  await openMyHelm(page);
   await page.getByRole('button', { name: /Calculations/ }).click();
   await expect(page.getByText('Quick Compass Error', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Restore Inputs' }).click();
@@ -202,7 +225,7 @@ test('restores legacy Quick Compass inputs from the saved result summary', async
 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Quick Compass Error' })).toBeVisible();
-  await page.locator('#tab-myhelm').click();
+  await openMyHelm(page);
   await page.getByRole('button', { name: /Calculations/ }).click();
   await page.getByRole('button', { name: 'Restore Inputs' }).click();
 
@@ -221,7 +244,10 @@ test('Almanac and integrated star chart survive an offline reload', async ({ pag
   await page.evaluate(() => localStorage.setItem('phase5-user-data-check', 'preserved'));
   await context.setOffline(true);
   await page.reload();
-  await expect(page.locator('#tab-almanac')).toBeVisible();
+  await expect.poll(async () => (
+    await page.getByRole('navigation', { name: 'Mobile workspaces' }).isVisible()
+    || await page.getByRole('navigation', { name: 'Main workspaces' }).isVisible()
+  )).toBe(true);
   await expect(page.locator('#tab-almanac')).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => page.evaluate(() => localStorage.getItem('phase5-user-data-check'))).toBe('preserved');
 
@@ -553,7 +579,14 @@ test('responsive app shell fits target viewports and preserves touch and motion 
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
     const navigation = page.getByRole('navigation', { name: 'Main workspaces' });
-    await expect(navigation).toBeVisible();
+    const mobileNavigation = page.getByRole('navigation', { name: 'Mobile workspaces' });
+    if (width < 640) {
+      await expect(navigation).toBeHidden();
+      await expect(mobileNavigation).toBeVisible();
+    } else {
+      await expect(navigation).toBeVisible();
+      await expect(mobileNavigation).toBeHidden();
+    }
 
     const metrics = await page.evaluate(() => {
       const nav = document.querySelector('nav[aria-label="Main workspaces"]');
@@ -563,7 +596,7 @@ test('responsive app shell fits target viewports and preserves touch and motion 
         'input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]), select, textarea',
       )).filter((element) => element.getClientRects().length > 0);
       const touchTargets = Array.from(document.querySelectorAll(
-        '.tab-strip > button, button.min-h-11',
+        '.tab-strip > button, .mobile-bottom-nav__item, button.min-h-11',
       )).filter((element) => element.getClientRects().length > 0);
       const almanacTable = document.querySelector('section[aria-labelledby="almanac-data-heading"] table');
       const tableViewport = almanacTable?.parentElement;
@@ -584,7 +617,7 @@ test('responsive app shell fits target viewports and preserves touch and motion 
     expect(metrics.formControlHeights.every((height) => height >= 44)).toBe(true);
     // Allow sub-pixel layout rounding (for example, 43.99997px for a 44px minimum).
     expect(metrics.touchTargetHeights.every((height) => height >= 43.9)).toBe(true);
-    expect(metrics.tabLabels).toEqual(workspaceLabels);
+    if (width >= 640) expect(metrics.tabLabels).toEqual(workspaceLabels);
     if (width < 640) {
       expect(metrics.almanacTableScrolls).toBe(true);
       expect(metrics.almanacValueWhiteSpace).toBe('nowrap');
@@ -707,7 +740,7 @@ test('magnetic variation helper stays optional and applies the calculated value 
 test('angular display preference updates the shared observer header immediately', async ({ page }) => {
   await openFreshApp(page);
 
-  await page.locator('#tab-myhelm').click();
+  await openMyHelm(page);
   await page.getByRole('button', { name: 'Preferences' }).click();
 
   const formatSelect = page.getByLabel('Angular display format');
@@ -715,13 +748,13 @@ test('angular display preference updates the shared observer header immediately'
   await expect(formatSelect).toHaveValue('ddm');
 
   await formatSelect.selectOption('dms');
-  await expect(observerHeader.getByText(/10° 04′ 12″ N/)).toBeVisible();
+  await expect(observerHeader.getByText(/10° 04′ 12″ N/).last()).toBeVisible();
 
   await formatSelect.selectOption('decimal');
-  await expect(observerHeader.getByText(/10\.0700° N/)).toBeVisible();
+  await expect(observerHeader.getByText(/10\.0700° N/).last()).toBeVisible();
 
   await formatSelect.selectOption('ddm');
-  await expect(observerHeader.getByText(/10° 4\.2′ N/)).toBeVisible();
+  await expect(observerHeader.getByText(/10° 4\.2′ N/).last()).toBeVisible();
 });
 
 
@@ -746,7 +779,7 @@ test('restores the same saved Quick Compass observation repeatedly without chang
   expect(savedRecordBeforeRestore).not.toBeNull();
 
   const restoreSavedCalculation = async () => {
-    await page.locator('#tab-myhelm').click();
+    await openMyHelm(page);
     await page.getByRole('button', { name: /Calculations/ }).click();
     await page.getByRole('button', { name: 'Restore Inputs' }).click();
   };
@@ -827,7 +860,7 @@ test('restores saved Compass amplitude and azimuth calculations with their own i
 
   const storedSnapshot = await page.evaluate(() => localStorage.getItem('helm_calculations_cache'));
   const openSavedCalculations = async () => {
-    await page.locator('#tab-myhelm').click();
+    await openMyHelm(page);
     await page.getByRole('button', { name: /Calculations/ }).click();
   };
 
@@ -853,4 +886,42 @@ test('restores saved Compass amplitude and azimuth calculations with their own i
 
   const storedSnapshotAfterRestore = await page.evaluate(() => localStorage.getItem('helm_calculations_cache'));
   expect(storedSnapshotAfterRestore).toBe(storedSnapshot);
+});
+
+
+test('mobile shell keeps My Helm in the header and exposes three bottom workspaces', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openFreshApp(page);
+
+  const bottomNavigation = page.getByRole('navigation', { name: 'Mobile workspaces' });
+  await expect(bottomNavigation).toBeVisible();
+  await expect(bottomNavigation.getByRole('button')).toHaveCount(3);
+  await expect(bottomNavigation.getByRole('button', { name: 'Almanac' })).toBeVisible();
+  await expect(bottomNavigation.getByRole('button', { name: 'Navigation' })).toBeVisible();
+  await expect(bottomNavigation.getByRole('button', { name: 'Help' })).toBeVisible();
+  await expect(bottomNavigation.getByRole('button', { name: 'My Helm' })).toHaveCount(0);
+
+  const myHelmButton = page.getByRole('button', { name: 'Open My Helm' });
+  await expect(myHelmButton).toBeVisible();
+
+  const observerSummary = page.getByRole('button', { name: 'Edit observation date, time and position' });
+  const observerEditor = page.locator('#mobile-observer-editor');
+  await expect(observerEditor).toBeHidden();
+  await observerSummary.click();
+  await expect(observerEditor).toBeVisible();
+  await observerSummary.click();
+  await expect(observerEditor).toBeHidden();
+
+  await myHelmButton.click();
+  await expect(page.getByRole('heading', { name: 'My Helm', exact: true })).toBeVisible();
+  await bottomNavigation.getByRole('button', { name: 'Navigation' }).click();
+  await expect(bottomNavigation.getByRole('button', { name: 'Navigation' })).toHaveAttribute('aria-current', 'page');
+  await bottomNavigation.getByRole('button', { name: 'Help' }).click();
+  await expect(bottomNavigation.getByRole('button', { name: 'Help' })).toHaveAttribute('aria-current', 'page');
+
+  await page.setViewportSize({ width: 768, height: 900 });
+  await expect(page.getByRole('navigation', { name: 'Main workspaces' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Main workspaces' }).getByRole('button')).toHaveCount(4);
+  await expect(bottomNavigation).toBeHidden();
+  await expect(myHelmButton).toBeHidden();
 });
