@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ObserverPosition, SavedCalculation } from '../types';
 import { CompassTab } from './CompassTab';
 import { SightCalculationTab } from './SightCalculationTab';
@@ -17,6 +17,11 @@ export const NavigationWorkspace: React.FC<NavigationWorkspaceProps> = ({
   restoreRequest,
 }) => {
   const [view, setView] = useState<NavigationView>(() => restoreRequest?.type === 'sight' ? 'sight' : 'compass');
+
+  useEffect(() => {
+    if (restoreRequest?.type === 'sight') setView('sight');
+    else if (restoreRequest?.type === 'compass') setView('compass');
+  }, [restoreRequest?.id, restoreRequest?.type]);
 
   return (
     <section className="space-y-4" aria-label="Navigation workspace">
