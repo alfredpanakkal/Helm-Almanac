@@ -468,7 +468,8 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition; restore
         throw new RangeError('Set a valid DR latitude and longitude in the observer controls.');
       }
 
-      if (body === 'star' && correctedUtc) {
+      const isDateSearch = mode === 'reverse' && (reverseMethod === 'time' || reverseMethod === 'meridian');
+      if (body === 'star' && !isDateSearch && correctedUtc) {
         const observationJd = new Date(correctedUtc).getTime() / DAY_MS + JULIAN_UNIX_EPOCH;
         const sun = getSunCoordinates(observationJd);
         const sunAltitude = getAltAz(sun.gha, sun.dec, observer.lat, observer.lon).alt;
