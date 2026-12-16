@@ -13,7 +13,7 @@ import {
 } from '../utils/astronomy';
 import { Search, Eye, EyeOff, Sparkles, Star as StarIcon } from 'lucide-react';
 import { formatAngle } from '../utils/formatNautical';
-import { getRecommendedStars } from '../utils/starRecommendations';
+import { getRecommendedStars, getSkyCondition, getStarObservability } from '../utils/starRecommendations';
 
 interface StarChartTabProps {
   observer: ObserverPosition;
@@ -126,6 +126,8 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
     processedBodies.find((b) => b.name === selectedStarName);
   const selectedStar = processedStars.find((star) => star.name === selectedStarName);
   const recommendedStars = getRecommendedStars(processedStars);
+  const sunAltitude = processedBodies.find((body) => body.name === 'Sun')?.alt ?? Number.NaN;
+  const skyCondition = getSkyCondition(sunAltitude);
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-12 gap-5 animate-fadeIn">
@@ -280,6 +282,7 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
                 </div>
                 <span className="text-[10px] font-mono text-[var(--ink-soft)]">
                   Magnitude {selectedBody.mag}
+                  {selectedStar && <span className="block mt-1">{getStarObservability(selectedStar, sunAltitude)}</span>}
                 </span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 font-mono text-xs">
@@ -326,14 +329,22 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
 
       {/* RIGHT COLUMN: SEARCH CATALOGUE & STAR LIST (5 cols) */}
       <div className="md:col-span-5 flex flex-col space-y-3">
+        <div className="instrument-panel p-3 sm:p-4 shadow-none" aria-live="polite">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="instrument-section-heading">Sky observability</h2>
+            <span className="text-xs font-semibold text-[var(--brass)]">{skyCondition}</span>
+          </div>
+          <p className="mt-1 text-[10px] text-[var(--ink-soft)]">Sun altitude {Number.isFinite(sunAltitude) ? formatAngle(sunAltitude) : '—'} · Star visibility is indicative only.</p>
+        </div>
+
         <div className="instrument-panel p-4 sm:p-5 shadow-none">
           <div className="flex items-center justify-between gap-2 mb-2">
             <h2 className="instrument-section-heading flex items-center gap-1">
               <Sparkles className="w-3.5 h-3.5" /> Best stars to consider
             </h2>
-            <span className="instrument-eyebrow">Top 5 · Visible</span>
+            <span className="instrument-eyebrow">Top 5 · Above horizon</span>
           </div>
-          <p className="text-[10px] text-[var(--ink-soft)] mb-2">Brightest navigational stars currently above the horizon, ranked by apparent magnitude.</p>
+          <p className="text-[10px] text-[var(--ink-soft)] mb-2">Brightest navigational stars above the horizon, ranked by apparent magnitude.</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
             {recommendedStars.map((star, index) => (
               <button
@@ -348,6 +359,7 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
                   <span className="min-w-0">
                     <span className="block text-xs font-semibold truncate">{star.name}</span>
                     <span className="block text-[10px] text-[var(--ink-soft)] font-mono">Alt {formatAngle(star.alt, undefined, 0)}</span>
+                    <span className="block text-[10px] text-[var(--ink-soft)]">{getStarObservability(star, sunAltitude)}</span>
                   </span>
                 </span>
                 <span className="text-[10px] font-mono text-[var(--brass)] shrink-0">mag {star.mag}</span>
