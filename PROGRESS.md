@@ -57,7 +57,7 @@ All five PRs are open, unmerged, with no review comments or formal reviews at ta
 | 2 | Navigation and calculation usability | Done | Existing Sight Reduction already groups body/time, correction convention, reduction method, sextant observation, optional overrides and advanced corrections; reverse mode shows only required inputs. Compass inputs are bounded/validated and restore paths are implemented. PR #93 raises the two navigation selectors to 44px. CI #762 passed unit tests, type-check, build, Playwright and Lighthouse. No calculation/storage behavior changed. |
 | 3 | Almanac and star-chart mobile experience | Done | Existing main already unifies Almanac and star chart; PR #94 removes nested scroll on mobile while retaining bounded desktop catalogue scrolling. Responsive Playwright regression passed in CI #765; unit tests, type-check, production build and Lighthouse also passed. |
 | 4 | Offline reliability and download progress | Done | PR #95 adds file-count progress, cache status, pause/resume/retry, current cache version and explicit activation of a waiting update. Service-worker unit tests and offline restart E2E pass. CI #811 passed unit tests, type-check, build, full Playwright suite and Lighthouse. The first-load shell/Almanac cache remains required; other lazy workspaces are downloaded in the background or manually on constrained connections. |
-| 5 | My Helm and data management | Partial | PR #96 mobile controls and backup v3 compatibility work; independently review v1/v2/v3 compatibility, restore replacement semantics, saved records and responsive UI |
+| 5 | My Helm and data management | Done | PR #96 brings My Helm backup/export/import, section controls, primary actions, restore and deviation-card controls to 44px touch targets. Backup v3 includes Sight Reduction defaults; v1/v2 remain compatible and preserve fields introduced later. CI #814 passed unit tests, type-check, build, full Playwright suite and Lighthouse. |
 | 6 | Performance, accessibility and release | Partial | PR #97 accessibility/layout/Lighthouse budgets; five E2E failures block Lighthouse; fix and verify on mobile, desktop and both themes |
 | Final | Whole-codebase review and fixes | Not started | Create integration-to-main PR after phases; fresh-context review unavailable unless reviewer tool exists; document reviewer limitations |
 
@@ -134,6 +134,16 @@ Review architecture, readability, naming, race conditions, storage safety, backu
 - Review: no review comments/formal review submissions. Manual source review found no API/JSON runtime caching; update activation is explicit; existing shell installation rollback retained.
 - Risk: offline progress is file-count based, not byte based, because reliable byte totals are unavailable. Optional workspaces are not downloaded automatically on 2G/data-saving connections; the user can start the download manually.
 
+## Phase 5 completion record
+
+- PR: https://github.com/alfredpanakkal/Helm-Almanac/pull/96
+- Merge commit on integration: `f89283e1d245a793bc6a5afe9ac5e20e1d769542`
+- Files: `src/components/MyHelmTab.tsx`, `src/utils/backup.ts`, `tests/backup.test.ts`, `tests/local-first.test.ts`, `e2e/ui-ux-refinements.spec.ts`, `docs/DATA-AND-STORAGE.md`, `docs/STORAGE-MAP.md`.
+- Verification: CI #814 passed unit tests, TypeScript check, production build, all Playwright browser tests and Lighthouse mobile audit.
+- TDD: regression tests cover v3 export/restore, v2 compatibility, invalid defaults and 44px mobile targets. Existing v1 compatibility test remains in `tests/local-first.test.ts`.
+- Review: preserved all Phase 4 service-worker update detection/activation code. A stacked-branch sync initially dropped the latest Phase 4 update UI; the PR was corrected using a true integration-parent merge and the diff was verified to contain only Phase 5 files before merge. The import label's touch-target class was corrected after the browser test exposed the missing min-height. Documentation tables now have real line breaks.
+- Risk: storage rollback remains best-effort if the browser refuses rollback writes due quota; this is documented and existing behavior is retained.
+
 ## Current execution pointer
 
-Phase 4 is complete. PR #95 was squash-merged into `build/integration` as `bea9b66b22f6b37960d0bc47492112e40f919afd`. Phases 2–4 are complete; Phase 5 is next. Do not touch `main` until final review passes.
+Phase 5 is complete. PR #96 was squash-merged into `build/integration` as `f89283e1d245a793bc6a5afe9ac5e20e1d769542`. Phases 2–5 are complete; Phase 6 is next. Do not touch `main` until final review passes.
