@@ -81,6 +81,35 @@ test('first visit caches the shell and unified Almanac including its star chart'
   expect(cachedPaths).toContain('/' + almanacEntry![1].file);
 });
 
+test('downloads lazy workspaces and opens them after a full offline restart', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openFreshApp(page);
+  await openMyHelm(page);
+  await page.getByRole('button', { name: 'Preferences' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Offline Status' })).toBeVisible();
+  await page.getByRole('button', { name: 'Download for offline' }).click();
+  await expect(page.getByText('Ready offline')).toBeVisible({ timeout: 60_000 });
+
+  await page.getByRole('navigation', { name: 'Mobile workspaces' })
+    .getByRole('button', { name: 'Almanac' }).click();
+  await context.setOffline(true);
+  await page.reload();
+
+  await expect(page.getByText('Sky View (Stereographic Polar Projection)')).toBeVisible();
+  await openNavigationTool(page, 'Compass Error');
+  await expect(page.getByRole('heading', { name: 'Quick Compass Error' })).toBeVisible();
+  await page.getByRole('button', { name: 'Sight Reduction', exact: true }).click();
+  await expect(page.getByTestId('sight-calculation-heading')).toBeVisible();
+
+  await page.getByRole('navigation', { name: 'Mobile workspaces' })
+    .getByRole('button', { name: 'Help' }).click();
+  await expect(page.getByRole('heading', { name: /Help|About/ })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Open My Helm' }).click();
+  await expect(page.getByRole('heading', { name: 'Offline Status' })).toBeVisible();
+});
+
 test('My Helm saves a deviation card and Compass Error uses it as the reference', async ({ page }) => {
   await openFreshApp(page);
   await openMyHelm(page);
