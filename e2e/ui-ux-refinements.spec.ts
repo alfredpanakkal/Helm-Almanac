@@ -35,6 +35,23 @@ test('mobile navigation tool selectors meet the 44px touch target', async ({ pag
   }
 });
 
+test('star catalogue uses page scrolling on mobile and contained scrolling on desktop', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+
+  const catalogue = page.getByRole('heading', { name: 'Stars Catalogue' }).locator('..');
+  const starList = catalogue.locator('div.divide-y');
+  await expect(starList.getByRole('button')).toHaveCount(30);
+  await expect(starList).toHaveCSS('overflow-y', 'visible');
+
+  const lastStar = starList.getByRole('button').last();
+  await lastStar.scrollIntoViewIfNeeded();
+  await expect(lastStar).toBeInViewport();
+
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await expect(starList).toHaveCSS('overflow-y', 'auto');
+});
+
 test('waypoint selection and deletion are separate keyboard-accessible actions', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#tab-almanac')).toBeVisible();
