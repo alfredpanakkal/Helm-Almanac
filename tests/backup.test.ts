@@ -16,13 +16,14 @@ class MemoryStorage {
   getItem(key: string) { return this.values.get(key) ?? null; }
   setItem(key: string, value: string) { this.values.set(key, value); }
   removeItem(key: string) { this.values.delete(key); }
+  clear() { this.values.clear(); }
 }
 
 const originalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
 const storage = new MemoryStorage();
 
 afterEach(() => {
-  storage.values.clear();
+  storage.clear();
   if (originalStorage) Object.defineProperty(globalThis, 'localStorage', originalStorage);
   else delete (globalThis as { localStorage?: Storage }).localStorage;
 });
