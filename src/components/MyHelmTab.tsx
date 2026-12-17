@@ -482,7 +482,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                         onClick={() => {
                           if (window.confirm(`Delete saved position "${pos.name}"?`)) deletePosition(pos.id);
                         }}
-                        className="p-1 text-red-400 hover:text-red-600 transition-colors cursor-pointer"
+                        className="min-h-11 min-w-11 flex items-center justify-center p-1 text-red-400 hover:text-red-600 transition-colors cursor-pointer"
                         title="Delete position"
                         aria-label={`Delete saved position ${pos.name}`}
                       >
@@ -549,7 +549,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                         onClick={() => {
                         if (window.confirm(`Delete saved calculation "${calc.title}"?`)) deleteCalculation(calc.id);
                       }}
-                        className="p-1 text-red-400 hover:text-red-600 transition-colors cursor-pointer"
+                        className="min-h-11 min-w-11 flex items-center justify-center p-1 text-red-400 hover:text-red-600 transition-colors cursor-pointer"
                         title="Delete calculation"
                         aria-label={`Delete saved calculation ${calc.title}`}
                       >
@@ -611,7 +611,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
 180, 0.0E
 225, 0.0E
 270, 0.0E
-315, 0.0E`); }} className="w-full rounded-lg bg-[var(--brass)] text-white px-3 py-2 text-xs font-mono"><Plus className="inline w-3.5 h-3.5 mr-1"/>New deviation card</button>
+315, 0.0E`); }} className="min-h-11 w-full rounded-lg bg-[var(--brass)] text-white px-3 py-2 text-xs font-mono"><Plus className="inline w-3.5 h-3.5 mr-1"/>New deviation card</button>
             </div>
           </div>
           {deviationCards.length === 0 && <p className="text-xs text-[var(--ink-soft)] border border-dashed border-[var(--line)] rounded-lg p-4 text-center">No saved deviation cards yet. Create one using the editor below.</p>}
@@ -621,8 +621,8 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                 <div><h4 className="text-sm font-semibold text-[var(--ink)]">{card.name}</h4><p className="text-[10px] text-[var(--ink-soft)]">Updated {new Date(card.updatedAt).toLocaleDateString()}</p></div>
                 <div className="flex gap-2 items-center">
                   {activeDeviationCardId === card.id && <span className="text-[10px] text-emerald-700 font-semibold">Active</span>}
-                  <button type="button" onClick={() => openDeviationCard(card)} className="text-xs border border-[var(--line)] rounded px-2 py-1"><Edit3 className="inline w-3 h-3 mr-1"/>Edit</button>
-                  <button type="button" aria-label={`Delete ${card.name}`} onClick={() => { if (window.confirm(`Delete deviation card "${card.name}"?`)) { deleteDeviationCard(card.id); if (activeDeviationCardId === card.id) handleSelectActiveDeviationCard(''); setDeviationCards(loadDeviationCards()); if (deviationDraftId === card.id) setDeviationDraftId(''); } }} className="text-red-500 p-1"><Trash2 className="w-3.5 h-3.5"/></button>
+                  <button type="button" onClick={() => openDeviationCard(card)} className="min-h-11 text-xs border border-[var(--line)] rounded px-2 py-1"><Edit3 className="inline w-3 h-3 mr-1"/>Edit</button>
+                  <button type="button" aria-label={`Delete ${card.name}`} onClick={() => { if (window.confirm(`Delete deviation card "${card.name}"?`)) { deleteDeviationCard(card.id); if (activeDeviationCardId === card.id) handleSelectActiveDeviationCard(''); setDeviationCards(loadDeviationCards()); if (deviationDraftId === card.id) setDeviationDraftId(''); } }} className="min-h-11 min-w-11 flex items-center justify-center text-red-500 p-1"><Trash2 className="w-3.5 h-3.5"/></button>
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-3 items-center">
@@ -641,7 +641,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
 090, 0.4E`}/></label>
             <p className="text-[10px] text-[var(--ink-soft)]">Use headings from 000° to below 360°. Enter East as positive and West as negative via the E/W suffix.</p>
             {deviationDraftPreview.length >= 2 && <div className="rounded-lg border border-[var(--line)] p-2"><p className="text-[10px] text-[var(--ink-soft)] mb-1">Live curve preview</p><DeviationCardChart points={deviationDraftPreview} title={deviationDraftName || 'Deviation card draft'}/></div>}
-            <div className="flex gap-2"><button type="button" onClick={handleSaveDeviationDraft} className="rounded-lg bg-[var(--accent-green)] text-white px-3 py-2 text-xs">{deviationDraftId ? 'Update card' : 'Save card'}</button><button type="button" onClick={() => { setDeviationDraftId(''); setDeviationDraftName(''); }} className="rounded-lg border border-[var(--line)] px-3 py-2 text-xs">Clear editor</button></div>
+            <div className="flex gap-2"><button type="button" onClick={handleSaveDeviationDraft} className="min-h-11 rounded-lg bg-[var(--accent-green)] text-white px-3 py-2 text-xs">{deviationDraftId ? 'Update card' : 'Save card'}</button><button type="button" onClick={() => { setDeviationDraftId(''); setDeviationDraftName(''); }} className="min-h-11 rounded-lg border border-[var(--line)] px-3 py-2 text-xs">Clear editor</button></div>
           </div>
         </section>
       )}
@@ -663,7 +663,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                 onClick={() => {
                   if (window.confirm("Clear all recent activity history from this device?")) clearRecentHistory();
                 }}
-                className="text-xs font-mono px-2.5 py-1 text-red-500 hover:text-red-700 cursor-pointer"
+                className="min-h-11 text-xs font-mono px-2.5 py-1 text-red-500 hover:text-red-700 cursor-pointer"
               >
                 Clear History
               </button>
@@ -695,7 +695,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                     </span>
                     <button
                       onClick={() => handlePromoteHistoryItem(item)}
-                      className="px-2 py-1 bg-[var(--card)] border border-[var(--line)] hover:border-[var(--brass)] rounded text-[10px] text-[var(--ink)] cursor-pointer flex items-center gap-1"
+                      className="min-h-11 px-2 py-1 bg-[var(--card)] border border-[var(--line)] hover:border-[var(--brass)] rounded text-[10px] text-[var(--ink)] cursor-pointer flex items-center gap-1"
                       title="Save to permanent logbook"
                     >
                       <Save className="w-3 h-3 text-[var(--brass)]" />
@@ -753,7 +753,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                       onClick={() => {
                           if (window.confirm(`Delete vessel profile "${vessel.name}"?`)) deleteVessel(vessel.id);
                         }}
-                      className="p-1 text-red-400 hover:text-red-600 transition-colors cursor-pointer"
+                      className="min-h-11 min-w-11 flex items-center justify-center p-1 text-red-400 hover:text-red-600 transition-colors cursor-pointer"
                       title="Delete vessel"
                       aria-label={`Delete vessel profile ${vessel.name}`}
                     >
