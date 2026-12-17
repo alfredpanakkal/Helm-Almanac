@@ -468,6 +468,16 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition; restore
         throw new RangeError('Set a valid DR latitude and longitude in the observer controls.');
       }
 
+      const isDateSearch = mode === 'reverse' && (reverseMethod === 'time' || reverseMethod === 'meridian');
+      if (body === 'star' && !isDateSearch && correctedUtc) {
+        const observationJd = new Date(correctedUtc).getTime() / DAY_MS + JULIAN_UNIX_EPOCH;
+        const sun = getSunCoordinates(observationJd);
+        const sunAltitude = getAltAz(sun.gha, sun.dec, observer.lat, observer.lon).alt;
+        if (sunAltitude >= 0 && !window.confirm(
+          `The Sun is above the horizon (altitude ${formatDegrees(sunAltitude)}). Star observations are generally impractical in daylight. Continue with this star-sight calculation anyway?`
+        )) return;
+      }
+
       // Time searches and meridian-passage predictions need a UTC date, not
       // a chronometer reading. They deliberately do not depend on the time field.
       if (mode === 'reverse' && (reverseMethod === 'time' || reverseMethod === 'meridian')) {

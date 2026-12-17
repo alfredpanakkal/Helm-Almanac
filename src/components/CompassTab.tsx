@@ -6,6 +6,7 @@ import {
   getSunCoordinates,
   getMoonCoordinates,
   getPlanetCoordinates,
+  getAltAz,
   norm360,
 } from '../utils/astronomy';
 import { Compass, Calculator, Info, Save, Check } from 'lucide-react';
@@ -59,6 +60,7 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
   const jdUTC = jdLocal - observer.timezone / 24;
 
   const sun = getSunCoordinates(jdUTC);
+  const sunAltitude = getAltAz(sun.gha, sun.dec, observer.lat, observer.lon).alt;
   const moon = getMoonCoordinates(jdUTC);
   const venus = getPlanetCoordinates('venus', jdUTC);
   const mars = getPlanetCoordinates('mars', jdUTC);
@@ -256,6 +258,12 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
       alert('Set valid observer coordinates before calculating.');
       return;
     }
+
+    if (NAV_STARS.some(star => star.name.toLowerCase() === ampBody.toLowerCase()) &&
+        Number.isFinite(sunAltitude) && sunAltitude >= 0 &&
+        !window.confirm(`The Sun is above the horizon (altitude ${formatAngle(sunAltitude)}). Star observations are generally impractical in daylight. Continue with this compass-error calculation anyway?`)) {
+      return;
+    }
     const decDeg = parseBoundedNumber(ampDecDeg, 0, 90);
     const decMin = parseBoundedNumber(ampDecMin, 0, 59.9999);
     const obsBearing = parseBoundedNumber(ampObsBearing, 0, 360);
@@ -365,6 +373,12 @@ export const CompassTab: React.FC<CompassTabProps> = ({ observer, azimuthTransfe
   const calculateAzimuth = () => {
     if (!isValidObserverCoordinates(observer.lat, observer.lon)) {
       alert('Set valid observer latitude and longitude before calculating.');
+      return;
+    }
+
+    if (NAV_STARS.some(star => star.name.toLowerCase() === azBody.toLowerCase()) &&
+        Number.isFinite(sunAltitude) && sunAltitude >= 0 &&
+        !window.confirm(`The Sun is above the horizon (altitude ${formatAngle(sunAltitude)}). Star observations are generally impractical in daylight. Continue with this compass-error calculation anyway?`)) {
       return;
     }
     const decDeg = parseBoundedNumber(azDecDeg, 0, 90);
