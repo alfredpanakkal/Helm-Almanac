@@ -56,7 +56,7 @@ All five PRs are open, unmerged, with no review comments or formal reviews at ta
 | 1 | Mobile usability audit | Done (audit only) | Prior mobile inspection identified selector touch target, sight form density and Almanac table scroll cue; viewport/landscape coverage remains limited |
 | 2 | Navigation and calculation usability | Done | Existing Sight Reduction already groups body/time, correction convention, reduction method, sextant observation, optional overrides and advanced corrections; reverse mode shows only required inputs. Compass inputs are bounded/validated and restore paths are implemented. PR #93 raises the two navigation selectors to 44px. CI #762 passed unit tests, type-check, build, Playwright and Lighthouse. No calculation/storage behavior changed. |
 | 3 | Almanac and star-chart mobile experience | Done | Existing main already unifies Almanac and star chart; PR #94 removes nested scroll on mobile while retaining bounded desktop catalogue scrolling. Responsive Playwright regression passed in CI #765; unit tests, type-check, production build and Lighthouse also passed. |
-| 4 | Offline reliability and download progress | Partial | PR #95 service-worker progress/download status; verify initial core cache, all essential workspaces, offline restart, retries, cache update/rollback and truthful progress |
+| 4 | Offline reliability and download progress | Done | PR #95 adds file-count progress, cache status, pause/resume/retry, current cache version and explicit activation of a waiting update. Service-worker unit tests and offline restart E2E pass. CI #811 passed unit tests, type-check, build, full Playwright suite and Lighthouse. The first-load shell/Almanac cache remains required; other lazy workspaces are downloaded in the background or manually on constrained connections. |
 | 5 | My Helm and data management | Partial | PR #96 mobile controls and backup v3 compatibility work; independently review v1/v2/v3 compatibility, restore replacement semantics, saved records and responsive UI |
 | 6 | Performance, accessibility and release | Partial | PR #97 accessibility/layout/Lighthouse budgets; five E2E failures block Lighthouse; fix and verify on mobile, desktop and both themes |
 | Final | Whole-codebase review and fixes | Not started | Create integration-to-main PR after phases; fresh-context review unavailable unless reviewer tool exists; document reviewer limitations |
@@ -124,6 +124,16 @@ Review architecture, readability, naming, race conditions, storage safety, backu
 - Review: PR diff contains only the responsive catalogue panel classes and the regression test; no calculations, data or state changed. No GitHub review comments/formal reviews.
 - Risk: test viewport coverage for the full app remains incomplete; Phase 6 will broaden responsive/theme coverage.
 
+## Phase 4 completion record
+
+- PR: https://github.com/alfredpanakkal/Helm-Almanac/pull/95
+- Merge commit on integration: `bea9b66b22f6b37960d0bc47492112e40f919afd`
+- Files: `public/sw.js`, `src/hooks/useOfflineStatus.ts`, `src/components/MyHelmTab.tsx`, `src/main.tsx`, `src/utils/networkPolicy.ts`, `tests/serviceWorker.test.ts`, `tests/networkPolicy.test.ts`, `e2e/offline.spec.ts`, `e2e/ui-ux-refinements.spec.ts`, docs.
+- TDD: explicit update-activation test failed in CI #805 before worker support was added; it then passed in CI #811.
+- Verification: CI #811 passed unit tests, TypeScript check, production build, all 34 browser tests and Lighthouse mobile audit. The browser suite exercised offline workspace download and offline reload.
+- Review: no review comments/formal review submissions. Manual source review found no API/JSON runtime caching; update activation is explicit; existing shell installation rollback retained.
+- Risk: offline progress is file-count based, not byte based, because reliable byte totals are unavailable. Optional workspaces are not downloaded automatically on 2G/data-saving connections; the user can start the download manually.
+
 ## Current execution pointer
 
-Phase 3 is complete. PR #94 was squash-merged into `build/integration` as `1363c5c9a3c350871a8b23895ebad0fa36c11c5b`. Phases 2–3 are complete; Phase 4 is next. Do not touch `main` until final review passes.
+Phase 4 is complete. PR #95 was squash-merged into `build/integration` as `bea9b66b22f6b37960d0bc47492112e40f919afd`. Phases 2–4 are complete; Phase 5 is next. Do not touch `main` until final review passes.
