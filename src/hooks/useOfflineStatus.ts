@@ -20,6 +20,23 @@ const INITIAL_STATUS: OfflineDownloadStatus = {
   version: '',
 };
 
+export function createControllerChangeHandler(
+  hadController: boolean,
+  isControlled: () => boolean,
+  reload: () => void,
+  requestStatus: () => void,
+) {
+  let hasController = hadController;
+  return () => {
+    if (hasController) {
+      reload();
+      return;
+    }
+    hasController = isControlled();
+    requestStatus();
+  };
+}
+
 export function useOfflineStatus() {
   const [status, setStatus] = useState<OfflineDownloadStatus>(INITIAL_STATUS);
   const [updateAvailable, setUpdateAvailable] = useState(false);
@@ -66,13 +83,12 @@ export function useOfflineStatus() {
         if (!disposed) setStatus(current => ({ ...current, state: 'failed', failed: Math.max(1, current.failed) }));
       }
     };
-    const handleControllerChange = () => {
-      if (hadController) {
-        window.location.reload();
-        return;
-      }
-      void requestStatus();
-    };
+    const handleControllerChange = createControllerChangeHandler(
+      hadController,
+      () => Boolean(navigator.serviceWorker.controller),
+      () => window.location.reload(),
+      () => { void requestStatus(); },
+    );
 
     navigator.serviceWorker.addEventListener('message', handleMessage);
     navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange);
