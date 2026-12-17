@@ -41,7 +41,8 @@ test('star catalogue uses page scrolling on mobile and contained scrolling on de
 
   const catalogue = page.getByRole('heading', { name: 'Stars Catalogue' }).locator('..');
   const starList = catalogue.locator('div.divide-y');
-  await expect(starList.getByRole('button')).toHaveCount(30);
+  // The currently selected star is displayed in the detail panel, not repeated in the catalogue list.
+  await expect(starList.getByRole('button')).toHaveCount(29);
   await expect(starList).toHaveCSS('overflow-y', 'visible');
 
   const lastStar = starList.getByRole('button').last();
