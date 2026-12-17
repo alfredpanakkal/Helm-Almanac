@@ -16,6 +16,25 @@ test('mobile observer summary opens the existing position and time editor', asyn
   await summary.click();
   await expect(editor).toBeHidden();
 });
+
+test('mobile navigation tool selectors meet the 44px touch target', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+
+  await page.getByRole('button', { name: 'Navigation', exact: true }).click();
+
+  const navigationTools = page.getByRole('navigation', { name: 'Navigation tools' });
+  const selectors = [
+    navigationTools.getByRole('button', { name: 'Compass Error' }),
+    navigationTools.getByRole('button', { name: 'Sight Reduction' }),
+  ];
+
+  for (const selector of selectors) {
+    await expect(selector).toBeVisible();
+    await expect(selector).toHaveCSS('min-height', '44px');
+  }
+});
+
 test('waypoint selection and deletion are separate keyboard-accessible actions', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#tab-almanac')).toBeVisible();
