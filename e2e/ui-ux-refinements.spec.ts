@@ -77,17 +77,20 @@ test('My Helm backup and section controls meet 44px mobile touch targets', async
 test('selected star filters maintain accessible contrast in light and dark themes', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  const filter = page.getByRole('button', { name: 'Above Horizon Only' });
 
-  if (await filter.getAttribute('aria-pressed') !== 'true') await filter.click();
+  const setTheme = async (theme: 'light' | 'dark') => {
+    await page.getByRole('button', { name: 'Open My Helm' }).click();
+    await page.getByLabel('Appearance theme').selectOption(theme);
+    await page.getByRole('button', { name: 'Almanac', exact: true }).click();
+  };
 
-  const contrastRatio = () => filter.evaluate(element => {
+  const contrastRatio = (filter: ReturnType<typeof page.getByRole>) => filter.evaluate(element => {
     const channel = (value: number) => {
       const normalized = value / 255;
       return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
     };
     const luminance = (color: string) => {
-      const values = color.match(/[\d.]+/g)?.slice(0, 3).map(Number) ?? [0, 0, 0];
+      const values = color.match(/[\\d.]+/g)?.slice(0, 3).map(Number) ?? [0, 0, 0];
       return 0.2126 * channel(values[0]) + 0.7152 * channel(values[1]) + 0.0722 * channel(values[2]);
     };
     const style = getComputedStyle(element);
@@ -96,9 +99,15 @@ test('selected star filters maintain accessible contrast in light and dark theme
     return (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05);
   });
 
-  expect(await contrastRatio()).toBeGreaterThanOrEqual(4.5);
-  await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
-  expect(await contrastRatio()).toBeGreaterThanOrEqual(4.5);
+  await setTheme('light');
+  let filter = page.getByRole('button', { name: 'Above Horizon Only' });
+  if (await filter.getAttribute('aria-pressed') !== 'true') await filter.click();
+  expect(await contrastRatio(filter)).toBeGreaterThanOrEqual(4.5);
+
+  await setTheme('dark');
+  filter = page.getByRole('button', { name: 'Above Horizon Only' });
+  if (await filter.getAttribute('aria-pressed') !== 'true') await filter.click();
+  expect(await contrastRatio(filter)).toBeGreaterThanOrEqual(4.5);
 });
 
 test('mobile observer summary accessible name includes its visible date and position', async ({ page }) => {
