@@ -156,11 +156,6 @@ Review architecture, readability, naming, race conditions, storage safety, backu
 - Risk: Lighthouse runs once per CI job; scores can vary with runner conditions. Budgets are guardrails rather than a guarantee of identical field performance.
 - Verification limitation: manual preview interaction could not be run because the connected browser required its originating context and Firecrawl credits were exhausted. Local clone/dependency install/test/lint/build were also unavailable because outbound DNS/network access is unavailable; CI is the verification evidence.
 
-## Current execution pointer
-
-Phases 0–6 are complete on `build/integration`. PR #97 was squash-merged as `f3c9cc1e860e9810d7c1d97323c9d30ee3a96bd3`. Proceed to the final whole-codebase review PR from `build/integration` to `main`; do not merge it until review findings are recorded, fixed and verified.
-
-
 ## Final review status
 
 - Integration head after Phase 6: `f3c9cc1e860e9810d7c1d97323c9d30ee3a96bd3`.
