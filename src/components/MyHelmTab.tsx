@@ -369,7 +369,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
             >
               <Download className="w-3.5 h-3.5" /> Export backup
             </button>
-            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] text-xs font-mono text-[var(--ink)] hover:border-[var(--brass)] cursor-pointer">
+            <label className="min-h-11 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] text-xs font-mono text-[var(--ink)] hover:border-[var(--brass)] cursor-pointer">
               <Upload className="w-3.5 h-3.5" /> Import backup
               <input type="file" accept="application/json,.json" className="sr-only" onChange={handleImportBackup} />
             </label>
