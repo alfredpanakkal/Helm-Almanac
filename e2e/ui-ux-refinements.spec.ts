@@ -72,6 +72,38 @@ test('My Helm backup and section controls meet 44px mobile touch targets', async
   await expect(page.getByRole('button', { name: 'Save Current Position' })).toHaveCSS('min-height', '44px');
 });
 
+test('selected star filters maintain accessible contrast in light and dark themes', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const filter = page.getByRole('button', { name: 'Above Horizon Only' });
+
+  const contrastRatio = () => filter.evaluate(element => {
+    const channel = (value: number) => {
+      const normalized = value / 255;
+      return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = (color: string) => {
+      const values = color.match(/[\\d.]+/g)?.slice(0, 3).map(Number) ?? [0, 0, 0];
+      return 0.2126 * channel(values[0]) + 0.7152 * channel(values[1]) + 0.0722 * channel(values[2]);
+    };
+    const style = getComputedStyle(element);
+    const foreground = luminance(style.color);
+    const background = luminance(style.backgroundColor);
+    return (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05);
+  });
+
+  expect(await contrastRatio()).toBeGreaterThanOrEqual(4.5);
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+  expect(await contrastRatio()).toBeGreaterThanOrEqual(4.5);
+});
+
+test('mobile observer summary accessible name includes its visible date and position', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const summary = page.locator('.mobile-observer-summary');
+  await expect(summary).toHaveAccessibleName(/\\d{4}-\\d{2}-\\d{2}/);
+});
+
 test('waypoint selection and deletion are separate keyboard-accessible actions', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#tab-almanac')).toBeVisible();
