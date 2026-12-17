@@ -104,6 +104,28 @@ test('mobile observer summary accessible name includes its visible date and posi
   await expect(summary).toHaveAccessibleName(/\d{4}-\d{2}-\d{2}/);
 });
 
+test('initial Almanac hydration keeps the application footer layout stable', async ({ page }) => {
+  await page.addInitScript(() => {
+    const shifts: number[] = [];
+    (window as Window & { __layoutShifts: number[] }).__layoutShifts = shifts;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as Array<PerformanceEntry & { hadRecentInput?: boolean; value?: number }>) {
+        if (!entry.hadRecentInput && typeof entry.value === 'number') shifts.push(entry.value);
+      }
+    }).observe({ type: 'layout-shift', buffered: true });
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.getByText('Sky View (Stereographic Polar Projection)')).toBeVisible();
+  await page.waitForTimeout(500);
+
+  const cumulativeLayoutShift = await page.evaluate(() =>
+    (window as Window & { __layoutShifts: number[] }).__layoutShifts.reduce((total, value) => total + value, 0)
+  );
+  expect(cumulativeLayoutShift).toBeLessThan(0.1);
+});
+
 test('waypoint selection and deletion are separate keyboard-accessible actions', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#tab-almanac')).toBeVisible();
