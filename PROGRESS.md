@@ -58,8 +58,8 @@ All five PRs are open, unmerged, with no review comments or formal reviews at ta
 | 3 | Almanac and star-chart mobile experience | Done | Existing main already unifies Almanac and star chart; PR #94 removes nested scroll on mobile while retaining bounded desktop catalogue scrolling. Responsive Playwright regression passed in CI #765; unit tests, type-check, production build and Lighthouse also passed. |
 | 4 | Offline reliability and download progress | Done | PR #95 adds file-count progress, cache status, pause/resume/retry, current cache version and explicit activation of a waiting update. Service-worker unit tests and offline restart E2E pass. CI #811 passed unit tests, type-check, build, full Playwright suite and Lighthouse. The first-load shell/Almanac cache remains required; other lazy workspaces are downloaded in the background or manually on constrained connections. |
 | 5 | My Helm and data management | Done | PR #96 brings My Helm backup/export/import, section controls, primary actions, restore and deviation-card controls to 44px touch targets. Backup v3 includes Sight Reduction defaults; v1/v2 remain compatible and preserve fields introduced later. CI #814 passed unit tests, type-check, build, full Playwright suite and Lighthouse. |
-| 6 | Performance, accessibility and release | Partial | PR #97 accessibility/layout/Lighthouse budgets; five E2E failures block Lighthouse; fix and verify on mobile, desktop and both themes |
-| Final | Whole-codebase review and fixes | Not started | Create integration-to-main PR after phases; fresh-context review unavailable unless reviewer tool exists; document reviewer limitations |
+| 6 | Performance, accessibility and release | Done | PR #97 merged as `f3c9cc1e860e9810d7c1d97323c9d30ee3a96bd3`; CI #817 passed unit tests, type-check, build, offline/constrained-network Playwright and Lighthouse; Cloudflare preview deployed. Manual preview browser smoke test remains unverified because browser access was unavailable and Firecrawl credits were exhausted. |
+| Final | Whole-codebase review and fixes | Partial | Phase PRs are integrated. Open integration-to-main PR after recording review findings; no independent reviewer/subagent or `/code-review`/`/security-review` command is available in this runtime. Local checkout/build and manual preview browser verification are also unavailable. |
 
 ## Approved phase plan and verification
 
@@ -158,3 +158,26 @@ Review architecture, readability, naming, race conditions, storage safety, backu
 ## Current execution pointer
 
 Phases 0–6 are complete on `build/integration`. PR #97 was squash-merged as `f3c9cc1e860e9810d7c1d97323c9d30ee3a96bd3`. Proceed to the final whole-codebase review PR from `build/integration` to `main`; do not merge it until review findings are recorded, fixed and verified.
+
+
+## Phase 6 completion record
+
+- PR: https://github.com/alfredpanakkal/Helm-Almanac/pull/97
+- Merge commit on integration: `f3c9cc1e860e9810d7c1d97323c9d30ee3a96bd3`
+- Files: `src/App.tsx`, `src/components/StarChartTab.tsx`, `e2e/offline.spec.ts`, `e2e/ui-ux-refinements.spec.ts`, `lighthouserc.json`.
+- Verification: GitHub Actions run #817 succeeded. Dependency installation, unit tests, TypeScript check, production build, Playwright offline/constrained-network browser suite, Lighthouse mobile audit and report upload all passed.
+- Preview: Cloudflare Workers preview deployment reported Deployed at https://ddf664d1-helm-almanac.alfredpanakkal.workers.dev.
+- Review: no formal GitHub reviews or inline review threads. PR diff inspected. No calculation formulas, storage keys, backup formats or service-worker cache semantics changed in Phase 6.
+- Limitations: manual interaction against the deployed preview could not be run because the connected browser required its originating context and Firecrawl rejected the request due exhausted credits. Local clone/dependency install/test/lint/build were also unavailable because outbound DNS/network access is unavailable in this runtime; CI is the verification evidence.
+- Phase 6 complete.
+
+## Final review status
+
+- Integration head after Phase 6: `f3c9cc1e860e9810d7c1d97323c9d30ee3a96bd3`.
+- Scope reviewed so far: repository instructions and architecture, README, build scripts/CI, data/storage documentation, backup validation/restore, service-worker cache boundaries/progress, offline status hook, Phase 6 application shell/star chart changes, and the Phase 6 E2E/Lighthouse changes.
+- No Critical or Major code finding identified in the inspected surfaces. See `REVIEW_FINDINGS.md` for verification limitations.
+- Independent fresh-context review and complete local codebase/test review remain unavailable in this runtime. Do not merge the integration PR to `main` until those gaps are resolved and its CI/preview checks pass.
+
+## Current execution pointer
+
+Phase 6 is complete and PR #97 is squash-merged into `build/integration`. The next step is the integration-to-main review PR. Keep `main` unchanged until whole-codebase review, final CI and preview verification are complete.
