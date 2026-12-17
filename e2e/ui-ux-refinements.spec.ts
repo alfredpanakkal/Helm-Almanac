@@ -102,6 +102,7 @@ test('mobile observer summary accessible name includes its visible date and posi
   await page.goto('/');
   const summary = page.locator('.mobile-observer-summary');
   await expect(summary).toHaveAccessibleName(/\d{4}-\d{2}-\d{2}/);
+  await expect(summary).toHaveAttribute('title', 'Edit observation date, time and position');
 });
 
 test('initial Almanac hydration keeps the application footer layout stable', async ({ page }) => {
