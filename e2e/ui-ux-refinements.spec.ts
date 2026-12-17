@@ -4,7 +4,7 @@ test('mobile observer summary opens the existing position and time editor', asyn
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
 
-  const summary = page.getByRole('button', { name: 'Edit observation date, time and position' });
+  const summary = page.locator('.mobile-observer-summary');
   const editor = page.locator('#mobile-observer-editor');
   await expect(summary).toBeVisible();
   await expect(editor).toBeHidden();
@@ -74,6 +74,63 @@ test('My Helm backup and section controls meet 44px mobile touch targets', async
   await expect(page.getByRole('button', { name: 'Save Current Position' })).toHaveCSS('min-height', '44px');
 });
 
+test('selected star filters maintain accessible contrast in light and dark themes', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const filter = page.getByRole('button', { name: 'Above Horizon Only' });
+
+  if (await filter.getAttribute('aria-pressed') !== 'true') await filter.click();
+
+  const contrastRatio = () => filter.evaluate(element => {
+    const channel = (value: number) => {
+      const normalized = value / 255;
+      return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = (color: string) => {
+      const values = color.match(/[\d.]+/g)?.slice(0, 3).map(Number) ?? [0, 0, 0];
+      return 0.2126 * channel(values[0]) + 0.7152 * channel(values[1]) + 0.0722 * channel(values[2]);
+    };
+    const style = getComputedStyle(element);
+    const foreground = luminance(style.color);
+    const background = luminance(style.backgroundColor);
+    return (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05);
+  });
+
+  expect(await contrastRatio()).toBeGreaterThanOrEqual(4.5);
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+  expect(await contrastRatio()).toBeGreaterThanOrEqual(4.5);
+});
+
+test('mobile observer summary accessible name includes its visible date and position', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const summary = page.locator('.mobile-observer-summary');
+  await expect(summary).toHaveAccessibleName(/\d{4}-\d{2}-\d{2}/);
+  await expect(summary).toHaveAttribute('title', 'Edit observation date, time and position');
+});
+
+test('initial Almanac hydration keeps the application footer layout stable', async ({ page }) => {
+  await page.addInitScript(() => {
+    const shifts: number[] = [];
+    (window as Window & { __layoutShifts: number[] }).__layoutShifts = shifts;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as Array<PerformanceEntry & { hadRecentInput?: boolean; value?: number }>) {
+        if (!entry.hadRecentInput && typeof entry.value === 'number') shifts.push(entry.value);
+      }
+    }).observe({ type: 'layout-shift', buffered: true });
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.getByText('Sky View (Stereographic Polar Projection)')).toBeVisible();
+  await page.waitForTimeout(500);
+
+  const cumulativeLayoutShift = await page.evaluate(() =>
+    (window as Window & { __layoutShifts: number[] }).__layoutShifts.reduce((total, value) => total + value, 0)
+  );
+  expect(cumulativeLayoutShift).toBeLessThan(0.1);
+});
+
 test('waypoint selection and deletion are separate keyboard-accessible actions', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#tab-almanac')).toBeVisible();
@@ -135,7 +192,8 @@ test('observer header labels local time and explicit UTC offset', async ({ page 
 test('mobile observer summary displays the configured UTC offset', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  const summary = page.getByRole('button', { name: 'Edit observation date, time and position' });
+  const summary = page.locator('.mobile-observer-summary');
+  await expect(summary).toHaveAccessibleName(/\d{4}-\d{2}-\d{2}.*UTC[+-]\d{2}:\d{2}.*[NS].*[EW]/);
   await expect(summary).toContainText('UTC+05:30');
   await summary.click();
   await page.locator('#observer-timezone').selectOption('-4');
