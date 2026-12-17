@@ -1,17 +1,18 @@
-import { STORAGE_KEYS, notifyLocalDataChange, loadSavedPositions, loadSavedCalculations, loadRecentHistory, loadVessels, loadUserPreferences, loadDeviationCards, loadActiveDeviationCardId } from './localStore';
+import { STORAGE_KEYS, notifyLocalDataChange, loadSavedPositions, loadSavedCalculations, loadRecentHistory, loadVessels, loadUserPreferences, loadDeviationCards, loadActiveDeviationCardId, loadSightCalculationDefaults } from './localStore';
 import { loadCachedObserver } from './storage';
 import { isValidObserverCoordinates, isValidUtcOffset, isValidDateString, isValidTimeString } from './inputValidation';
 
-export const LOCAL_BACKUP_VERSION = 2;
+export const LOCAL_BACKUP_VERSION = 3;
 const LEGACY_BACKUP_KEYS = [STORAGE_KEYS.OBSERVER, STORAGE_KEYS.LEGACY_WAYPOINTS, STORAGE_KEYS.POSITIONS, STORAGE_KEYS.CALCULATIONS, STORAGE_KEYS.HISTORY, STORAGE_KEYS.VESSELS, STORAGE_KEYS.PREFERENCES] as const;
-const BACKUP_KEYS = [...LEGACY_BACKUP_KEYS, STORAGE_KEYS.DEVIATION_CARDS, STORAGE_KEYS.ACTIVE_DEVIATION_CARD] as const;
+const VERSION_2_BACKUP_KEYS = [...LEGACY_BACKUP_KEYS, STORAGE_KEYS.DEVIATION_CARDS, STORAGE_KEYS.ACTIVE_DEVIATION_CARD] as const;
+const BACKUP_KEYS = [...VERSION_2_BACKUP_KEYS, STORAGE_KEYS.SIGHT_CALCULATION_DEFAULTS] as const;
 type BackupData = Partial<Record<(typeof BACKUP_KEYS)[number], unknown>>;
 function isRecord(value: unknown): value is Record<string, unknown> { return Boolean(value) && typeof value === 'object' && !Array.isArray(value); }
 
 export function validateLocalBackup(value: unknown): value is { version: number; exportedAt: string; data: BackupData } {
-  if (!isRecord(value) || (value.version !== 1 && value.version !== LOCAL_BACKUP_VERSION) || typeof value.exportedAt !== 'string' || !isRecord(value.data)) return false;
+  if (!isRecord(value) || (value.version !== 1 && value.version !== 2 && value.version !== LOCAL_BACKUP_VERSION) || typeof value.exportedAt !== 'string' || !isRecord(value.data)) return false;
   const data = value.data as BackupData;
-  const allowedKeys: readonly string[] = value.version === 1 ? LEGACY_BACKUP_KEYS : BACKUP_KEYS;
+  const allowedKeys: readonly string[] = value.version === 1 ? LEGACY_BACKUP_KEYS : value.version === 2 ? VERSION_2_BACKUP_KEYS : BACKUP_KEYS;
   if (Object.keys(data).some(key => !allowedKeys.includes(key))) return false;
   const validType = (item: Record<string, unknown>) => ['almanac', 'compass', 'sight', 'star'].includes(String(item.type));
   const validPositions = (items: unknown[]) => items.every(item => isRecord(item) &&
@@ -51,6 +52,13 @@ export function validateLocalBackup(value: unknown): value is { version: number;
   if (data[STORAGE_KEYS.DEVIATION_CARDS] !== undefined &&
       (!Array.isArray(data[STORAGE_KEYS.DEVIATION_CARDS]) || !validDeviationCards(data[STORAGE_KEYS.DEVIATION_CARDS] as unknown[]))) return false;
   if (data[STORAGE_KEYS.ACTIVE_DEVIATION_CARD] !== undefined && typeof data[STORAGE_KEYS.ACTIVE_DEVIATION_CARD] !== 'string') return false;
+  if (data[STORAGE_KEYS.SIGHT_CALCULATION_DEFAULTS] !== undefined) {
+    const defaults = data[STORAGE_KEYS.SIGHT_CALCULATION_DEFAULTS];
+    if (!isRecord(defaults) ||
+        !Number.isFinite(defaults.heightOfEyeMeters) || Number(defaults.heightOfEyeMeters) < 0 || Number(defaults.heightOfEyeMeters) > 200 ||
+        !Number.isFinite(defaults.indexCorrectionMinutes) || Number(defaults.indexCorrectionMinutes) < -120 || Number(defaults.indexCorrectionMinutes) > 120) return false;
+  }
+
   if (typeof data[STORAGE_KEYS.ACTIVE_DEVIATION_CARD] === 'string' && data[STORAGE_KEYS.ACTIVE_DEVIATION_CARD] &&
       Array.isArray(data[STORAGE_KEYS.DEVIATION_CARDS]) &&
       !(data[STORAGE_KEYS.DEVIATION_CARDS] as Array<{ id: string }>).some(card => card.id === data[STORAGE_KEYS.ACTIVE_DEVIATION_CARD])) return false;
@@ -72,7 +80,8 @@ export function createLocalBackup(): string {
     [STORAGE_KEYS.VESSELS]: loadVessels(),
     [STORAGE_KEYS.PREFERENCES]: loadUserPreferences(),
     [STORAGE_KEYS.DEVIATION_CARDS]: loadDeviationCards(),
-    [STORAGE_KEYS.ACTIVE_DEVIATION_CARD]: loadActiveDeviationCardId()
+    [STORAGE_KEYS.ACTIVE_DEVIATION_CARD]: loadActiveDeviationCardId(),
+    [STORAGE_KEYS.SIGHT_CALCULATION_DEFAULTS]: loadSightCalculationDefaults()
   };
   const observer = loadCachedObserver();
   if (observer) data[STORAGE_KEYS.OBSERVER] = observer;
@@ -93,7 +102,7 @@ export function restoreLocalBackup(serialized: string, storage: Pick<Storage, 'g
   if (!validateLocalBackup(parsed)) throw new Error('This backup is invalid or uses an unsupported version.');
   const previous = new Map<string, string | null>();
   // Version 1 backups predate deviation cards. Do not erase cards already on this device when restoring one.
-  const restoreKeys = parsed.version === 1 ? LEGACY_BACKUP_KEYS : BACKUP_KEYS;
+  const restoreKeys = parsed.version === 1 ? LEGACY_BACKUP_KEYS : parsed.version === 2 ? VERSION_2_BACKUP_KEYS : BACKUP_KEYS;
   const updates = restoreKeys.map(key => [key, parsed.data[key]] as const);
   try {
     for (const [key, value] of updates) {
