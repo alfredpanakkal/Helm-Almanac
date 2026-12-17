@@ -365,11 +365,11 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
             <button
               type="button"
               onClick={handleExportBackup}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] text-xs font-mono text-[var(--ink)] hover:border-[var(--brass)] cursor-pointer"
+              className="min-h-11 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] text-xs font-mono text-[var(--ink)] hover:border-[var(--brass)] cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" /> Export backup
             </button>
-            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] text-xs font-mono text-[var(--ink)] hover:border-[var(--brass)] cursor-pointer">
+            <label className="min-h-11 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] text-xs font-mono text-[var(--ink)] hover:border-[var(--brass)] cursor-pointer">
               <Upload className="w-3.5 h-3.5" /> Import backup
               <input type="file" accept="application/json,.json" className="sr-only" onChange={handleImportBackup} />
             </label>
@@ -400,7 +400,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
               <button
                 key={tab.id}
                 onClick={() => setActiveSection(tab.id as any)} aria-pressed={isActive}
-                className={`flex items-center gap-1.5 px-3 py-2 text-xs font-serif font-medium border-b-2 cursor-pointer transition-all shrink-0 ${
+                className={`min-h-11 flex items-center gap-1.5 px-3 py-2 text-xs font-serif font-medium border-b-2 cursor-pointer transition-all shrink-0 ${
                   isActive
                     ? 'border-[var(--brass)] text-[var(--brass)] font-semibold'
                     : 'border-transparent text-[var(--ink-soft)] hover:text-[var(--ink)] hover:border-[var(--line)]'
@@ -428,7 +428,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
             </div>
             <button
               onClick={handleOpenAddCurrentPosition}
-              className="text-xs font-mono px-3 py-1.5 bg-[var(--brass)] text-amber-950 font-semibold rounded-lg hover:opacity-90 transition-opacity flex items-center gap-1.5 cursor-pointer"
+              className="min-h-11 text-xs font-mono px-3 py-1.5 bg-[var(--brass)] text-amber-950 font-semibold rounded-lg hover:opacity-90 transition-opacity flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Save Current Position</span>
@@ -473,7 +473,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                     <div className="flex items-center gap-1.5">
                       <button
                         onClick={() => handleApplyPosition(pos)}
-                        className="px-2 py-1 bg-[var(--brass)] text-amber-950 font-semibold rounded text-[10px] hover:opacity-90 transition-opacity cursor-pointer"
+                        className="min-h-11 px-2 py-1 bg-[var(--brass)] text-amber-950 font-semibold rounded text-[10px] hover:opacity-90 transition-opacity cursor-pointer"
                         title="Set as Observer Position"
                       >
                         Apply Position
@@ -540,7 +540,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                           setLocalFeedback(`Restored inputs for ${calc.title}`);
                           setTimeout(() => setLocalFeedback(null), 2500);
                         }}
-                        className="px-2 py-1 bg-[var(--paper)] border border-[var(--line)] hover:border-[var(--brass)] rounded text-[10px] font-mono text-[var(--ink)] cursor-pointer"
+                        className="min-h-11 px-2 py-1 bg-[var(--paper)] border border-[var(--line)] hover:border-[var(--brass)] rounded text-[10px] font-mono text-[var(--ink)] cursor-pointer"
                         title="Restore the saved calculation inputs"
                       >
                         Restore Inputs
