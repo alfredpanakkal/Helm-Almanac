@@ -371,7 +371,7 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
           </div>
         </div>
 
-        <div className="instrument-panel p-4 sm:p-5 shadow-none flex-1 flex flex-col min-h-[400px] md:min-h-[460px]">
+        <div className="instrument-panel p-4 sm:p-5 shadow-none flex flex-col md:flex-1 md:min-h-[460px]">
           <h2 className="instrument-section-heading mb-3 flex items-center gap-1">
             <Sparkles className="w-3.5 h-3.5" /> Stars Catalogue
           </h2>
@@ -397,9 +397,10 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
               <button
                 aria-pressed={filterVisible}
                 onClick={() => setFilterVisible(!filterVisible)}
+                style={filterVisible ? { color: 'var(--on-primary)' } : undefined}
                 className={`min-h-11 text-[10px] font-mono px-3 py-2 rounded border cursor-pointer transition-all flex items-center gap-1 ${
                   filterVisible
-                    ? "bg-[var(--brass)] text-[color:var(--on-primary)] border-[var(--brass)]"
+                    ? "bg-[var(--brass)] border-[var(--brass)]"
                     : "bg-[var(--paper-dim)] border-[var(--line)] text-[var(--ink-soft)]"
                 }`}
               >
@@ -410,7 +411,7 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
           </div>
 
           {/* Star list elements */}
-          <div className="flex-1 overflow-y-auto divide-y divide-[var(--line)] pr-1 scrollbar-thin">
+          <div className="divide-y divide-[var(--line)] pr-1 scrollbar-thin md:flex-1 md:overflow-y-auto">
             {sortedListItems.map((star) => {
               const isSelected = selectedStarName === star.name;
               return (

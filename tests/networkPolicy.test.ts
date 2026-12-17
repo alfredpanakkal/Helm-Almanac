@@ -9,11 +9,15 @@ describe('optional feature prefetch network policy', () => {
     }
   });
 
-  it('does not prefetch on 2G, slow-2G or unknown connections', () => {
-    for (const effectiveType of ['slow-2g', '2g', undefined]) {
+  it('does not prefetch on 2G or slow-2G connections', () => {
+    for (const effectiveType of ['slow-2g', '2g']) {
       assert.equal(shouldPrefetchFeatureAssets({ effectiveType, saveData: false }, true), false);
     }
-    assert.equal(shouldPrefetchFeatureAssets(undefined, true), false);
+  });
+
+  it('allows prefetch when the browser does not expose connection quality', () => {
+    assert.equal(shouldPrefetchFeatureAssets(undefined, true), true);
+    assert.equal(shouldPrefetchFeatureAssets({ saveData: false }, true), true);
   });
 
   it('respects data saver and offline state', () => {

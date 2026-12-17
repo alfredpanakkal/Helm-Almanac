@@ -4,7 +4,7 @@ Helm Almanac is a React single-page application. Vite builds the browser assets;
 
 ## Runtime flow
 
-`src/main.tsx` mounts `App` inside React Strict Mode and loads the global stylesheet. Outside localhost, it registers `public/sw.js` after the page loads.
+`src/main.tsx` mounts `App` inside React Strict Mode and loads the global stylesheet. Outside localhost, it registers `public/sw.js` after the page loads. The worker precaches the app shell and Almanac during installation, then downloads lazy workspace assets in the background when the browser is online and does not explicitly request data saving. My Helm → Preferences shows per-file progress and supports pause, resume and retry. Browsers reporting 2G or data-saving mode can start the download manually.
 
 `src/App.tsx` owns the active tab, selected star and observer position. It reads the initial tab and observer from browser storage, then saves changes. It also applies the saved theme preference and updates the UTC clock.
 
@@ -44,7 +44,7 @@ Tailwind CSS v4 is compiled through the Vite plugin. Shared theme tokens and uti
 
 The browser provides geolocation, local storage, the system colour preference and service-worker support. Geolocation uses the browser API and requires permission. The application does not call an IP location service.
 
-The application makes no calculation API requests. Its configured font stacks use locally available/system fonts and do not require a font service. The About and feedback views link to GitHub, but do not send local observer or saved-record data.
+The application makes no calculation API requests. Its configured font stacks use locally available/system fonts and do not require a font service. The service worker caches only same-origin static application resources; it does not cache API responses, JSON data or guide pages. Offline download progress counts cached files rather than bytes because reliable byte totals are not guaranteed by the Cache API. The About and feedback views link to GitHub, but do not send local observer or saved-record data.
 
 ## Build and hosting
 

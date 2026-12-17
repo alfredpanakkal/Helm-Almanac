@@ -34,6 +34,7 @@ import { formatNautical, degToDMS, dmsToDeg } from '../utils/astronomy';
 import { createLocalBackup, restoreLocalBackup } from '../utils/backup';
 import { loadCachedObserver } from '../utils/storage';
 import { useDialogFocus } from '../hooks/useDialogFocus';
+import { useOfflineStatus } from '../hooks/useOfflineStatus';
 import { DeviationCardChart } from './DeviationCardChart';
 import { 
   Anchor, 
@@ -53,6 +54,8 @@ import {
   CheckCircle2,
   Download,
   Upload,
+  Pause,
+  RefreshCw,
   X
 } from 'lucide-react';
 
@@ -68,6 +71,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
   onRestoreCalculation,
 }) => {
   const [activeSection, setActiveSection] = useState<'positions' | 'calculations' | 'deviation' | 'history' | 'vessels' | 'preferences'>('positions');
+  const { status: offlineStatus, updateAvailable, applyUpdate, start: startOfflineDownload, pause: pauseOfflineDownload, resume: resumeOfflineDownload, retry: retryOfflineDownload } = useOfflineStatus();
   
   // Data state
   const [positions, setPositions] = useState<SavedPosition[]>([]);
@@ -361,11 +365,11 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
             <button
               type="button"
               onClick={handleExportBackup}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] text-xs font-mono text-[var(--ink)] hover:border-[var(--brass)] cursor-pointer"
+              className="min-h-11 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] text-xs font-mono text-[var(--ink)] hover:border-[var(--brass)] cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" /> Export backup
             </button>
-            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] text-xs font-mono text-[var(--ink)] hover:border-[var(--brass)] cursor-pointer">
+            <label className="min-h-11 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] text-xs font-mono text-[var(--ink)] hover:border-[var(--brass)] cursor-pointer">
               <Upload className="w-3.5 h-3.5" /> Import backup
               <input type="file" accept="application/json,.json" className="sr-only" onChange={handleImportBackup} />
             </label>
@@ -396,7 +400,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
               <button
                 key={tab.id}
                 onClick={() => setActiveSection(tab.id as any)} aria-pressed={isActive}
-                className={`flex items-center gap-1.5 px-3 py-2 text-xs font-serif font-medium border-b-2 cursor-pointer transition-all shrink-0 ${
+                className={`min-h-11 flex items-center gap-1.5 px-3 py-2 text-xs font-serif font-medium border-b-2 cursor-pointer transition-all shrink-0 ${
                   isActive
                     ? 'border-[var(--brass)] text-[var(--brass)] font-semibold'
                     : 'border-transparent text-[var(--ink-soft)] hover:text-[var(--ink)] hover:border-[var(--line)]'
@@ -424,7 +428,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
             </div>
             <button
               onClick={handleOpenAddCurrentPosition}
-              className="text-xs font-mono px-3 py-1.5 bg-[var(--brass)] text-amber-950 font-semibold rounded-lg hover:opacity-90 transition-opacity flex items-center gap-1.5 cursor-pointer"
+              className="min-h-11 text-xs font-mono px-3 py-1.5 bg-[var(--brass)] text-amber-950 font-semibold rounded-lg hover:opacity-90 transition-opacity flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Save Current Position</span>
@@ -469,7 +473,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                     <div className="flex items-center gap-1.5">
                       <button
                         onClick={() => handleApplyPosition(pos)}
-                        className="px-2 py-1 bg-[var(--brass)] text-amber-950 font-semibold rounded text-[10px] hover:opacity-90 transition-opacity cursor-pointer"
+                        className="min-h-11 px-2 py-1 bg-[var(--brass)] text-amber-950 font-semibold rounded text-[10px] hover:opacity-90 transition-opacity cursor-pointer"
                         title="Set as Observer Position"
                       >
                         Apply Position
@@ -478,7 +482,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                         onClick={() => {
                           if (window.confirm(`Delete saved position "${pos.name}"?`)) deletePosition(pos.id);
                         }}
-                        className="p-1 text-red-400 hover:text-red-600 transition-colors cursor-pointer"
+                        className="min-h-11 min-w-11 flex items-center justify-center p-1 text-red-400 hover:text-red-600 transition-colors cursor-pointer"
                         title="Delete position"
                         aria-label={`Delete saved position ${pos.name}`}
                       >
@@ -536,7 +540,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                           setLocalFeedback(`Restored inputs for ${calc.title}`);
                           setTimeout(() => setLocalFeedback(null), 2500);
                         }}
-                        className="px-2 py-1 bg-[var(--paper)] border border-[var(--line)] hover:border-[var(--brass)] rounded text-[10px] font-mono text-[var(--ink)] cursor-pointer"
+                        className="min-h-11 px-2 py-1 bg-[var(--paper)] border border-[var(--line)] hover:border-[var(--brass)] rounded text-[10px] font-mono text-[var(--ink)] cursor-pointer"
                         title="Restore the saved calculation inputs"
                       >
                         Restore Inputs
@@ -607,7 +611,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
 180, 0.0E
 225, 0.0E
 270, 0.0E
-315, 0.0E`); }} className="w-full rounded-lg bg-[var(--brass)] text-white px-3 py-2 text-xs font-mono"><Plus className="inline w-3.5 h-3.5 mr-1"/>New deviation card</button>
+315, 0.0E`); }} className="min-h-11 w-full rounded-lg bg-[var(--brass)] text-white px-3 py-2 text-xs font-mono"><Plus className="inline w-3.5 h-3.5 mr-1"/>New deviation card</button>
             </div>
           </div>
           {deviationCards.length === 0 && <p className="text-xs text-[var(--ink-soft)] border border-dashed border-[var(--line)] rounded-lg p-4 text-center">No saved deviation cards yet. Create one using the editor below.</p>}
@@ -617,8 +621,8 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                 <div><h4 className="text-sm font-semibold text-[var(--ink)]">{card.name}</h4><p className="text-[10px] text-[var(--ink-soft)]">Updated {new Date(card.updatedAt).toLocaleDateString()}</p></div>
                 <div className="flex gap-2 items-center">
                   {activeDeviationCardId === card.id && <span className="text-[10px] text-emerald-700 font-semibold">Active</span>}
-                  <button type="button" onClick={() => openDeviationCard(card)} className="text-xs border border-[var(--line)] rounded px-2 py-1"><Edit3 className="inline w-3 h-3 mr-1"/>Edit</button>
-                  <button type="button" aria-label={`Delete ${card.name}`} onClick={() => { if (window.confirm(`Delete deviation card "${card.name}"?`)) { deleteDeviationCard(card.id); if (activeDeviationCardId === card.id) handleSelectActiveDeviationCard(''); setDeviationCards(loadDeviationCards()); if (deviationDraftId === card.id) setDeviationDraftId(''); } }} className="text-red-500 p-1"><Trash2 className="w-3.5 h-3.5"/></button>
+                  <button type="button" onClick={() => openDeviationCard(card)} className="min-h-11 text-xs border border-[var(--line)] rounded px-2 py-1"><Edit3 className="inline w-3 h-3 mr-1"/>Edit</button>
+                  <button type="button" aria-label={`Delete ${card.name}`} onClick={() => { if (window.confirm(`Delete deviation card "${card.name}"?`)) { deleteDeviationCard(card.id); if (activeDeviationCardId === card.id) handleSelectActiveDeviationCard(''); setDeviationCards(loadDeviationCards()); if (deviationDraftId === card.id) setDeviationDraftId(''); } }} className="min-h-11 min-w-11 flex items-center justify-center text-red-500 p-1"><Trash2 className="w-3.5 h-3.5"/></button>
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-3 items-center">
@@ -637,7 +641,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
 090, 0.4E`}/></label>
             <p className="text-[10px] text-[var(--ink-soft)]">Use headings from 000° to below 360°. Enter East as positive and West as negative via the E/W suffix.</p>
             {deviationDraftPreview.length >= 2 && <div className="rounded-lg border border-[var(--line)] p-2"><p className="text-[10px] text-[var(--ink-soft)] mb-1">Live curve preview</p><DeviationCardChart points={deviationDraftPreview} title={deviationDraftName || 'Deviation card draft'}/></div>}
-            <div className="flex gap-2"><button type="button" onClick={handleSaveDeviationDraft} className="rounded-lg bg-[var(--accent-green)] text-white px-3 py-2 text-xs">{deviationDraftId ? 'Update card' : 'Save card'}</button><button type="button" onClick={() => { setDeviationDraftId(''); setDeviationDraftName(''); }} className="rounded-lg border border-[var(--line)] px-3 py-2 text-xs">Clear editor</button></div>
+            <div className="flex gap-2"><button type="button" onClick={handleSaveDeviationDraft} className="min-h-11 rounded-lg bg-[var(--accent-green)] text-white px-3 py-2 text-xs">{deviationDraftId ? 'Update card' : 'Save card'}</button><button type="button" onClick={() => { setDeviationDraftId(''); setDeviationDraftName(''); }} className="min-h-11 rounded-lg border border-[var(--line)] px-3 py-2 text-xs">Clear editor</button></div>
           </div>
         </section>
       )}
@@ -659,7 +663,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                 onClick={() => {
                   if (window.confirm("Clear all recent activity history from this device?")) clearRecentHistory();
                 }}
-                className="text-xs font-mono px-2.5 py-1 text-red-500 hover:text-red-700 cursor-pointer"
+                className="min-h-11 text-xs font-mono px-2.5 py-1 text-red-500 hover:text-red-700 cursor-pointer"
               >
                 Clear History
               </button>
@@ -691,7 +695,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                     </span>
                     <button
                       onClick={() => handlePromoteHistoryItem(item)}
-                      className="px-2 py-1 bg-[var(--card)] border border-[var(--line)] hover:border-[var(--brass)] rounded text-[10px] text-[var(--ink)] cursor-pointer flex items-center gap-1"
+                      className="min-h-11 px-2 py-1 bg-[var(--card)] border border-[var(--line)] hover:border-[var(--brass)] rounded text-[10px] text-[var(--ink)] cursor-pointer flex items-center gap-1"
                       title="Save to permanent logbook"
                     >
                       <Save className="w-3 h-3 text-[var(--brass)]" />
@@ -797,6 +801,75 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
               Preferences are saved on this device and remain available offline.
             </p>
           </div>
+
+          <section aria-labelledby="offline-status-heading" className="rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] p-3 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 id="offline-status-heading" className="text-xs font-semibold text-[var(--ink)]">Offline Status</h4>
+                <p className="text-[10px] text-[var(--ink-soft)]">Download the remaining workspaces for use without a connection.</p>
+              </div>
+              <span className="text-[10px] font-mono uppercase tracking-wide text-[var(--brass)]">
+                {offlineStatus.state === 'complete' ? 'Ready offline'
+                  : offlineStatus.state === 'downloading' ? 'Downloading'
+                    : offlineStatus.state === 'paused' ? 'Paused'
+                      : offlineStatus.state === 'failed' ? 'Needs retry'
+                        : offlineStatus.state === 'unsupported' ? 'Unavailable'
+                          : offlineStatus.state === 'checking' ? 'Checking'
+                            : 'Not complete'}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-[var(--ink-soft)]">
+              <span>{offlineStatus.total > 0 ? `${offlineStatus.cached} of ${offlineStatus.total} feature files cached` : 'Checking cached feature files…'}</span>
+              {offlineStatus.failed > 0 && <span>{offlineStatus.failed} failed</span>}
+            </div>
+            {offlineStatus.total > 0 && (
+              <progress
+                aria-label="Offline download progress"
+                className="block w-full h-1.5 accent-[var(--brass)]"
+                max={offlineStatus.total}
+                value={offlineStatus.cached}
+              />
+            )}
+            {offlineStatus.version && (
+              <p className="text-[10px] text-[var(--ink-soft)]">Current cache: {offlineStatus.version}</p>
+            )}
+            {updateAvailable && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-[var(--line)] bg-[var(--card)] p-2">
+                <p className="text-[10px] text-[var(--ink-soft)]">A newer app version is ready. Apply it to refresh the cached files.</p>
+                <button type="button" onClick={applyUpdate} className="min-h-11 rounded border border-[var(--brass)] px-3 py-2 text-xs font-mono text-[var(--brass)]">
+                  Apply update
+                </button>
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2">
+              {offlineStatus.state === 'downloading' && (
+                <button type="button" onClick={pauseOfflineDownload} className="min-h-11 inline-flex items-center gap-1.5 rounded border border-[var(--line)] px-3 py-2 text-xs font-mono">
+                  <Pause className="w-3.5 h-3.5" /> Pause
+                </button>
+              )}
+              {offlineStatus.state === 'paused' && (
+                <button type="button" onClick={resumeOfflineDownload} className="min-h-11 inline-flex items-center gap-1.5 rounded border border-[var(--line)] px-3 py-2 text-xs font-mono">
+                  <Download className="w-3.5 h-3.5" /> Resume
+                </button>
+              )}
+              {(offlineStatus.state === 'idle' || offlineStatus.state === 'partial') && (
+                <button type="button" onClick={startOfflineDownload} className="min-h-11 inline-flex items-center gap-1.5 rounded border border-[var(--brass)] px-3 py-2 text-xs font-mono text-[var(--brass)]">
+                  <Download className="w-3.5 h-3.5" /> Download for offline
+                </button>
+              )}
+              {offlineStatus.state === 'failed' && (
+                <button type="button" onClick={retryOfflineDownload} className="min-h-11 inline-flex items-center gap-1.5 rounded border border-[var(--brass)] px-3 py-2 text-xs font-mono text-[var(--brass)]">
+                  <RefreshCw className="w-3.5 h-3.5" /> Retry download
+                </button>
+              )}
+            </div>
+            {offlineStatus.state === 'complete' && (
+              <p className="text-[10px] text-[var(--ink-soft)]">The Almanac and all lazy-loaded workspaces are cached on this device.</p>
+            )}
+            {offlineStatus.state === 'failed' && (
+              <p role="status" className="text-[10px] text-[var(--ink-soft)]">Some files could not be cached. Reconnect and retry; already cached files are kept.</p>
+            )}
+          </section>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {/* Appearance */}

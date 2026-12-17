@@ -39,6 +39,14 @@ function getDefaultObserverDateTime() {
   return { date: iso.slice(0, 10), time: iso.slice(11, 19) };
 }
 
+function WorkspaceReadyMarker({ onReady }: { onReady: (ready: boolean) => void }) {
+  useEffect(() => {
+    onReady(true);
+  }, [onReady]);
+  return null;
+}
+
+
 const TabLoadingFallback = () => (
   <div
     className="min-h-48 flex items-center justify-center text-xs font-mono text-[var(--ink-soft)]"
@@ -72,6 +80,7 @@ export default function App() {
   });
   const [selectedStar, setSelectedStar] = useState<string>('Vega');
   const [isObserverEditorOpen, setIsObserverEditorOpen] = useState(false);
+  const [hasLoadedWorkspace, setHasLoadedWorkspace] = useState(false);
   const [, setPreferenceRevision] = useState(0);
   const [azimuthTransfer, setAzimuthTransfer] = useState<{ body: string; azimuth: number; date: string; time: string; lat: number; lon: number } | null>(null);
   const [restoreRequest, setRestoreRequest] = useState<SavedCalculation | null>(null);
@@ -158,7 +167,8 @@ export default function App() {
           <button
             type="button"
             className="mobile-observer-summary sm:hidden flex-1 min-w-0 mx-2 rounded-xl border border-[var(--line)] bg-[var(--card)] px-2.5 py-2 text-left"
-            aria-label="Edit observation date, time and position"
+            aria-label={`Edit observation ${observer.date} ${observer.time.slice(0, 5)} ${formatObserverTimeLabel(observer.date, observer.time, observer.timezone)} at ${formatNautical(observer.lat, true)} ${formatNautical(observer.lon, false)}`}
+            title="Edit observation date, time and position"
             aria-expanded={isObserverEditorOpen}
             aria-controls="mobile-observer-editor"
             onClick={() => setIsObserverEditorOpen((open) => !open)}
@@ -262,6 +272,7 @@ export default function App() {
           <div className="flex-1">
             <FeatureLoadErrorBoundary key={activeTab}>
               <Suspense fallback={<TabLoadingFallback />}>
+                <WorkspaceReadyMarker onReady={setHasLoadedWorkspace} />
                 {activeTab === 'almanac' && (
                   <AlmanacTab
                     observer={observer}
@@ -289,7 +300,10 @@ export default function App() {
         </article>
 
         {/* APPLICATION STATUS FOOTER */}
-        <footer className="bg-[var(--paper-dim)] border-t border-[var(--line)] px-4 py-2 flex flex-col sm:flex-row items-center justify-between text-[10px] font-mono text-[var(--ink-soft)] gap-1.5">
+        <footer
+          aria-hidden={!hasLoadedWorkspace}
+          className={`bg-[var(--paper-dim)] border-t border-[var(--line)] px-4 py-2 flex flex-col sm:flex-row items-center justify-between text-[10px] font-mono text-[var(--ink-soft)] gap-1.5 ${hasLoadedWorkspace ? '' : 'invisible'}`}
+        >
           <div className="flex flex-col items-center sm:items-start gap-1">
             <div className="flex items-center gap-1">
               <Info className="w-3.5 h-3.5 text-[var(--brass)]" />

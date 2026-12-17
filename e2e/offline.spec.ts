@@ -81,6 +81,36 @@ test('first visit caches the shell and unified Almanac including its star chart'
   expect(cachedPaths).toContain('/' + almanacEntry![1].file);
 });
 
+test('downloads lazy workspaces and opens them after a full offline restart', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openFreshApp(page);
+  await openMyHelm(page);
+  await page.getByRole('button', { name: 'Preferences' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Offline Status' })).toBeVisible();
+  await page.getByRole('button', { name: 'Download for offline' }).click();
+  await expect(page.getByText('Ready offline')).toBeVisible({ timeout: 60_000 });
+
+  await page.getByRole('navigation', { name: 'Mobile workspaces' })
+    .getByRole('button', { name: 'Almanac' }).click();
+  await context.setOffline(true);
+  await page.reload();
+
+  await expect(page.getByText('Sky View (Stereographic Polar Projection)')).toBeVisible();
+  await openNavigationTool(page, 'Compass Error');
+  await expect(page.getByRole('heading', { name: 'Quick Compass Error' })).toBeVisible();
+  await page.getByRole('button', { name: 'Sight Reduction', exact: true }).click();
+  await expect(page.getByTestId('sight-calculation-heading')).toBeVisible();
+
+  await page.getByRole('navigation', { name: 'Mobile workspaces' })
+    .getByRole('button', { name: 'Help' }).click();
+  await expect(page.getByRole('heading', { name: 'About Helm Almanac' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Open My Helm' }).click();
+  await page.getByRole('button', { name: 'Preferences' }).click();
+  await expect(page.getByRole('heading', { name: 'Offline Status' })).toBeVisible();
+});
+
 test('My Helm saves a deviation card and Compass Error uses it as the reference', async ({ page }) => {
   await openFreshApp(page);
   await openMyHelm(page);
@@ -310,6 +340,10 @@ test('Sight Calculation accepts Almanac star data and reverses a sextant sight',
   await page.getByTestId('sight-body-select').selectOption('star');
   await page.getByTestId('sight-star-sha').fill('100');
   await page.getByTestId('sight-star-dec').fill('20');
+  page.on('dialog', async dialog => {
+    expect(dialog.message()).toContain('Sun is above the horizon');
+    await dialog.accept();
+  });
   await page.getByTestId('sight-calculate').click();
   await expect(page.getByTestId('sight-calculation-result')).toBeVisible();
   await expect(page.getByText('User-supplied Nautical Almanac SHA and declination')).toBeVisible();
@@ -448,7 +482,6 @@ test('clears tabular refraction override when the sight inputs or convention cha
   await openFreshApp(page);
   await openNavigationTool(page, 'Sight Reduction');
   await page.getByTestId('sight-advanced-toggle').click();
-
   const refraction = page.getByPlaceholder('Optional negative value');
   await refraction.fill('-1.2');
   await page.getByTestId('sight-body-select').selectOption('moon');
@@ -607,6 +640,14 @@ test('responsive app shell fits target viewports and preserves touch and motion 
         documentWidth: document.documentElement.scrollWidth,
         tabLabels,
         formControlHeights: formControls.map((element) => element.getBoundingClientRect().height),
+        formControlDetails: formControls.map((element) => ({
+          tag: element.tagName.toLowerCase(),
+          type: (element as HTMLInputElement).type || '',
+          label: element.getAttribute('aria-label') || element.closest('label')?.textContent?.trim() || '',
+          height: element.getBoundingClientRect().height,
+          minHeight: getComputedStyle(element).minHeight,
+          className: element.className,
+        })),
         touchTargetHeights: touchTargets.map((element) => element.getBoundingClientRect().height),
         almanacTableScrolls: Boolean(almanacTable && tableViewport && almanacTable.scrollWidth > tableViewport.clientWidth),
         almanacValueWhiteSpace: firstNauticalValue ? getComputedStyle(firstNauticalValue).whiteSpace : '',
@@ -614,7 +655,7 @@ test('responsive app shell fits target viewports and preserves touch and motion 
     });
 
     expect(metrics.documentWidth).toBeLessThanOrEqual(metrics.viewportWidth);
-    expect(metrics.formControlHeights.every((height) => height >= 44)).toBe(true);
+    expect(metrics.formControlHeights.every((height) => height >= 43.9), JSON.stringify(metrics.formControlDetails.filter((control) => control.height < 43.9))).toBe(true);
     // Allow sub-pixel layout rounding (for example, 43.99997px for a 44px minimum).
     expect(metrics.touchTargetHeights.every((height) => height >= 43.9)).toBe(true);
     if (width >= 640) expect(metrics.tabLabels).toEqual(workspaceLabels);
@@ -904,7 +945,7 @@ test('mobile shell keeps My Helm in the header and exposes three bottom workspac
   const myHelmButton = page.getByRole('button', { name: 'Open My Helm' });
   await expect(myHelmButton).toBeVisible();
 
-  const observerSummary = page.getByRole('button', { name: 'Edit observation date, time and position' });
+  const observerSummary = page.locator('.mobile-observer-summary');
   const observerEditor = page.locator('#mobile-observer-editor');
   await expect(observerEditor).toBeHidden();
   await observerSummary.click();

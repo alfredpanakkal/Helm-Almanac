@@ -25,7 +25,7 @@ GitHub Actions runs these commands for pull requests, pushes to `main` and manua
 
 `tests/astronomy.test.ts` covers angle and coordinate conversion, Julian Date handling, selected Sun/Moon/planet reference cases, altitude and azimuth at several locations, pole handling, rise/set ordering and polar night.
 
-`tests/local-first.test.ts` covers input validation, backup version and shape checks, restore behaviour, rollback after a failed write, invalid backup rejection and legacy waypoint migration.
+`tests/local-first.test.ts` covers input validation, backup version and shape checks, restore behaviour, rollback after a failed write, invalid backup rejection and legacy waypoint migration.\n\n`tests/serviceWorker.test.ts` covers shell precaching, dynamic workspace downloads, progress broadcasts, cache status, pause/resume, failed shell installation, cache version cleanup and static-only runtime caching. Playwright offline tests verify the workspaces remain usable after a fresh offline reload.
 
 ## Adding tests
 
