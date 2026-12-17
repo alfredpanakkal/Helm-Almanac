@@ -945,7 +945,7 @@ test('mobile shell keeps My Helm in the header and exposes three bottom workspac
   const myHelmButton = page.getByRole('button', { name: 'Open My Helm' });
   await expect(myHelmButton).toBeVisible();
 
-  const observerSummary = page.getByRole('button', { name: 'Edit observation date, time and position' });
+  const observerSummary = page.locator('.mobile-observer-summary');
   const observerEditor = page.locator('#mobile-observer-editor');
   await expect(observerEditor).toBeHidden();
   await observerSummary.click();
