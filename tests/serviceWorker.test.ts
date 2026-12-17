@@ -15,7 +15,7 @@ const manifest = {
   'TelemetryPanel.tsx': { file: 'assets/telemetry.js' }
 };
 
-function createWorkerHarness({ failShell = false, failAsset = '' } = {}) {
+function createWorkerHarness({ failShell = false, failAsset = '', holdAsset = '' } = {}) {
   const listeners = new Map();
   const stored = new Map();
   const requested = [];
@@ -36,7 +36,7 @@ function createWorkerHarness({ failShell = false, failAsset = '' } = {}) {
       const html = '<script type="module" src="/assets/main.js"></script><link rel="stylesheet" href="/assets/main.css"><link rel="icon" href="/favicon.svg"><link rel="canonical" href="https://example.test/"><a href="/guides/">Guides</a>';
       return new Response(html, { status: 200, headers: { 'content-type': 'text/html' } });
     }
-    if (url.includes('assets/star-chart.js')) {
+    if (holdAsset && url.includes(holdAsset)) {
       signalHeldAsset();
       await new Promise(resolve => { releaseHeldAsset = resolve; });
     }
@@ -111,7 +111,7 @@ describe('service worker shell and feature caching', () => {
   });
 
   it('pauses between assets and resumes the remaining download', async () => {
-    const harness = createWorkerHarness();
+    const harness = createWorkerHarness({ holdAsset: 'assets/star-chart.js' });
     await dispatchAndWait(harness.listeners.get('install'));
 
     let prefetchPromise;
