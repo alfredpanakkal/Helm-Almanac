@@ -59,7 +59,7 @@ test('My Helm backup and section controls meet 44px mobile touch targets', async
   await page.getByRole('button', { name: 'Open My Helm' }).click();
 
   const exportBackup = page.getByRole('button', { name: 'Export backup' });
-  const importBackup = page.getByText('Import backup').locator('..');
+  const importBackup = page.locator('label').filter({ hasText: 'Import backup' });
   await expect(exportBackup).toHaveCSS('min-height', '44px');
   await expect(importBackup).toHaveCSS('min-height', '44px');
 
