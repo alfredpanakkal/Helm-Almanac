@@ -144,6 +144,17 @@ Review architecture, readability, naming, race conditions, storage safety, backu
 - Review: preserved all Phase 4 service-worker update detection/activation code. A stacked-branch sync initially dropped the latest Phase 4 update UI; the PR was corrected using a true integration-parent merge and the diff was verified to contain only Phase 5 files before merge. The import label's touch-target class was corrected after the browser test exposed the missing min-height. Documentation tables now have real line breaks.
 - Risk: storage rollback remains best-effort if the browser refuses rollback writes due quota; this is documented and existing behavior is retained.
 
+## Phase 6 completion record
+
+- PR: https://github.com/alfredpanakkal/Helm-Almanac/pull/97
+- Merge commit on integration: `f3c9cc1e860e9810d7c1d97323c9d30ee3a96bd3`
+- Files: `src/App.tsx`, `src/components/StarChartTab.tsx`, `e2e/offline.spec.ts`, `e2e/ui-ux-refinements.spec.ts`, `lighthouserc.json`.
+- Changes: observer summary now exposes current date/time/position in its accessible name; initial footer visibility is held until the active lazy workspace resolves; selected star-filter text uses the existing high-contrast `--on-primary` token; release budgets cover Lighthouse performance/accessibility/best-practices/SEO and Core Web Vitals.
+- Verification: CI run #817 succeeded. Unit tests, type-check, production build and SEO check passed; all 38 Playwright browser tests passed; Lighthouse mobile audit completed and all configured assertions passed; Cloudflare preview build and Vercel preview check succeeded.
+- Debugging: the first #816 run exposed a stale E2E accessible-name locator. The UI has a dynamic accessible name by design, so the test was corrected to target the stable `.mobile-observer-summary` class; #817 then passed. No production accessibility behavior was weakened.
+- Review: PR diff inspected; no GitHub review comments or formal reviews were present. No calculations, local-storage keys, backup formats or hosting settings changed.
+- Risk: Lighthouse runs once per CI job; scores can vary with runner conditions. Budgets are guardrails rather than a guarantee of identical field performance.
+
 ## Current execution pointer
 
-Phase 5 is complete. PR #96 was squash-merged into `build/integration` as `f89283e1d245a793bc6a5afe9ac5e20e1d769542`. Phases 2–5 are complete; Phase 6 is next. Do not touch `main` until final review passes.
+Phases 0–6 are complete on `build/integration`. PR #97 was squash-merged as `f3c9cc1e860e9810d7c1d97323c9d30ee3a96bd3`. Proceed to the final whole-codebase review PR from `build/integration` to `main`; do not merge it until review findings are recorded, fixed and verified.
