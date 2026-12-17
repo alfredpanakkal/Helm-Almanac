@@ -397,9 +397,10 @@ export const StarChartTab: React.FC<StarChartTabProps> = ({
               <button
                 aria-pressed={filterVisible}
                 onClick={() => setFilterVisible(!filterVisible)}
+                style={filterVisible ? { color: 'var(--on-primary)' } : undefined}
                 className={`min-h-11 text-[10px] font-mono px-3 py-2 rounded border cursor-pointer transition-all flex items-center gap-1 ${
                   filterVisible
-                    ? "bg-[var(--brass)] text-[color:var(--on-primary)] border-[var(--brass)]"
+                    ? "bg-[var(--brass)] border-[var(--brass)]"
                     : "bg-[var(--paper-dim)] border-[var(--line)] text-[var(--ink-soft)]"
                 }`}
               >
