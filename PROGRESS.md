@@ -55,7 +55,7 @@ All five PRs are open, unmerged, with no review comments or formal reviews at ta
 | 0 | Repository/PR/offline baseline audit | Done | Audit recorded above; no code changes |
 | 1 | Mobile usability audit | Done (audit only) | Prior mobile inspection identified selector touch target, sight form density and Almanac table scroll cue; viewport/landscape coverage remains limited |
 | 2 | Navigation and calculation usability | Done | Existing Sight Reduction already groups body/time, correction convention, reduction method, sextant observation, optional overrides and advanced corrections; reverse mode shows only required inputs. Compass inputs are bounded/validated and restore paths are implemented. PR #93 raises the two navigation selectors to 44px. CI #762 passed unit tests, type-check, build, Playwright and Lighthouse. No calculation/storage behavior changed. |
-| 3 | Almanac and star-chart mobile experience | Partial | PR #94 star catalogue changes; prior Almanac/star chart integration exists on main; verify chart readability, navigation, information hierarchy and responsive behavior |
+| 3 | Almanac and star-chart mobile experience | Done | Existing main already unifies Almanac and star chart; PR #94 removes nested scroll on mobile while retaining bounded desktop catalogue scrolling. Responsive Playwright regression passed in CI #765; unit tests, type-check, production build and Lighthouse also passed. |
 | 4 | Offline reliability and download progress | Partial | PR #95 service-worker progress/download status; verify initial core cache, all essential workspaces, offline restart, retries, cache update/rollback and truthful progress |
 | 5 | My Helm and data management | Partial | PR #96 mobile controls and backup v3 compatibility work; independently review v1/v2/v3 compatibility, restore replacement semantics, saved records and responsive UI |
 | 6 | Performance, accessibility and release | Partial | PR #97 accessibility/layout/Lighthouse budgets; five E2E failures block Lighthouse; fix and verify on mobile, desktop and both themes |
@@ -115,6 +115,15 @@ Review architecture, readability, naming, race conditions, storage safety, backu
 - Review: no GitHub review comments or formal review submissions were present. The diff was inspected. No formula, storage or backup changes.
 - Risk: the full repository test suite was not run locally because network access prevented cloning/installing dependencies; CI is the verification source.
 
+## Phase 3 completion record
+
+- PR: https://github.com/alfredpanakkal/Helm-Almanac/pull/94
+- Merge commit on integration: `1363c5c9a3c350871a8b23895ebad0fa36c11c5b`
+- Files: `src/components/StarChartTab.tsx`, `e2e/ui-ux-refinements.spec.ts`.
+- Verification: CI #765 passed unit tests, TypeScript check, production build, full browser suite and Lighthouse.
+- Review: PR diff contains only the responsive catalogue panel classes and the regression test; no calculations, data or state changed. No GitHub review comments/formal reviews.
+- Risk: test viewport coverage for the full app remains incomplete; Phase 6 will broaden responsive/theme coverage.
+
 ## Current execution pointer
 
-Phase 2 is complete. PR #93 was squash-merged into `build/integration` as `b3e13eee1af3662372701a06204fcc210657bd21`. Phase 3 is next. Do not touch `main` until final review passes.
+Phase 3 is complete. PR #94 was squash-merged into `build/integration` as `1363c5c9a3c350871a8b23895ebad0fa36c11c5b`. Phases 2–3 are complete; Phase 4 is next. Do not touch `main` until final review passes.
