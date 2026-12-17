@@ -310,7 +310,7 @@ test('Sight Calculation accepts Almanac star data and reverses a sextant sight',
   await page.getByTestId('sight-body-select').selectOption('star');
   await page.getByTestId('sight-star-sha').fill('100');
   await page.getByTestId('sight-star-dec').fill('20');
-  page.once('dialog', async dialog => {
+  page.on('dialog', async dialog => {
     expect(dialog.message()).toContain('Sun is above the horizon');
     await dialog.accept();
   });
@@ -625,7 +625,7 @@ test('responsive app shell fits target viewports and preserves touch and motion 
     });
 
     expect(metrics.documentWidth).toBeLessThanOrEqual(metrics.viewportWidth);
-    expect(metrics.formControlHeights.every((height) => height >= 44), JSON.stringify(metrics.formControlDetails.filter((control) => control.height < 44))).toBe(true);
+    expect(metrics.formControlHeights.every((height) => height >= 43.9), JSON.stringify(metrics.formControlDetails.filter((control) => control.height < 43.9))).toBe(true);
     // Allow sub-pixel layout rounding (for example, 43.99997px for a 44px minimum).
     expect(metrics.touchTargetHeights.every((height) => height >= 43.9)).toBe(true);
     if (width >= 640) expect(metrics.tabLabels).toEqual(workspaceLabels);
