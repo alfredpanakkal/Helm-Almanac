@@ -154,30 +154,20 @@ Review architecture, readability, naming, race conditions, storage safety, backu
 - Debugging: the first #816 run exposed a stale E2E accessible-name locator. The UI has a dynamic accessible name by design, so the test was corrected to target the stable `.mobile-observer-summary` class; #817 then passed. No production accessibility behavior was weakened.
 - Review: PR diff inspected; no GitHub review comments or formal reviews were present. No calculations, local-storage keys, backup formats or hosting settings changed.
 - Risk: Lighthouse runs once per CI job; scores can vary with runner conditions. Budgets are guardrails rather than a guarantee of identical field performance.
+- Verification limitation: manual preview interaction could not be run because the connected browser required its originating context and Firecrawl credits were exhausted. Local clone/dependency install/test/lint/build were also unavailable because outbound DNS/network access is unavailable; CI is the verification evidence.
 
 ## Current execution pointer
 
 Phases 0–6 are complete on `build/integration`. PR #97 was squash-merged as `f3c9cc1e860e9810d7c1d97323c9d30ee3a96bd3`. Proceed to the final whole-codebase review PR from `build/integration` to `main`; do not merge it until review findings are recorded, fixed and verified.
 
 
-## Phase 6 completion record
-
-- PR: https://github.com/alfredpanakkal/Helm-Almanac/pull/97
-- Merge commit on integration: `f3c9cc1e860e9810d7c1d97323c9d30ee3a96bd3`
-- Files: `src/App.tsx`, `src/components/StarChartTab.tsx`, `e2e/offline.spec.ts`, `e2e/ui-ux-refinements.spec.ts`, `lighthouserc.json`.
-- Verification: GitHub Actions run #817 succeeded. Dependency installation, unit tests, TypeScript check, production build, Playwright offline/constrained-network browser suite, Lighthouse mobile audit and report upload all passed.
-- Preview: Cloudflare Workers preview deployment reported Deployed at https://ddf664d1-helm-almanac.alfredpanakkal.workers.dev.
-- Review: no formal GitHub reviews or inline review threads. PR diff inspected. No calculation formulas, storage keys, backup formats or service-worker cache semantics changed in Phase 6.
-- Limitations: manual interaction against the deployed preview could not be run because the connected browser required its originating context and Firecrawl rejected the request due exhausted credits. Local clone/dependency install/test/lint/build were also unavailable because outbound DNS/network access is unavailable in this runtime; CI is the verification evidence.
-- Phase 6 complete.
-
 ## Final review status
 
 - Integration head after Phase 6: `f3c9cc1e860e9810d7c1d97323c9d30ee3a96bd3`.
 - Scope reviewed so far: repository instructions and architecture, README, build scripts/CI, data/storage documentation, backup validation/restore, service-worker cache boundaries/progress, offline status hook, Phase 6 application shell/star chart changes, and the Phase 6 E2E/Lighthouse changes.
 - No Critical or Major code finding identified in the inspected surfaces. See `REVIEW_FINDINGS.md` for verification limitations.
-- Independent fresh-context review and complete local codebase/test review remain unavailable in this runtime. Do not merge the integration PR to `main` until those gaps are resolved and its CI/preview checks pass.
+- Independent fresh-context review and complete local codebase/test review remain unavailable in this runtime. Manual preview browser smoke testing is also pending. Do not merge PR #98 to `main` until those gaps are resolved and its CI/preview checks pass.
 
 ## Current execution pointer
 
-Phase 6 is complete and PR #97 is squash-merged into `build/integration`. The next step is the integration-to-main review PR. Keep `main` unchanged until whole-codebase review, final CI and preview verification are complete.
+Phases 0–6 are integrated on `build/integration`; PR #97 was squash-merged as `f3c9cc1e860e9810d7c1d97323c9d30ee3a96bd3`. The integration-to-main review PR already exists: https://github.com/alfredpanakkal/Helm-Almanac/pull/98. Its latest CI run must pass. Keep `main` unchanged until an independent whole-codebase review and manual preview verification are complete.
