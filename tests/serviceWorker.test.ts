@@ -112,7 +112,7 @@ describe('service worker shell and feature caching', () => {
     assert.ok(status);
     assert.equal(status.state, 'partial');
     assert.equal(status.total, 6);
-    assert.equal(status.cached, 2);
+    assert.equal(status.cached, 3);
   });
 
   it('does not activate a replacement worker when the shell cannot be cached', async () => {
