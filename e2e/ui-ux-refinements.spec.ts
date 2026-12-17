@@ -80,6 +80,7 @@ test('selected star filters maintain accessible contrast in light and dark theme
 
   const setTheme = async (theme: 'light' | 'dark') => {
     await page.getByRole('button', { name: 'Open My Helm' }).click();
+    await page.getByRole('button', { name: 'Preferences', exact: true }).click();
     await page.getByLabel('Appearance theme').selectOption(theme);
     await page.getByRole('button', { name: 'Almanac', exact: true }).click();
   };
