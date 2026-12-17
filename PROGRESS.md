@@ -166,3 +166,13 @@ Review architecture, readability, naming, race conditions, storage safety, backu
 ## Current execution pointer
 
 Phases 0–6 are integrated on `build/integration`; PR #97 was squash-merged as `f3c9cc1e860e9810d7c1d97323c9d30ee3a96bd3`. The integration-to-main review PR already exists: https://github.com/alfredpanakkal/Helm-Almanac/pull/98. Its latest CI run must pass. Keep `main` unchanged until an independent whole-codebase review and manual preview verification are complete.
+
+
+## Final whole-codebase review update
+
+- Final review PR: https://github.com/alfredpanakkal/Helm-Almanac/pull/98
+- Target: `main`; current integration commit includes all six completed phases and the review-fix commits.
+- Review findings: see `REVIEW_FINDINGS.md`. RV-004 identified a real service-worker lifecycle bug: the hook did not update its captured controller state after first install, so a later activated update could fail to reload the current page. A stateful controller-change handler and two focused regression tests were added. RV-002 and RV-003 were closed using owner preview feedback and full CI evidence. RV-001 remains open because no independent reviewer/subagent command is available in this runtime.
+- TDD evidence: the new regression test was first pushed without its implementation and failed in CI #822 because the named helper did not exist; the implementation was then added. The next CI run is the required green verification for the fix.
+- No database, production security policy, hosting setting, domain, environment variable or user data was changed.
+- Final merge gate: PR #98 remains open until the fix verification passes and an independent reviewer either completes review or the owner explicitly accepts the documented reviewer-tool limitation.
