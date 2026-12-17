@@ -107,6 +107,7 @@ test('downloads lazy workspaces and opens them after a full offline restart', as
   await expect(page.getByRole('heading', { name: 'About Helm Almanac' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Open My Helm' }).click();
+  await page.getByRole('button', { name: 'Preferences' }).click();
   await expect(page.getByRole('heading', { name: 'Offline Status' })).toBeVisible();
 });
 
