@@ -20,6 +20,7 @@ function createWorkerHarness({ failShell = false, failAsset = '' } = {}) {
   const stored = new Map();
   const requested = [];
   const deleted = [];
+  const clientMessages = [];
   const normalise = key => typeof key === 'string' ? new URL(key, origin).href : key.url;
   const fakeFetch = async input => {
     const url = typeof input === 'string' ? input : input.url;
@@ -52,10 +53,10 @@ function createWorkerHarness({ failShell = false, failAsset = '' } = {}) {
   const self = {
     location: { origin },
     addEventListener(name, handler) { listeners.set(name, handler); },
-    clients: { async claim() {} }
+    clients: { async claim() {}, async matchAll() { return [{ postMessage(message) { clientMessages.push(message); } }]; } }
   };
   runInNewContext(workerSource, { self, caches, fetch: fakeFetch, URL, Response, Request, Promise, Set, Object, console });
-  return { listeners, stored, requested, deleted, cache, fakeFetch };
+  return { listeners, stored, requested, deleted, cache, fakeFetch, clientMessages };
 }
 
 async function dispatchAndWait(handler, event = {}) {
@@ -87,6 +88,31 @@ describe('service worker shell and feature caching', () => {
     for (const asset of ['almanac.js', 'almanac.css', 'astronomy.js', 'star-chart.js', 'chart-vendor.js', 'telemetry.js']) {
       assert.ok(urls.includes(origin + '/assets/' + asset), `expected ${asset} to be cached`);
     }
+  });
+
+  it('reports feature download progress and a complete state to open clients', async () => {
+    const harness = createWorkerHarness();
+    await dispatchAndWait(harness.listeners.get('install'));
+    await dispatchAndWait(harness.listeners.get('message'), { data: { type: 'PREFETCH_FEATURES' } });
+
+    const updates = harness.clientMessages.filter(message => message.type === 'OFFLINE_PROGRESS');
+    assert.ok(updates.length > 0);
+    assert.equal(updates.at(-1).state, 'complete');
+    assert.equal(updates.at(-1).cached, updates.at(-1).total);
+    assert.equal(updates.at(-1).failed, 0);
+    assert.ok(updates.some(message => message.state === 'downloading'));
+  });
+
+  it('returns current offline cache status when requested by a page', async () => {
+    const harness = createWorkerHarness();
+    await dispatchAndWait(harness.listeners.get('install'));
+    await dispatchAndWait(harness.listeners.get('message'), { data: { type: 'GET_OFFLINE_STATUS' } });
+
+    const status = harness.clientMessages.filter(message => message.type === 'OFFLINE_PROGRESS').at(-1);
+    assert.ok(status);
+    assert.equal(status.state, 'partial');
+    assert.equal(status.total, 6);
+    assert.equal(status.cached, 2);
   });
 
   it('does not activate a replacement worker when the shell cannot be cached', async () => {
