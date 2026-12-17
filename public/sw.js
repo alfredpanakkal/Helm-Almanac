@@ -233,6 +233,10 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('message', event => {
   const type = event.data?.type;
+  if (type === 'ACTIVATE_UPDATE') {
+    event.waitUntil(self.skipWaiting());
+    return;
+  }
   if (type === 'PREFETCH_FEATURES' || type === 'RESUME_FEATURE_PREFETCH' || type === 'RETRY_FEATURE_PREFETCH') {
     event.waitUntil(prefetchFeatureAssets());
     return;

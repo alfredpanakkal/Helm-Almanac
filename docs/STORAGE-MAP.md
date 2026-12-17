@@ -11,7 +11,10 @@ The application stores data in browser `localStorage`. The keys below are define
 | `helm_calculations_cache` | Saved calculation snapshots | Included |
 | `helm_history_cache` | Recent calculation history | Included |
 | `helm_vessels_cache` | Vessel profiles | Included |
-| `helm_preferences_cache` | Theme, units, time and coordinate preferences, default tab and optional default position | Included |\n| `helm_sight_calculation_defaults` | Default height of eye and index correction | Included in v3 |\n| `helm_deviation_cards` | Saved ship deviation tables | Included in v2 and v3 |\n| `helm_active_deviation_card` | Active ship deviation card ID | Included in v2 and v3 |
+| `helm_preferences_cache` | Theme, units, time and coordinate preferences, default tab and optional default position | Included |
+| `helm_sight_calculation_defaults` | Default height of eye and index correction | Included in v3 |
+| `helm_deviation_cards` | Saved ship deviation tables | Included in v2 and v3 |
+| `helm_active_deviation_card` | Active ship deviation card ID | Included in v2 and v3 |
 
 ## Legacy waypoint migration
 

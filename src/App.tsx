@@ -46,6 +46,7 @@ function WorkspaceReadyMarker({ onReady }: { onReady: (ready: boolean) => void }
   return null;
 }
 
+
 const TabLoadingFallback = () => (
   <div
     className="min-h-48 flex items-center justify-center text-xs font-mono text-[var(--ink-soft)]"
@@ -166,6 +167,7 @@ export default function App() {
           <button
             type="button"
             className="mobile-observer-summary sm:hidden flex-1 min-w-0 mx-2 rounded-xl border border-[var(--line)] bg-[var(--card)] px-2.5 py-2 text-left"
+            aria-label={`Edit observation ${observer.date} ${observer.time.slice(0, 5)} ${formatObserverTimeLabel(observer.date, observer.time, observer.timezone)} at ${formatNautical(observer.lat, true)} ${formatNautical(observer.lon, false)}`}
             title="Edit observation date, time and position"
             aria-expanded={isObserverEditorOpen}
             aria-controls="mobile-observer-editor"

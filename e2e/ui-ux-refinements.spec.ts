@@ -41,8 +41,10 @@ test('star catalogue uses page scrolling on mobile and contained scrolling on de
 
   const catalogue = page.getByRole('heading', { name: 'Stars Catalogue' }).locator('..');
   const starList = catalogue.locator('div.divide-y');
-  // The currently selected star is displayed in the detail panel, not repeated in the catalogue list.
-  await expect(starList.getByRole('button')).toHaveCount(29);
+  const countLabel = catalogue.getByText(/\d+ Navigational Stars/);
+  const displayedCount = Number((await countLabel.textContent())?.match(/\d+/)?.[0]);
+  expect(displayedCount).toBeGreaterThan(0);
+  await expect(starList.getByRole('button')).toHaveCount(displayedCount);
   await expect(starList).toHaveCSS('overflow-y', 'visible');
 
   const lastStar = starList.getByRole('button').last();
@@ -76,6 +78,8 @@ test('selected star filters maintain accessible contrast in light and dark theme
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   const filter = page.getByRole('button', { name: 'Above Horizon Only' });
+
+  if (await filter.getAttribute('aria-pressed') !== 'true') await filter.click();
 
   const contrastRatio = () => filter.evaluate(element => {
     const channel = (value: number) => {
@@ -188,7 +192,8 @@ test('observer header labels local time and explicit UTC offset', async ({ page 
 test('mobile observer summary displays the configured UTC offset', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  const summary = page.getByRole('button', { name: 'Edit observation date, time and position' });
+  const summary = page.locator('.mobile-observer-summary');
+  await expect(summary).toHaveAccessibleName(/\d{4}-\d{2}-\d{2}.*UTC[+-]\d{2}:\d{2}.*[NS].*[EW]/);
   await expect(summary).toContainText('UTC+05:30');
   await summary.click();
   await page.locator('#observer-timezone').selectOption('-4');

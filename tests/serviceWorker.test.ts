@@ -58,13 +58,15 @@ function createWorkerHarness({ failShell = false, failAsset = '', holdAsset = ''
     async keys() { return ['helm-almanac-shell-v4']; },
     async delete(key) { deleted.push(key); return true; }
   };
+  let skipWaitingCalls = 0;
   const self = {
     location: { origin },
     addEventListener(name, handler) { listeners.set(name, handler); },
+    async skipWaiting() { skipWaitingCalls += 1; },
     clients: { async claim() {}, async matchAll() { return [{ postMessage(message) { clientMessages.push(message); } }]; } }
   };
   runInNewContext(workerSource, { self, caches, fetch: fakeFetch, URL, Response, Request, Promise, Set, Object, console });
-  return { listeners, stored, requested, deleted, cache, fakeFetch, clientMessages, heldAsset, releaseHeldAsset: () => releaseHeldAsset?.(), setFailAsset: value => { failingAsset = value; } };
+  return { listeners, stored, requested, deleted, cache, fakeFetch, clientMessages, heldAsset, releaseHeldAsset: () => releaseHeldAsset?.(), setFailAsset: value => { failingAsset = value; }, getSkipWaitingCalls: () => skipWaitingCalls };
 }
 
 async function dispatchAndWait(handler, event = {}) {
@@ -181,6 +183,12 @@ describe('service worker shell and feature caching', () => {
     const harness = createWorkerHarness();
     await dispatchAndWait(harness.listeners.get('activate'));
     assert.deepEqual(harness.deleted, ['helm-almanac-shell-v4']);
+  });
+
+  it('activates an installed update only after an explicit page command', async () => {
+    const harness = createWorkerHarness();
+    await dispatchAndWait(harness.listeners.get('message'), { data: { type: 'ACTIVATE_UPDATE' } });
+    assert.equal(harness.getSkipWaitingCalls(), 1);
   });
 
   it('caches a same-origin feature chunk when it is first requested', async () => {

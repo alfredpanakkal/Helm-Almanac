@@ -22,6 +22,7 @@ const INITIAL_STATUS: OfflineDownloadStatus = {
 
 export function useOfflineStatus() {
   const [status, setStatus] = useState<OfflineDownloadStatus>(INITIAL_STATUS);
+  const [updateAvailable, setUpdateAvailable] = useState(false);
 
   useEffect(() => {
     if (!('serviceWorker' in navigator)) {
@@ -30,6 +31,18 @@ export function useOfflineStatus() {
     }
 
     let disposed = false;
+    let registration: ServiceWorkerRegistration | null = null;
+    let installingWorker: ServiceWorker | null = null;
+    const hadController = Boolean(navigator.serviceWorker.controller);
+
+    const checkForUpdate = () => {
+      if (!disposed && registration) setUpdateAvailable(Boolean(registration.waiting));
+    };
+    const handleUpdateFound = () => {
+      installingWorker = registration?.installing ?? null;
+      installingWorker?.addEventListener('statechange', checkForUpdate);
+      checkForUpdate();
+    };
     const handleMessage = (event: MessageEvent) => {
       const message = event.data;
       if (message?.type !== 'OFFLINE_PROGRESS' || disposed) return;
@@ -44,22 +57,34 @@ export function useOfflineStatus() {
     };
     const requestStatus = async () => {
       try {
-        const registration = await navigator.serviceWorker.ready;
-        if (!disposed) (registration.active || navigator.serviceWorker.controller)?.postMessage({ type: 'GET_OFFLINE_STATUS' });
+        registration = await navigator.serviceWorker.ready;
+        if (disposed) return;
+        checkForUpdate();
+        registration.addEventListener('updatefound', handleUpdateFound);
+        (registration.active || navigator.serviceWorker.controller)?.postMessage({ type: 'GET_OFFLINE_STATUS' });
       } catch {
         if (!disposed) setStatus(current => ({ ...current, state: 'failed', failed: Math.max(1, current.failed) }));
       }
     };
+    const handleControllerChange = () => {
+      if (hadController) {
+        window.location.reload();
+        return;
+      }
+      void requestStatus();
+    };
 
     navigator.serviceWorker.addEventListener('message', handleMessage);
-    navigator.serviceWorker.addEventListener('controllerchange', requestStatus);
+    navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange);
     window.addEventListener('online', requestStatus);
     void requestStatus();
 
     return () => {
       disposed = true;
+      registration?.removeEventListener('updatefound', handleUpdateFound);
+      installingWorker?.removeEventListener('statechange', checkForUpdate);
       navigator.serviceWorker.removeEventListener('message', handleMessage);
-      navigator.serviceWorker.removeEventListener('controllerchange', requestStatus);
+      navigator.serviceWorker.removeEventListener('controllerchange', handleControllerChange);
       window.removeEventListener('online', requestStatus);
     };
   }, []);
@@ -74,8 +99,20 @@ export function useOfflineStatus() {
     }
   }, []);
 
+  const applyUpdate = useCallback(async () => {
+    if (!('serviceWorker' in navigator)) return;
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      registration.waiting?.postMessage({ type: 'ACTIVATE_UPDATE' });
+    } catch {
+      setStatus(current => ({ ...current, state: 'failed', failed: Math.max(1, current.failed) }));
+    }
+  }, []);
+
   return {
     status,
+    updateAvailable,
+    applyUpdate,
     start: () => void sendCommand('PREFETCH_FEATURES'),
     pause: () => void sendCommand('PAUSE_FEATURE_PREFETCH'),
     resume: () => void sendCommand('RESUME_FEATURE_PREFETCH'),
