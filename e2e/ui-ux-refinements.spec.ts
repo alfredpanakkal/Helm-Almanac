@@ -41,7 +41,10 @@ test('star catalogue uses page scrolling on mobile and contained scrolling on de
 
   const catalogue = page.getByRole('heading', { name: 'Stars Catalogue' }).locator('..');
   const starList = catalogue.locator('div.divide-y');
-  await expect(starList.getByRole('button')).toHaveCount(30);
+  const countLabel = catalogue.getByText(/\d+ Navigational Stars/);
+  const displayedCount = Number((await countLabel.textContent())?.match(/\d+/)?.[0]);
+  expect(displayedCount).toBeGreaterThan(0);
+  await expect(starList.getByRole('button')).toHaveCount(displayedCount);
   await expect(starList).toHaveCSS('overflow-y', 'visible');
 
   const lastStar = starList.getByRole('button').last();

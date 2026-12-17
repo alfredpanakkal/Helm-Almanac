@@ -34,6 +34,7 @@ import { formatNautical, degToDMS, dmsToDeg } from '../utils/astronomy';
 import { createLocalBackup, restoreLocalBackup } from '../utils/backup';
 import { loadCachedObserver } from '../utils/storage';
 import { useDialogFocus } from '../hooks/useDialogFocus';
+import { useOfflineStatus } from '../hooks/useOfflineStatus';
 import { DeviationCardChart } from './DeviationCardChart';
 import { 
   Anchor, 
@@ -53,6 +54,8 @@ import {
   CheckCircle2,
   Download,
   Upload,
+  Pause,
+  RefreshCw,
   X
 } from 'lucide-react';
 
@@ -68,6 +71,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
   onRestoreCalculation,
 }) => {
   const [activeSection, setActiveSection] = useState<'positions' | 'calculations' | 'deviation' | 'history' | 'vessels' | 'preferences'>('positions');
+  const { status: offlineStatus, updateAvailable, applyUpdate, start: startOfflineDownload, pause: pauseOfflineDownload, resume: resumeOfflineDownload, retry: retryOfflineDownload } = useOfflineStatus();
   
   // Data state
   const [positions, setPositions] = useState<SavedPosition[]>([]);
@@ -797,6 +801,75 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
               Preferences are saved on this device and remain available offline.
             </p>
           </div>
+
+          <section aria-labelledby="offline-status-heading" className="rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] p-3 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 id="offline-status-heading" className="text-xs font-semibold text-[var(--ink)]">Offline Status</h4>
+                <p className="text-[10px] text-[var(--ink-soft)]">Download the remaining workspaces for use without a connection.</p>
+              </div>
+              <span className="text-[10px] font-mono uppercase tracking-wide text-[var(--brass)]">
+                {offlineStatus.state === 'complete' ? 'Ready offline'
+                  : offlineStatus.state === 'downloading' ? 'Downloading'
+                    : offlineStatus.state === 'paused' ? 'Paused'
+                      : offlineStatus.state === 'failed' ? 'Needs retry'
+                        : offlineStatus.state === 'unsupported' ? 'Unavailable'
+                          : offlineStatus.state === 'checking' ? 'Checking'
+                            : 'Not complete'}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-[var(--ink-soft)]">
+              <span>{offlineStatus.total > 0 ? `${offlineStatus.cached} of ${offlineStatus.total} feature files cached` : 'Checking cached feature files…'}</span>
+              {offlineStatus.failed > 0 && <span>{offlineStatus.failed} failed</span>}
+            </div>
+            {offlineStatus.total > 0 && (
+              <progress
+                aria-label="Offline download progress"
+                className="block w-full h-1.5 accent-[var(--brass)]"
+                max={offlineStatus.total}
+                value={offlineStatus.cached}
+              />
+            )}
+            {offlineStatus.version && (
+              <p className="text-[10px] text-[var(--ink-soft)]">Current cache: {offlineStatus.version}</p>
+            )}
+            {updateAvailable && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-[var(--line)] bg-[var(--card)] p-2">
+                <p className="text-[10px] text-[var(--ink-soft)]">A newer app version is ready. Apply it to refresh the cached files.</p>
+                <button type="button" onClick={applyUpdate} className="min-h-11 rounded border border-[var(--brass)] px-3 py-2 text-xs font-mono text-[var(--brass)]">
+                  Apply update
+                </button>
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2">
+              {offlineStatus.state === 'downloading' && (
+                <button type="button" onClick={pauseOfflineDownload} className="min-h-11 inline-flex items-center gap-1.5 rounded border border-[var(--line)] px-3 py-2 text-xs font-mono">
+                  <Pause className="w-3.5 h-3.5" /> Pause
+                </button>
+              )}
+              {offlineStatus.state === 'paused' && (
+                <button type="button" onClick={resumeOfflineDownload} className="min-h-11 inline-flex items-center gap-1.5 rounded border border-[var(--line)] px-3 py-2 text-xs font-mono">
+                  <Download className="w-3.5 h-3.5" /> Resume
+                </button>
+              )}
+              {(offlineStatus.state === 'idle' || offlineStatus.state === 'partial') && (
+                <button type="button" onClick={startOfflineDownload} className="min-h-11 inline-flex items-center gap-1.5 rounded border border-[var(--brass)] px-3 py-2 text-xs font-mono text-[var(--brass)]">
+                  <Download className="w-3.5 h-3.5" /> Download for offline
+                </button>
+              )}
+              {offlineStatus.state === 'failed' && (
+                <button type="button" onClick={retryOfflineDownload} className="min-h-11 inline-flex items-center gap-1.5 rounded border border-[var(--brass)] px-3 py-2 text-xs font-mono text-[var(--brass)]">
+                  <RefreshCw className="w-3.5 h-3.5" /> Retry download
+                </button>
+              )}
+            </div>
+            {offlineStatus.state === 'complete' && (
+              <p className="text-[10px] text-[var(--ink-soft)]">The Almanac and all lazy-loaded workspaces are cached on this device.</p>
+            )}
+            {offlineStatus.state === 'failed' && (
+              <p role="status" className="text-[10px] text-[var(--ink-soft)]">Some files could not be cached. Reconnect and retry; already cached files are kept.</p>
+            )}
+          </section>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {/* Appearance */}

@@ -8,8 +8,9 @@ export function shouldPrefetchFeatureAssets(
   connection: NetworkConnectionInfo | undefined,
   online: boolean
 ): boolean {
-  return online
-    && Boolean(connection)
-    && !connection?.saveData
-    && ['3g', '4g', '5g'].includes(connection?.effectiveType || '');
+  if (!online || connection?.saveData) return false;
+  // Browsers without the Network Information API are common on mobile Safari.
+  // Treat an unknown connection as eligible unless the user explicitly enables data saving.
+  return connection?.effectiveType === undefined
+    || ['3g', '4g', '5g'].includes(connection.effectiveType);
 }
