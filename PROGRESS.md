@@ -54,7 +54,7 @@ All five PRs are open, unmerged, with no review comments or formal reviews at ta
 |---|---|---|---|
 | 0 | Repository/PR/offline baseline audit | Done | Audit recorded above; no code changes |
 | 1 | Mobile usability audit | Done (audit only) | Prior mobile inspection identified selector touch target, sight form density and Almanac table scroll cue; viewport/landscape coverage remains limited |
-| 2 | Navigation and calculation usability | Partial | PR #93 raises navigation selector height and adds a regression test; inspect Compass/Sight Reduction grouping, validation, numeric input and restore flow; resolve CI failures |
+| 2 | Navigation and calculation usability | Done | Existing Sight Reduction already groups body/time, correction convention, reduction method, sextant observation, optional overrides and advanced corrections; reverse mode shows only required inputs. Compass inputs are bounded/validated and restore paths are implemented. PR #93 raises the two navigation selectors to 44px. CI #762 passed unit tests, type-check, build, Playwright and Lighthouse. No calculation/storage behavior changed. |
 | 3 | Almanac and star-chart mobile experience | Partial | PR #94 star catalogue changes; prior Almanac/star chart integration exists on main; verify chart readability, navigation, information hierarchy and responsive behavior |
 | 4 | Offline reliability and download progress | Partial | PR #95 service-worker progress/download status; verify initial core cache, all essential workspaces, offline restart, retries, cache update/rollback and truthful progress |
 | 5 | My Helm and data management | Partial | PR #96 mobile controls and backup v3 compatibility work; independently review v1/v2/v3 compatibility, restore replacement semantics, saved records and responsive UI |
@@ -106,6 +106,15 @@ Review architecture, readability, naming, race conditions, storage safety, backu
 - Ruling: Use GitHub Actions as baseline evidence because local network access prevents cloning/installing dependencies — this avoids claiming local verification; cost if wrong: environment-specific failures may remain undetected until CI.
 - Ruling: Reuse the open PR chain rather than create duplicates; retarget each PR to the integration branch only when it becomes the current phase — preserves all unmerged work; cost if wrong: stacked PR diffs may need careful conflict resolution.
 
+## Phase 2 completion record
+
+- PR: https://github.com/alfredpanakkal/Helm-Almanac/pull/93
+- Merge commit on integration: `b3e13eee1af3662372701a06204fcc210657bd21`
+- Verification: CI run #762 succeeded for unit tests, TypeScript check, production build, Playwright browser suite and Lighthouse. A prior CI #760 failure was diagnosed and corrected: the Sight test needed to accept the daylight confirmation; responsive target diagnostics were added. The latest successful run is the acceptance evidence.
+- Files in PR: `src/components/NavigationWorkspace.tsx`, `e2e/ui-ux-refinements.spec.ts`, `e2e/offline.spec.ts`.
+- Review: no GitHub review comments or formal review submissions were present. The diff was inspected. No formula, storage or backup changes.
+- Risk: the full repository test suite was not run locally because network access prevented cloning/installing dependencies; CI is the verification source.
+
 ## Current execution pointer
 
-Start at Phase 2. Phase 0/1 are audit-only complete. No phase PR has been merged into `build/integration` yet. Do not touch `main` until final review passes.
+Phase 2 is complete. PR #93 was squash-merged into `build/integration` as `b3e13eee1af3662372701a06204fcc210657bd21`. Phase 3 is next. Do not touch `main` until final review passes.
