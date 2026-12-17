@@ -1,0 +1,139 @@
+# Helm Almanac — Build Progress
+
+Last updated: 2026-12-17 (UTC+8)
+Repository: https://github.com/alfredpanakkal/Helm-Almanac
+Integration branch: `build/integration` (created from `main` at `9d7079f8a587d56c84ee27d349e7432c5e33d51f`)
+
+## Plan source and constraints
+
+No `PLAN.md` exists on `main`. This ledger reconstructs the already-approved mobile-first/offline roadmap from the project conversation and existing open PR chain. The product boundaries in `AGENTS.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/DATA-AND-STORAGE.md`, `docs/DEPLOYMENT.md` and `docs/TESTING.md` remain authoritative.
+
+- Preserve browser-only, local-first architecture; no accounts, sync, remote DB, analytics or app API.
+- Preserve astronomy/navigation calculations, local-storage keys, migration paths and backup replacement semantics.
+- Keep Cloudflare Workers hosting and existing Helm design tokens; no hosting/environment changes.
+- Support mobile 320–430px, landscape, desktop and light/dark themes; target 44px touch areas where practical.
+- Essential workspaces should be usable offline after initial successful load; report download progress truthfully.
+- Do not discard or rewrite existing unmerged work.
+
+## Step 0 — takeover audit
+
+### Repository baseline
+
+- Default branch: `main`.
+- Baseline commit: `9d7079f8a587d56c84ee27d349e7432c5e33d51f` (PR #92 daylight warning).
+- `PLAN.md`: absent.
+- `PROGRESS.md`: absent before this file.
+- `AGENTS.md`: read. `CLAUDE.md`: absent.
+- `README.md`, package scripts, architecture, storage, testing, deployment and service worker were inspected.
+- Package manager: Bun 1.4.4; Node 22 in CI. Scripts: `bun run test`, `bun run lint` (TypeScript check, not ESLint), `bun run build`, `bun run test:e2e`, `bun run perf:lighthouse`.
+- CI workflow already triggers on all pull requests, pushes to `main`, and manual dispatch. No extra trigger is required for PRs targeting `build/integration`.
+- A local clone/dependency installation could not be performed in this runtime because outbound DNS/network access to GitHub is unavailable. No local test/lint/build command is claimed as run.
+
+### Baseline verification evidence (GitHub Actions)
+
+- Main CI run #757 at baseline commit: unit tests, type-check and production build succeeded; Playwright browser suite failed one Sight Calculation test because the daylight confirmation introduced in PR #92 was not handled in that test; Lighthouse was skipped. This is the baseline failure, not a new regression.
+- Most recent main CI run before takeover: #757. Earlier main run #754 passed all configured CI steps.
+- Existing PR #97 CI run #802: unit tests, type-check and production build passed; browser suite failed 5 tests; Lighthouse skipped. Failing areas include offline mobile navigation timeout, observer editor visibility, desktop star catalogue count, selected-filter contrast, and UTC-offset text assertion. Must diagnose from artifacts/traces and current source before any fix.
+- No separate ESLint script exists.
+
+### Existing unmerged PR chain (do not duplicate)
+
+| PR | Scope | Branch | Current base | Takeover status |
+|---|---|---|---|---|
+| #93 | Mobile navigation selector touch targets and browser regression coverage | `fix/mobile-navigation-touch-targets` | `main` | Partial; browser CI previously failed/stale test investigation |
+| #94 | Mobile star catalogue flow | `fix/mobile-star-catalogue-flow` | #93 branch | Partial; needs integration retarget and full verification |
+| #95 | Offline workspace downloads/status and service-worker progress | `feat/offline-download-progress` | #94 branch | Partial; needs full service-worker/offline review and verification |
+| #96 | My Helm mobile controls and backup compatibility coverage | `fix/mobile-my-helm-controls` | #95 branch | Partial; prior report claims CI #793/#794 green, but not merged or independently re-run |
+| #97 | Accessibility, layout stability and Lighthouse budgets | `fix/release-accessibility-performance` | #96 branch | Partial; CI #802 fails 5 browser tests; Lighthouse skipped |
+
+All five PRs are open, unmerged, with no review comments or formal reviews at takeover. Preserve their work. Integration process will reuse these branches/PRs and retarget them to `build/integration` sequentially after each preceding phase is integrated and verified.
+
+### Phase status at takeover
+
+| Phase | Scope | Status | Evidence / remaining work |
+|---|---|---|---|
+| 0 | Repository/PR/offline baseline audit | Done | Audit recorded above; no code changes |
+| 1 | Mobile usability audit | Done (audit only) | Prior mobile inspection identified selector touch target, sight form density and Almanac table scroll cue; viewport/landscape coverage remains limited |
+| 2 | Navigation and calculation usability | Done | Existing Sight Reduction already groups body/time, correction convention, reduction method, sextant observation, optional overrides and advanced corrections; reverse mode shows only required inputs. Compass inputs are bounded/validated and restore paths are implemented. PR #93 raises the two navigation selectors to 44px. CI #762 passed unit tests, type-check, build, Playwright and Lighthouse. No calculation/storage behavior changed. |
+| 3 | Almanac and star-chart mobile experience | Done | Existing main already unifies Almanac and star chart; PR #94 removes nested scroll on mobile while retaining bounded desktop catalogue scrolling. Responsive Playwright regression passed in CI #765; unit tests, type-check, production build and Lighthouse also passed. |
+| 4 | Offline reliability and download progress | Done | PR #95 adds file-count progress, cache status, pause/resume/retry, current cache version and explicit activation of a waiting update. Service-worker unit tests and offline restart E2E pass. CI #811 passed unit tests, type-check, build, full Playwright suite and Lighthouse. The first-load shell/Almanac cache remains required; other lazy workspaces are downloaded in the background or manually on constrained connections. |
+| 5 | My Helm and data management | Partial | PR #96 mobile controls and backup v3 compatibility work; independently review v1/v2/v3 compatibility, restore replacement semantics, saved records and responsive UI |
+| 6 | Performance, accessibility and release | Partial | PR #97 accessibility/layout/Lighthouse budgets; five E2E failures block Lighthouse; fix and verify on mobile, desktop and both themes |
+| Final | Whole-codebase review and fixes | Not started | Create integration-to-main PR after phases; fresh-context review unavailable unless reviewer tool exists; document reviewer limitations |
+
+## Approved phase plan and verification
+
+### Phase 2 — Navigation and calculation usability
+1. Audit Compass Error and Sight Reduction inputs and existing shared observer state.
+2. Improve field grouping/visibility, validation, numeric entry and result hierarchy only where a demonstrated issue exists.
+3. Verify restore-input behavior and existing saved-calculation behavior.
+4. Preserve calculation algorithms, units, sign conventions and stored record shape.
+5. Run unit tests, TypeScript check, production build and relevant Playwright flows.
+
+### Phase 3 — Almanac and star chart
+1. Audit narrow mobile, landscape and desktop layouts.
+2. Improve star catalogue filtering/search, chart readability and accessible controls only where tests or inspection show a problem.
+3. Keep existing astronomical calculations and single-source observer state.
+4. Run unit tests, type-check, build and Playwright responsive/theme flows.
+
+### Phase 4 — Offline reliability and download progress
+1. Verify app shell + Almanac are required first-load cache; lazy workspaces remain optional until explicitly requested/downloaded.
+2. Add reliable progress/status communication from service worker to UI; distinguish cached/ready/current-version/newer-version/failed/retry states.
+3. Avoid invented byte totals when Content-Length is unavailable; no false 100% completion.
+4. Verify interrupted/retried downloads, cache version updates, old-worker retention, offline reload and no remote runtime dependency.
+5. Run service-worker unit tests, offline/constrained-network Playwright, type-check and build.
+
+### Phase 5 — My Helm and data management
+1. Verify saved calculations/history, positions, vessels, deviation cards, preferences and local backup/restore.
+2. Test current and legacy backup versions, invalid imports, failed writes/rollback, and replacement (not merge) semantics.
+3. Keep existing storage keys and limits; no data deletion.
+4. Verify My Helm mobile controls and desktop behavior.
+5. Run storage/backup tests, Playwright, type-check and build.
+
+### Phase 6 — Performance, accessibility and release
+1. Establish repeatable Lighthouse mobile baseline and thresholds grounded in real CI output.
+2. Fix accessibility, focus, keyboard, reduced-motion, contrast, layout shift and responsive overflow.
+3. Verify performance under constrained network without blocking core Almanac usage.
+4. Verify SEO/build checks, service-worker update behavior and Cloudflare preview deployment (read-only; do not change hosting settings).
+5. Run full unit, type-check, build, Playwright and Lighthouse suite.
+
+### Final whole-codebase review
+Review architecture, readability, naming, race conditions, storage safety, backup validation, security/privacy boundaries, dependencies, performance, error handling, accessibility and cross-phase interactions. Record all findings in `REVIEW_FINDINGS.md`, fix Critical/Major findings with regression tests, re-run the full suite, then merge the integration PR only after checks and preview pass. Verify merged commit and production deployment.
+
+## Takeover rulings
+
+- Ruling: Because the plan file was not committed, use the previously approved six-phase roadmap preserved in conversation context and this file as the execution source — this avoids inventing new scope; cost if wrong: an omitted requirement may need to be added before final review.
+- Ruling: Use GitHub Actions as baseline evidence because local network access prevents cloning/installing dependencies — this avoids claiming local verification; cost if wrong: environment-specific failures may remain undetected until CI.
+- Ruling: Reuse the open PR chain rather than create duplicates; retarget each PR to the integration branch only when it becomes the current phase — preserves all unmerged work; cost if wrong: stacked PR diffs may need careful conflict resolution.
+
+## Phase 2 completion record
+
+- PR: https://github.com/alfredpanakkal/Helm-Almanac/pull/93
+- Merge commit on integration: `b3e13eee1af3662372701a06204fcc210657bd21`
+- Verification: CI run #762 succeeded for unit tests, TypeScript check, production build, Playwright browser suite and Lighthouse. A prior CI #760 failure was diagnosed and corrected: the Sight test needed to accept the daylight confirmation; responsive target diagnostics were added. The latest successful run is the acceptance evidence.
+- Files in PR: `src/components/NavigationWorkspace.tsx`, `e2e/ui-ux-refinements.spec.ts`, `e2e/offline.spec.ts`.
+- Review: no GitHub review comments or formal review submissions were present. The diff was inspected. No formula, storage or backup changes.
+- Risk: the full repository test suite was not run locally because network access prevented cloning/installing dependencies; CI is the verification source.
+
+## Phase 3 completion record
+
+- PR: https://github.com/alfredpanakkal/Helm-Almanac/pull/94
+- Merge commit on integration: `1363c5c9a3c350871a8b23895ebad0fa36c11c5b`
+- Files: `src/components/StarChartTab.tsx`, `e2e/ui-ux-refinements.spec.ts`.
+- Verification: CI #765 passed unit tests, TypeScript check, production build, full browser suite and Lighthouse.
+- Review: PR diff contains only the responsive catalogue panel classes and the regression test; no calculations, data or state changed. No GitHub review comments/formal reviews.
+- Risk: test viewport coverage for the full app remains incomplete; Phase 6 will broaden responsive/theme coverage.
+
+## Phase 4 completion record
+
+- PR: https://github.com/alfredpanakkal/Helm-Almanac/pull/95
+- Merge commit on integration: `bea9b66b22f6b37960d0bc47492112e40f919afd`
+- Files: `public/sw.js`, `src/hooks/useOfflineStatus.ts`, `src/components/MyHelmTab.tsx`, `src/main.tsx`, `src/utils/networkPolicy.ts`, `tests/serviceWorker.test.ts`, `tests/networkPolicy.test.ts`, `e2e/offline.spec.ts`, `e2e/ui-ux-refinements.spec.ts`, docs.
+- TDD: explicit update-activation test failed in CI #805 before worker support was added; it then passed in CI #811.
+- Verification: CI #811 passed unit tests, TypeScript check, production build, all 34 browser tests and Lighthouse mobile audit. The browser suite exercised offline workspace download and offline reload.
+- Review: no review comments/formal review submissions. Manual source review found no API/JSON runtime caching; update activation is explicit; existing shell installation rollback retained.
+- Risk: offline progress is file-count based, not byte based, because reliable byte totals are unavailable. Optional workspaces are not downloaded automatically on 2G/data-saving connections; the user can start the download manually.
+
+## Current execution pointer
+
+Phase 4 is complete. PR #95 was squash-merged into `build/integration` as `bea9b66b22f6b37960d0bc47492112e40f919afd`. Phases 2–4 are complete; Phase 5 is next. Do not touch `main` until final review passes.
