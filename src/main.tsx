@@ -2,7 +2,6 @@ import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
-import { shouldPrefetchFeatureAssets } from './utils/networkPolicy';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -15,15 +14,11 @@ createRoot(document.getElementById('root')!).render(
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator && window.location.hostname !== 'localhost') {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').then(() => {
-      const connection = (navigator as Navigator & {
-        connection?: { effectiveType?: string; saveData?: boolean };
-      }).connection;
-      if (!shouldPrefetchFeatureAssets(connection, navigator.onLine)) return;
-
       const prefetch = () => {
+        if (!navigator.onLine) return;
         navigator.serviceWorker.ready
           .then(registration => registration.active?.postMessage({ type: 'PREFETCH_FEATURES' }))
-          .catch(error => console.warn('[Offline] Feature prefetch could not start:', error));
+          .catch(error => console.warn('[Offline] Feature download could not start:', error));
       };
 
       const idleWindow = window as Window & {
@@ -32,8 +27,9 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator && window.loca
       if (idleWindow.requestIdleCallback) {
         idleWindow.requestIdleCallback(prefetch, { timeout: 10000 });
       } else {
-        window.setTimeout(prefetch, 5000);
+        window.setTimeout(prefetch, 3000);
       }
+      window.addEventListener('online', prefetch);
     }).catch(error => {
       console.warn('[Offline] Service worker registration failed:', error);
     });
