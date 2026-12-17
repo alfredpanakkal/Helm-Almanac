@@ -24,6 +24,7 @@ function createWorkerHarness({ failShell = false, failAsset = '', holdAsset = ''
   let releaseHeldAsset;
   let signalHeldAsset;
   const heldAsset = new Promise(resolve => { signalHeldAsset = resolve; });
+  let failingAsset = failAsset;
   const normalise = key => typeof key === 'string' ? new URL(key, origin).href : key.url;
   const fakeFetch = async input => {
     const url = typeof input === 'string' ? input : input.url;
@@ -40,7 +41,7 @@ function createWorkerHarness({ failShell = false, failAsset = '', holdAsset = ''
       signalHeldAsset();
       await new Promise(resolve => { releaseHeldAsset = resolve; });
     }
-    if (failAsset && url.includes(failAsset)) return new Response('missing', { status: 503 });
+    if (failingAsset && url.includes(failingAsset)) return new Response('missing', { status: 503 });
     return { ok: true, status: 200, type: 'basic', clone() { return this; } };
   };
   const cache = {
@@ -63,7 +64,7 @@ function createWorkerHarness({ failShell = false, failAsset = '', holdAsset = ''
     clients: { async claim() {}, async matchAll() { return [{ postMessage(message) { clientMessages.push(message); } }]; } }
   };
   runInNewContext(workerSource, { self, caches, fetch: fakeFetch, URL, Response, Request, Promise, Set, Object, console });
-  return { listeners, stored, requested, deleted, cache, fakeFetch, clientMessages, heldAsset, releaseHeldAsset: () => releaseHeldAsset?.() };
+  return { listeners, stored, requested, deleted, cache, fakeFetch, clientMessages, heldAsset, releaseHeldAsset: () => releaseHeldAsset?.(), setFailAsset: value => { failingAsset = value; } };
 }
 
 async function dispatchAndWait(handler, event = {}) {
@@ -133,6 +134,23 @@ describe('service worker shell and feature caching', () => {
     status = harness.clientMessages.filter(message => message.type === 'OFFLINE_PROGRESS').at(-1);
     assert.equal(status.state, 'complete');
     assert.equal(status.cached, status.total);
+  });
+
+  it('retries only missing feature assets after a failed download', async () => {
+    const harness = createWorkerHarness({ failAsset: 'assets/star-chart.js' });
+    await dispatchAndWait(harness.listeners.get('install'));
+    await dispatchAndWait(harness.listeners.get('message'), { data: { type: 'PREFETCH_FEATURES' } });
+
+    let status = harness.clientMessages.filter(message => message.type === 'OFFLINE_PROGRESS').at(-1);
+    assert.equal(status.state, 'failed');
+    assert.equal(status.failed, 1);
+
+    harness.setFailAsset('');
+    await dispatchAndWait(harness.listeners.get('message'), { data: { type: 'RETRY_FEATURE_PREFETCH' } });
+    status = harness.clientMessages.filter(message => message.type === 'OFFLINE_PROGRESS').at(-1);
+    assert.equal(status.state, 'complete');
+    assert.equal(status.cached, status.total);
+    assert.equal(status.failed, 0);
   });
 
   it('returns current offline cache status when requested by a page', async () => {
