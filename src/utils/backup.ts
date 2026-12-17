@@ -60,8 +60,8 @@ export function validateLocalBackup(value: unknown): value is { version: number;
   }
 
   if (typeof data[STORAGE_KEYS.ACTIVE_DEVIATION_CARD] === 'string' && data[STORAGE_KEYS.ACTIVE_DEVIATION_CARD] &&
-      Array.isArray(data[STORAGE_KEYS.DEVIATION_CARDS]) &&
-      !(data[STORAGE_KEYS.DEVIATION_CARDS] as Array<{ id: string }>).some(card => card.id === data[STORAGE_KEYS.ACTIVE_DEVIATION_CARD])) return false;
+      (!Array.isArray(data[STORAGE_KEYS.DEVIATION_CARDS]) ||
+      !(data[STORAGE_KEYS.DEVIATION_CARDS] as Array<{ id: string }>).some(card => card.id === data[STORAGE_KEYS.ACTIVE_DEVIATION_CARD]))) return false;
   const preferences = data[STORAGE_KEYS.PREFERENCES];
   if (preferences !== undefined && (!isRecord(preferences) || !validPreferences(preferences))) return false;
   if (data[STORAGE_KEYS.OBSERVER] !== undefined) {
