@@ -91,7 +91,7 @@ test('selected star filters maintain accessible contrast in light and dark theme
       return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
     };
     const luminance = (color: string) => {
-      const values = color.match(/[\\d.]+/g)?.slice(0, 3).map(Number) ?? [0, 0, 0];
+      const values = color.match(/[\d.]+/g)?.slice(0, 3).map(Number) ?? [0, 0, 0];
       return 0.2126 * channel(values[0]) + 0.7152 * channel(values[1]) + 0.0722 * channel(values[2]);
     };
     const style = getComputedStyle(element);
