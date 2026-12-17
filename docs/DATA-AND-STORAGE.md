@@ -12,6 +12,8 @@ Helm Almanac keeps application records in the browser profile that created them.
 | History | Recent calculation title, summary, timestamp and optional observer position |
 | Vessels | Name, optional vessel identifiers, dimensions and notes |
 | Preferences | Theme, units, time format, angular display format (DMS, DDM or decimal degrees), default tab and optional default position |
+| Sight defaults | Height of eye and index correction defaults used by Sight Reduction |
+| Deviation cards | Saved ship deviation tables and the active card selection |
 | Active tab | Last selected application view |
 
 The exact local-storage keys are listed in [Storage map](STORAGE-MAP.md).
@@ -28,9 +30,9 @@ The legacy key remains in storage. Do not remove it as part of unrelated cleanup
 
 ## Backup format
 
-My Helm exports a JSON file with a top-level version number, export timestamp and data object. The current format is version 1. It includes the observer, legacy waypoint key when present, positions, calculations, history, vessels and preferences. The active-tab key is not included.
+My Helm exports a JSON file with a top-level version number, export timestamp and data object. The current format is version 3. It includes the observer when available, the legacy waypoint key when present, positions, calculations, history, vessels, preferences, deviation cards, the active deviation-card selection and Sight Reduction defaults (height of eye and index correction). The active-tab key is not included.
 
-Import checks the version and validates supported record shapes before writing. It then replaces each supported backup key; keys absent from the backup are removed. This is a restore, not a merge.
+Import supports versions 1, 2 and 3 and validates supported record shapes before writing. Version 1 restores the original record set and leaves deviation cards and Sight Reduction defaults untouched. Version 2 restores deviation cards but leaves Sight Reduction defaults untouched. Version 3 restores all supported records. For keys belonging to the selected backup version, import replaces stored values; keys absent from that backup are removed. This is a restore, not a merge.
 
 The restore function records existing values and attempts to roll back if a storage write fails. A browser quota or storage failure can still prevent a perfect rollback, so keep the original backup file until the restored data has been checked.
 

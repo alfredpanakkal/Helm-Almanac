@@ -12,6 +12,9 @@ The application stores data in browser `localStorage`. The keys below are define
 | `helm_history_cache` | Recent calculation history | Included |
 | `helm_vessels_cache` | Vessel profiles | Included |
 | `helm_preferences_cache` | Theme, units, time and coordinate preferences, default tab and optional default position | Included |
+| `helm_sight_calculation_defaults` | Default height of eye and index correction | Included in v3 |
+| `helm_deviation_cards` | Saved ship deviation tables | Included in v2 and v3 |
+| `helm_active_deviation_card` | Active ship deviation card ID | Included in v2 and v3 |
 
 ## Legacy waypoint migration
 
@@ -27,6 +30,6 @@ The legacy key is retained. Migration does not delete the source records.
 
 ## Backup details
 
-Backup version 1 includes the observer, legacy waypoints when present, positions, calculations, history, vessels and preferences. It does not include the active tab. Import replaces the supported keys; an omitted key is removed during restore.
+Backup version 3 includes the observer, legacy waypoints when present, positions, calculations, history, vessels, preferences, deviation cards, the active deviation card and Sight Reduction defaults. Version 2 also includes deviation cards but predates Sight Reduction defaults; version 1 predates both. The active tab is never included. Import replaces the keys supported by the selected backup version; keys absent from that version are removed, while data introduced in later versions is preserved.
 
 See [Data and storage](DATA-AND-STORAGE.md) before changing this format.

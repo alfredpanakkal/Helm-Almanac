@@ -100,6 +100,7 @@ describe('local backup restore', () => {
     } };
     assert.equal(validateLocalBackup(backup), true);
     assert.equal(validateLocalBackup({ ...backup, data: { ...backup.data, helm_active_deviation_card: 'missing' } }), false);
+    assert.equal(validateLocalBackup({ ...backup, data: { helm_active_deviation_card: 'ship-1' } }), false);
     assert.equal(validateLocalBackup({ ...backup, data: { ...backup.data, helm_deviation_cards: [{ ...card, points: [{ heading: 0, deviation: 1 }, { heading: 0, deviation: 2 }] }] } }), false);
   });
 
