@@ -71,7 +71,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
   onRestoreCalculation,
 }) => {
   const [activeSection, setActiveSection] = useState<'positions' | 'calculations' | 'deviation' | 'history' | 'vessels' | 'preferences'>('positions');
-  const { status: offlineStatus, start: startOfflineDownload, pause: pauseOfflineDownload, resume: resumeOfflineDownload, retry: retryOfflineDownload } = useOfflineStatus();
+  const { status: offlineStatus, updateAvailable, applyUpdate, start: startOfflineDownload, pause: pauseOfflineDownload, resume: resumeOfflineDownload, retry: retryOfflineDownload } = useOfflineStatus();
   
   // Data state
   const [positions, setPositions] = useState<SavedPosition[]>([]);
@@ -369,7 +369,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
             >
               <Download className="w-3.5 h-3.5" /> Export backup
             </button>
-            <label className="min-h-11 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] text-xs font-mono text-[var(--ink)] hover:border-[var(--brass)] cursor-pointer">
+            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] text-xs font-mono text-[var(--ink)] hover:border-[var(--brass)] cursor-pointer">
               <Upload className="w-3.5 h-3.5" /> Import backup
               <input type="file" accept="application/json,.json" className="sr-only" onChange={handleImportBackup} />
             </label>
@@ -549,7 +549,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                         onClick={() => {
                         if (window.confirm(`Delete saved calculation "${calc.title}"?`)) deleteCalculation(calc.id);
                       }}
-                        className="min-h-11 min-w-11 flex items-center justify-center p-1 text-red-400 hover:text-red-600 transition-colors cursor-pointer"
+                        className="p-1 text-red-400 hover:text-red-600 transition-colors cursor-pointer"
                         title="Delete calculation"
                         aria-label={`Delete saved calculation ${calc.title}`}
                       >
@@ -753,7 +753,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                       onClick={() => {
                           if (window.confirm(`Delete vessel profile "${vessel.name}"?`)) deleteVessel(vessel.id);
                         }}
-                      className="min-h-11 min-w-11 flex items-center justify-center p-1 text-red-400 hover:text-red-600 transition-colors cursor-pointer"
+                      className="p-1 text-red-400 hover:text-red-600 transition-colors cursor-pointer"
                       title="Delete vessel"
                       aria-label={`Delete vessel profile ${vessel.name}`}
                     >
@@ -829,6 +829,17 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                 max={offlineStatus.total}
                 value={offlineStatus.cached}
               />
+            )}
+            {offlineStatus.version && (
+              <p className="text-[10px] text-[var(--ink-soft)]">Current cache: {offlineStatus.version}</p>
+            )}
+            {updateAvailable && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-[var(--line)] bg-[var(--card)] p-2">
+                <p className="text-[10px] text-[var(--ink-soft)]">A newer app version is ready. Apply it to refresh the cached files.</p>
+                <button type="button" onClick={applyUpdate} className="min-h-11 rounded border border-[var(--brass)] px-3 py-2 text-xs font-mono text-[var(--brass)]">
+                  Apply update
+                </button>
+              </div>
             )}
             <div className="flex flex-wrap gap-2">
               {offlineStatus.state === 'downloading' && (
