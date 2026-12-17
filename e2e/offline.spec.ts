@@ -310,6 +310,10 @@ test('Sight Calculation accepts Almanac star data and reverses a sextant sight',
   await page.getByTestId('sight-body-select').selectOption('star');
   await page.getByTestId('sight-star-sha').fill('100');
   await page.getByTestId('sight-star-dec').fill('20');
+  page.on('dialog', async dialog => {
+    expect(dialog.message()).toContain('Sun is above the horizon');
+    await dialog.accept();
+  });
   await page.getByTestId('sight-calculate').click();
   await expect(page.getByTestId('sight-calculation-result')).toBeVisible();
   await expect(page.getByText('User-supplied Nautical Almanac SHA and declination')).toBeVisible();
@@ -448,7 +452,6 @@ test('clears tabular refraction override when the sight inputs or convention cha
   await openFreshApp(page);
   await openNavigationTool(page, 'Sight Reduction');
   await page.getByTestId('sight-advanced-toggle').click();
-
   const refraction = page.getByPlaceholder('Optional negative value');
   await refraction.fill('-1.2');
   await page.getByTestId('sight-body-select').selectOption('moon');
@@ -607,6 +610,14 @@ test('responsive app shell fits target viewports and preserves touch and motion 
         documentWidth: document.documentElement.scrollWidth,
         tabLabels,
         formControlHeights: formControls.map((element) => element.getBoundingClientRect().height),
+        formControlDetails: formControls.map((element) => ({
+          tag: element.tagName.toLowerCase(),
+          type: (element as HTMLInputElement).type || '',
+          label: element.getAttribute('aria-label') || element.closest('label')?.textContent?.trim() || '',
+          height: element.getBoundingClientRect().height,
+          minHeight: getComputedStyle(element).minHeight,
+          className: element.className,
+        })),
         touchTargetHeights: touchTargets.map((element) => element.getBoundingClientRect().height),
         almanacTableScrolls: Boolean(almanacTable && tableViewport && almanacTable.scrollWidth > tableViewport.clientWidth),
         almanacValueWhiteSpace: firstNauticalValue ? getComputedStyle(firstNauticalValue).whiteSpace : '',
@@ -614,7 +625,7 @@ test('responsive app shell fits target viewports and preserves touch and motion 
     });
 
     expect(metrics.documentWidth).toBeLessThanOrEqual(metrics.viewportWidth);
-    expect(metrics.formControlHeights.every((height) => height >= 44)).toBe(true);
+    expect(metrics.formControlHeights.every((height) => height >= 43.9), JSON.stringify(metrics.formControlDetails.filter((control) => control.height < 43.9))).toBe(true);
     // Allow sub-pixel layout rounding (for example, 43.99997px for a 44px minimum).
     expect(metrics.touchTargetHeights.every((height) => height >= 43.9)).toBe(true);
     if (width >= 640) expect(metrics.tabLabels).toEqual(workspaceLabels);

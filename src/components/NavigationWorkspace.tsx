@@ -32,11 +32,11 @@ export const NavigationWorkspace: React.FC<NavigationWorkspaceProps> = ({
     <section className="space-y-4" aria-label="Navigation workspace">
       <nav aria-label="Navigation tools" className="inline-flex gap-1 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] p-1">
         <button type="button" aria-pressed={view === 'compass'} onClick={() => setView('compass')}
-          className={`min-h-10 rounded-md px-4 text-xs font-medium transition-colors ${view === 'compass' ? 'bg-[var(--card)] text-[var(--brass)] shadow-sm' : 'text-[var(--ink-soft)] hover:text-[var(--ink)]'}`}>
+          className={`min-h-11 rounded-md px-4 text-xs font-medium transition-colors ${view === 'compass' ? 'bg-[var(--card)] text-[var(--brass)] shadow-sm' : 'text-[var(--ink-soft)] hover:text-[var(--ink)]'}`}>
           Compass Error
         </button>
         <button type="button" aria-pressed={view === 'sight'} onClick={() => setView('sight')}
-          className={`min-h-10 rounded-md px-4 text-xs font-medium transition-colors ${view === 'sight' ? 'bg-[var(--card)] text-[var(--brass)] shadow-sm' : 'text-[var(--ink-soft)] hover:text-[var(--ink)]'}`}>
+          className={`min-h-11 rounded-md px-4 text-xs font-medium transition-colors ${view === 'sight' ? 'bg-[var(--card)] text-[var(--brass)] shadow-sm' : 'text-[var(--ink-soft)] hover:text-[var(--ink)]'}`}>
           Sight Reduction
         </button>
       </nav>
