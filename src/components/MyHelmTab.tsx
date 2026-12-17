@@ -71,7 +71,7 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
   onRestoreCalculation,
 }) => {
   const [activeSection, setActiveSection] = useState<'positions' | 'calculations' | 'deviation' | 'history' | 'vessels' | 'preferences'>('positions');
-  const { status: offlineStatus, start: startOfflineDownload, pause: pauseOfflineDownload, resume: resumeOfflineDownload, retry: retryOfflineDownload } = useOfflineStatus();
+  const { status: offlineStatus, updateAvailable, applyUpdate, start: startOfflineDownload, pause: pauseOfflineDownload, resume: resumeOfflineDownload, retry: retryOfflineDownload } = useOfflineStatus();
   
   // Data state
   const [positions, setPositions] = useState<SavedPosition[]>([]);
@@ -829,6 +829,17 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
                 max={offlineStatus.total}
                 value={offlineStatus.cached}
               />
+            )}
+            {offlineStatus.version && (
+              <p className="text-[10px] text-[var(--ink-soft)]">Current cache: {offlineStatus.version}</p>
+            )}
+            {updateAvailable && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-[var(--line)] bg-[var(--card)] p-2">
+                <p className="text-[10px] text-[var(--ink-soft)]">A newer app version is ready. Apply it to refresh the cached files.</p>
+                <button type="button" onClick={applyUpdate} className="min-h-11 rounded border border-[var(--brass)] px-3 py-2 text-xs font-mono text-[var(--brass)]">
+                  Apply update
+                </button>
+              </div>
             )}
             <div className="flex flex-wrap gap-2">
               {offlineStatus.state === 'downloading' && (
