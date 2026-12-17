@@ -166,21 +166,20 @@ export default function App() {
           <button
             type="button"
             className="mobile-observer-summary sm:hidden flex-1 min-w-0 mx-2 rounded-xl border border-[var(--line)] bg-[var(--card)] px-2.5 py-2 text-left"
-            aria-labelledby="mobile-observer-date-time mobile-observer-coordinates mobile-observer-action"
+            title="Edit observation date, time and position"
             aria-expanded={isObserverEditorOpen}
             aria-controls="mobile-observer-editor"
             onClick={() => setIsObserverEditorOpen((open) => !open)}
           >
-            <span id="mobile-observer-date-time" className="flex items-center justify-center gap-1.5 text-xs font-semibold text-[var(--ink)]">
+            <span className="flex items-center justify-center gap-1.5 text-xs font-semibold text-[var(--ink)]">
               <Calendar className="h-3.5 w-3.5 text-[var(--brass)]" />
               {observer.date} · {observer.time.slice(0, 5)} LT
               {formatObserverTimeLabel(observer.date, observer.time, observer.timezone).match(/\(UTC[+-]\d{2}:\d{2}\)/)?.[0] ?? 'UTC offset unavailable'}
               <ChevronRight className={`h-3.5 w-3.5 transition-transform ${isObserverEditorOpen ? 'rotate-90' : ''}`} />
             </span>
-            <span id="mobile-observer-coordinates" className="mt-1 block truncate text-center text-[10px] font-mono text-[var(--ink-soft)]">
+            <span className="mt-1 block truncate text-center text-[10px] font-mono text-[var(--ink-soft)]">
               {formatNautical(observer.lat, true)} · {formatNautical(observer.lon, false)}
             </span>
-            <span id="mobile-observer-action" className="sr-only">Edit observation date, time and position</span>
           </button>
 
           <div className="flex min-w-0 items-center gap-2 sm:gap-4">
