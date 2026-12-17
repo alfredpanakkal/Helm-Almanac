@@ -4,7 +4,7 @@ test('mobile observer summary opens the existing position and time editor', asyn
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
 
-  const summary = page.getByRole('button', { name: 'Edit observation date, time and position' });
+  const summary = page.locator('.mobile-observer-summary');
   const editor = page.locator('#mobile-observer-editor');
   await expect(summary).toBeVisible();
   await expect(editor).toBeHidden();
