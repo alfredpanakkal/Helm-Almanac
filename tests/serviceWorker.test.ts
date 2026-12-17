@@ -21,6 +21,9 @@ function createWorkerHarness({ failShell = false, failAsset = '' } = {}) {
   const requested = [];
   const deleted = [];
   const clientMessages = [];
+  let releaseHeldAsset;
+  let signalHeldAsset;
+  const heldAsset = new Promise(resolve => { signalHeldAsset = resolve; });
   const normalise = key => typeof key === 'string' ? new URL(key, origin).href : key.url;
   const fakeFetch = async input => {
     const url = typeof input === 'string' ? input : input.url;
@@ -32,6 +35,10 @@ function createWorkerHarness({ failShell = false, failAsset = '' } = {}) {
       if (failShell) return new Response('unavailable', { status: 503 });
       const html = '<script type="module" src="/assets/main.js"></script><link rel="stylesheet" href="/assets/main.css"><link rel="icon" href="/favicon.svg"><link rel="canonical" href="https://example.test/"><a href="/guides/">Guides</a>';
       return new Response(html, { status: 200, headers: { 'content-type': 'text/html' } });
+    }
+    if (url.includes('assets/star-chart.js')) {
+      signalHeldAsset();
+      await new Promise(resolve => { releaseHeldAsset = resolve; });
     }
     if (failAsset && url.includes(failAsset)) return new Response('missing', { status: 503 });
     return { ok: true, status: 200, type: 'basic', clone() { return this; } };
@@ -56,7 +63,7 @@ function createWorkerHarness({ failShell = false, failAsset = '' } = {}) {
     clients: { async claim() {}, async matchAll() { return [{ postMessage(message) { clientMessages.push(message); } }]; } }
   };
   runInNewContext(workerSource, { self, caches, fetch: fakeFetch, URL, Response, Request, Promise, Set, Object, console });
-  return { listeners, stored, requested, deleted, cache, fakeFetch, clientMessages };
+  return { listeners, stored, requested, deleted, cache, fakeFetch, clientMessages, heldAsset, releaseHeldAsset: () => releaseHeldAsset?.() };
 }
 
 async function dispatchAndWait(handler, event = {}) {
@@ -101,6 +108,31 @@ describe('service worker shell and feature caching', () => {
     assert.equal(updates.at(-1).cached, updates.at(-1).total);
     assert.equal(updates.at(-1).failed, 0);
     assert.ok(updates.some(message => message.state === 'downloading'));
+  });
+
+  it('pauses between assets and resumes the remaining download', async () => {
+    const harness = createWorkerHarness();
+    await dispatchAndWait(harness.listeners.get('install'));
+
+    let prefetchPromise;
+    harness.listeners.get('message')({
+      data: { type: 'PREFETCH_FEATURES' },
+      waitUntil(promise) { prefetchPromise = promise; },
+    });
+    await harness.heldAsset;
+
+    harness.listeners.get('message')({ data: { type: 'PAUSE_FEATURE_PREFETCH' } });
+    harness.releaseHeldAsset();
+    await prefetchPromise;
+
+    let status = harness.clientMessages.filter(message => message.type === 'OFFLINE_PROGRESS').at(-1);
+    assert.equal(status.state, 'paused');
+    assert.ok(status.cached < status.total);
+
+    await dispatchAndWait(harness.listeners.get('message'), { data: { type: 'RESUME_FEATURE_PREFETCH' } });
+    status = harness.clientMessages.filter(message => message.type === 'OFFLINE_PROGRESS').at(-1);
+    assert.equal(status.state, 'complete');
+    assert.equal(status.cached, status.total);
   });
 
   it('returns current offline cache status when requested by a page', async () => {
