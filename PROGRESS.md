@@ -214,3 +214,15 @@ This entry supersedes stale branch/PR status statements above where they conflic
 
 ### Remaining review limitation
 The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md` remains unresolved. PR #98 was subsequently merged by the repository owner; this historical merge does not constitute an independent review. A separate independent review is still recommended before the next production release.
+
+
+## 2026-12-22 Phase 2 — maritime content inventory audit
+
+- Added `docs/MARITIME-CONTENT-AUDIT.md` on branch `docs/phase-2-maritime-content-audit`.
+- Inspected the seven `/guides/` article pages, six `/knowledge/` article pages, Guides index, public About page, in-app About tab, and `public/sitemap.xml`.
+- Confirmed all 13 article pages have self-referencing canonical URLs.
+- Confirmed the Guides index and sitemap currently surface the seven guide pages; the six knowledge pages are omitted from both.
+- Identified six overlapping topic groups. Heading-level review indicates distinct emphasis (worked examples vs concise explainers/FAQs); this is not proof of exact text duplication. No article or URL should be removed or redirected on this evidence.
+- Next implementation priority: surface the six knowledge pages from the Guides index, add their existing canonical URLs to the sitemap, and add a single Guides link in the in-app About tab. Keep all content local/static and preserve offline behaviour.
+- No application code or existing article content was changed in this audit phase.
+- Verification: source inventory and metadata inspected via GitHub repository files. CI for the audit documentation PR is pending; no local commands are claimed.
