@@ -214,3 +214,42 @@ This entry supersedes stale branch/PR status statements above where they conflic
 
 ### Remaining review limitation
 The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md` remains unresolved. PR #98 was subsequently merged by the repository owner; this historical merge does not constitute an independent review. A separate independent review is still recommended before the next production release.
+
+
+## 2026-12-22 Phase 2 — maritime content inventory audit
+
+- Added `docs/MARITIME-CONTENT-AUDIT.md` on branch `docs/phase-2-maritime-content-audit`.
+- Inspected the seven `/guides/` article pages, six `/knowledge/` article pages, Guides index, public About page, in-app About tab, and `public/sitemap.xml`.
+- Confirmed all 13 article pages have self-referencing canonical URLs.
+- Confirmed the Guides index and sitemap currently surface the seven guide pages; the six knowledge pages are omitted from both.
+- Identified six overlapping topic groups. Heading-level review indicates distinct emphasis (worked examples vs concise explainers/FAQs); this is not proof of exact text duplication. No article or URL should be removed or redirected on this evidence.
+- Next implementation priority: surface the six knowledge pages from the Guides index, add their existing canonical URLs to the sitemap, and add a single Guides link in the in-app About tab. Keep all content local/static and preserve offline behaviour.
+- No application code or existing article content was changed in this audit phase.
+- Verification: source inventory and metadata inspected via GitHub repository files. CI for the audit documentation PR is pending; no local commands are claimed.
+
+
+## 2026-12-22 takeover revalidation — Step 0
+
+### Repository and plan discovery
+- Read `README.md`, `AGENTS.md`, `PROGRESS.md`, `REVIEW_FINDINGS.md`, `docs/ARCHITECTURE.md`, `docs/DEPLOYMENT.md`, `docs/TESTING.md`, package scripts and the CI workflow.
+- No committed `PLAN.md` or `CLAUDE.md` exists. The approved execution source for the current work is the maritime content/discovery scope recorded in the preceding Phase 2 audit and this conversation; the historical six-phase app-quality roadmap in this file is already integrated and is not being reopened.
+- `build/integration` exists at `a8bc04e975853f77d7d6e6c5c04a0e5480f83fdc`; `main` remains at `fe58fd2de8cb252d110ec81df2b85e3f0a7ab848`. PR #100 brought only documentation updates into integration.
+- Open PR inventory: PR #101 only. Existing branch `docs/phase-2-maritime-content-audit` is reused; no duplicate branch or PR created.
+- CI workflow already runs on `pull_request` for all base branches, including `build/integration`; no trigger change is needed.
+- Hosting is Cloudflare Workers per repository documentation. Vercel is not used for this project and no hosting settings were touched.
+
+### Baseline verification
+- Local `bun install --frozen-lockfile`, `bun run test`, `bun run lint`, and `bun run build` were not run in this runtime. Prior baseline CI #830/#831 passed on the matching integration/production tree; current PR CI #833 has independently passed dependency installation, unit tests, TypeScript type-check and production build. Browser tests and Lighthouse were still running at the time of this update.
+- No local failure is recorded because local commands were not executed. Do not treat this as a local clean baseline.
+
+### Phase status at takeover
+| Phase | Status | Evidence / next action |
+|---|---|---|
+| Phase 1 — safe integration alignment | Done | PR #100 merged; integration and production trees were identical before documentation-only update. |
+| Phase 2 — maritime article inventory audit | Partial | Audit report and progress entry are in PR #101; wait for full CI #833 and merge. |
+| Phase 3 — article discovery | Not started | Add six knowledge entries to Guides index, sitemap coverage and one in-app About link; add focused regression tests. |
+| Phase 4 — SEO and internal-link validation | Not started | Validate canonical URLs, sitemap URLs and reciprocal related-reading links; retain all 13 article URLs. |
+| Phase 5 — offline/mobile regression | Not started | Confirm static content and links do not affect app shell, offline use or mobile layout. |
+| Phase 6 — final documentation and whole-codebase review | Not started | Update review findings, run full CI, inspect preview if available, and prepare integration-to-main PR. |
+
+**Step 0 outcome:** complete to the extent supported by repository and CI evidence. Continue from the first incomplete phase. No application source has been changed in this takeover.
