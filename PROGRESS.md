@@ -384,3 +384,15 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - Production deployment is **not verified and was not triggered**. Cloudflare Worker `helm-almanac` deployment inventory still shows the latest deployment at `2026-12-22T09:43:00Z`, predating this merge. Repository deployment docs specify `bun install --frozen-lockfile`, `bun run build`, then `bunx wrangler deploy`; this runtime has no repository checkout/build artifact and no user-provided deployment credential, so no deploy was attempted. No Cloudflare settings, domains, secrets or production environment were changed.
 - Independent third-party review remains unavailable; author review is not represented as independent. The owner directed the merge after CI passed. This exception is recorded; it does not convert the self-review into an independent review.
 - Final status: implementation, PR integration, main merge and PR-head CI complete. Production deployment and post-deployment smoke tests remain outstanding.
+
+
+### Production deployment (2026-12-23)
+
+- Cloudflare Git-connected Workers Build automatically triggered from `main` after the PR #107 merge and release-record commits.
+- Build ID: `6611eef5-d553-4ce8-b609-6e349daa8345`; source commit: `10ef6f3d95b518cc2de25d827a557bf7529d3562`.
+- Build and deploy commands completed successfully: `bun run build` and `npx wrangler deploy`.
+- SEO build check passed: 20 sitemap URLs, unique metadata, social tags, schema, assets, dates and internal links.
+- Wrangler deployed Worker `helm-almanac`, version `9811225a-ab9a-4ac6-857e-365ac90f60c6`, at `2026-12-22T18:38:39Z`. Cloudflare confirms 100% traffic assigned to this version.
+- Live HTTP smoke tests against the custom domain could not be completed from this runtime: the Firecrawl connected app had exhausted its credits, the web fetcher could not access the host, and container DNS resolution failed. Deployment success is confirmed by Cloudflare, but do not claim independent HTTP/browser production smoke verification.
+- Owner-authorized release proceeded despite the previously disclosed absence of an independent reviewer. This remains a process exception, not a completed independent review.
+- Final state: implementation, CI, main merge and Cloudflare Worker deployment complete; independent review and live custom-domain smoke verification remain outstanding.
