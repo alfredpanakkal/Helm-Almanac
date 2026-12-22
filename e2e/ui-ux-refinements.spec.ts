@@ -210,40 +210,6 @@ test('mobile observer summary displays the configured UTC offset', async ({ page
   await expect(summary).toContainText('UTC-04:00');
 });
 
-test('About section is single-column on mobile and grouped on desktop', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
-  await page.getByRole('navigation', { name: 'Mobile workspaces' }).getByRole('button', { name: 'Help' }).click();
-
-  const gettingStarted = page.locator('[data-about-group="getting-started"]');
-  const offlineSafety = page.locator('[data-about-group="offline-safety"]');
-  await expect(gettingStarted).toBeVisible();
-  await expect(offlineSafety).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Use at sea' })).toBeVisible();
-
-  const columnCount = (locator: typeof gettingStarted) =>
-    locator.evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length);
-
-  expect(await columnCount(gettingStarted)).toBe(1);
-  expect(await columnCount(offlineSafety)).toBe(1);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-
-  const accuracy = page.locator('#accuracy-verification');
-  const summary = accuracy.locator('summary');
-  await expect(accuracy).not.toHaveAttribute('open', '');
-  await expect(summary).toHaveCSS('min-height', '44px');
-  await summary.focus();
-  await page.keyboard.press('Enter');
-  await expect(accuracy).toHaveAttribute('open', '');
-
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  expect(await columnCount(gettingStarted)).toBe(2);
-  expect(await columnCount(offlineSafety)).toBe(2);
-  await expect(page.getByRole('link', { name: 'Browse guides and knowledge articles' })).toBeVisible();
-});
-
-
-
 test('About follows the approved reading order and remains usable at every target width', async ({ page }) => {
   const widths = [1440, 1024, 768, 390, 320];
   await page.setViewportSize({ width: 390, height: 844 });
@@ -294,7 +260,8 @@ test('About follows the approved reading order and remains usable at every targe
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const chevronTransition = await about.locator('#accuracy-verification button svg').evaluate(element => getComputedStyle(element).transitionDuration);
-  expect(chevronTransition).toBe('0s');
+  const chevronTransitionProperty = await about.locator('#accuracy-verification button svg').evaluate(element => getComputedStyle(element).transitionProperty);
+  expect(chevronTransitionProperty).toBe('none');
 
   const setTheme = async (theme: 'light' | 'dark') => {
     await page.getByRole('button', { name: 'Open My Helm' }).click();
@@ -306,11 +273,19 @@ test('About follows the approved reading order and remains usable at every targe
   const AxeBuilder = (await import('@axe-core/playwright')).default;
   for (const theme of ['light', 'dark'] as const) {
     await setTheme(theme);
+    const toggle = about.getByRole('button', { name: 'Open comparison tools' });
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+    const expanded = about.getByRole('button', { name: 'Close comparison tools' });
+    await expect(expanded).toHaveAttribute('aria-expanded', 'true');
+    expect(await expanded.evaluate(element => element.matches(':focus-visible'))).toBe(true);
     const accessibility = await new AxeBuilder({ page })
       .include('[data-about-content]')
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       .analyze();
     expect(accessibility.violations, 'About accessibility violations in ' + theme + ' theme').toEqual([]);
+    await page.keyboard.press('Space');
+    await expect(about.getByRole('button', { name: 'Open comparison tools' })).toHaveAttribute('aria-expanded', 'false');
   }
 });
 
