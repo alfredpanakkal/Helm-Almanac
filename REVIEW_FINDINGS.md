@@ -94,3 +94,20 @@ No other Critical or Major code findings remain in the inspected surfaces. This 
 - Worker version `9811225a-ab9a-4ac6-857e-365ac90f60c6` is deployed with 100% traffic.
 - Live custom-domain HTTP smoke verification was attempted but unavailable due to external fetcher credit exhaustion and runtime DNS failure. Cloudflare deployment confirmation is available; do not overstate custom-domain verification.
 - Independent reviewer unavailable; owner-directed merge/release is documented as an explicit process exception. No independent review is claimed.
+
+
+## About section refinement — PR #108 (2026-12-23)
+
+| ID | Severity | File / area | Finding | Status |
+|---|---|---|---|---|
+| ABOUT-001 | Minor | `src/components/AccuracyTab.tsx` | Axe detects pre-existing low-contrast text when the Accuracy comparison tool is expanded. Not introduced by PR #108; that component is outside the approved file scope. | Open — separate contrast audit |
+| ABOUT-002 | Major (release gate) | Cloudflare Workers Build configuration | Build trigger currently includes only `main`; Cloudflare PR bot reports the preview URL unavailable for this branch. The PR preview requirement is therefore unmet. | Open — owner approval required before changing build/hosting configuration |
+| ABOUT-003 | Major (review gate) | PR #108 | No independent fresh-context reviewer was available. Author review is not represented as independent. | Open — independent review required |
+| ABOUT-004 | Minor (tooling) | Taste Skill | Taste Skill `look.mjs`, `consistency.mjs` and `gate.mjs` were not run because the repository is not mounted in this runtime and the full skill repository is too large to vendor. The planned Playwright + axe-core fallback passed for the default About view. | Resolved for scoped UI via fallback; skill-specific gate not run |
+
+### Self-review summary
+- Reviewed the changed component structure, content order, links, button semantics, disclosure state, CI tooling changes and scope boundaries.
+- No calculations, user data, auth, storage, routing, network request or production configuration code changed.
+- No Critical application-code finding identified in the changed files.
+- PR #108 CI #876 passed all workflow steps, including 40 browser E2E tests and Lighthouse mobile audit.
+- This is an author self-review, not the independent whole-codebase review required by the final gate.
