@@ -396,3 +396,34 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - Live HTTP smoke tests against the custom domain could not be completed from this runtime: the Firecrawl connected app had exhausted its credits, the web fetcher could not access the host, and container DNS resolution failed. Deployment success is confirmed by Cloudflare, but do not claim independent HTTP/browser production smoke verification.
 - Owner-authorized release proceeded despite the previously disclosed absence of an independent reviewer. This remains a process exception, not a completed independent review.
 - Final state: implementation, CI, main merge and Cloudflare Worker deployment complete; independent review and live custom-domain smoke verification remain outstanding.
+
+
+## 2026-12-23 — About section refinement (updated approved plan)
+
+### Step 0 baseline
+- Plan source: updated About-section plan supplied in the project conversation. No repository PLAN.md exists.
+- Read `README.md`, `AGENTS.md`, `design.md`, `PROGRESS.md`, package scripts, CI workflow, About/Feedback components, current About tests and existing About E2E coverage. `CLAUDE.md` is absent.
+- `main` baseline: `209856aa3730be1b25bcb3a9d48d3cc01fc5a0f0`; `build/integration` was an ancestor five commits behind main and was fast-forwarded to this baseline without force or history rewrite.
+- No open PRs existed. Earlier PR #106 is already merged and does not meet the updated order/layout brief; this work is a follow-up, not a duplicate.
+- Package manager: Bun 1.4.4. Commands: `bun run test`, `bun run lint` (TypeScript check), `bun run build`, `bun run test:e2e`, `bun run perf:lighthouse`.
+- CI already triggers on pull requests and pushes to main; no workflow trigger change required.
+- Baseline GitHub Actions run #861 on main SHA `209856aa3730be1b25bcb3a9d48d3cc01fc5a0f0` passed all 13 verification steps, including install, unit tests, TypeScript, production build, Chromium/offline browser tests and Lighthouse.
+- Local checkout is not mounted in this runtime (`git rev-parse` reports not a repository); dependencies cannot be installed and local test/lint/build commands cannot be run. CI is the available verification path. Browser extension access is also unavailable in this runtime.
+- Taste Skill 2.6 upstream instructions and checker scripts were inspected. The full upstream skill repository contains 3,531 files / approximately 117 MB, so it will not be vendored into the app. The skill checker cannot be run from this non-checkout runtime; use the approved Playwright + axe-core fallback in CI where possible, without adding runtime dependencies.
+
+### Approved phase status
+| Phase | Scope | Status | Evidence / next action |
+|---|---|---|---|
+| 1 | Restructure content order and markup | Not started | Approved order is Intro, Getting started, Use at sea, Offline use and saved data, Accuracy & verification, Maritime reading library, Feedback, Credits and licence. |
+| 2 | Responsive layout and type refinement | Not started | One reading column, 65–75ch width, body copy >=16px, touch targets >=44px; check 1440/1024/768/390/320px. |
+| 3 | Accuracy disclosure and accessibility | Not started | Closed by default; native button with chevron, aria-expanded/controls, keyboard/touch support and visible focus. |
+| 4 | Tests, screenshots and progress | Partial | Test-first expectations added in this commit; CI must confirm expected RED before implementation. Add Playwright width/theme/focus/accordion coverage and before/after screenshot artifacts. |
+| Final | Whole-codebase review, PR and release | Not started | Review whole repository, record findings, fix Critical/Major findings, open one PR to build/integration, then final integration PR to main after review and checks. |
+
+### Scope decisions
+- Footer remains unchanged; its cramped/small text and self-link are recorded as follow-up only.
+- Preserve the full existing Use at sea disclaimer, all current destinations, and the exact Credits/PolyForm licence sentence.
+- Keep existing Helm tokens, Inter/sans typography, themes and functionality. No new runtime dependencies, global theme changes, calculations, observer state, local storage or routing changes.
+- Only Use at sea and Accuracy may retain bordered surfaces. Feedback becomes an unboxed section with a consistent sans-serif link control. Credits and licence become a quieter separate block.
+- No images are needed for this documentation-like utility surface; the task is information structure, not a marketing page.
+

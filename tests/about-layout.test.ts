@@ -3,6 +3,7 @@ import test from 'node:test';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { AboutTab } from '../src/components/AboutTab';
+import { FeedbackSection } from '../src/components/FeedbackSection';
 
 const observer = {
   lat: 10.07,
@@ -21,37 +22,72 @@ function renderAbout() {
   );
 }
 
-test('About groups introductory guidance into a responsive two-column layout', () => {
-  const markup = renderAbout();
+function headingTexts(markup: string) {
+  return [...markup.matchAll(/<h[2-4]\\b[^>]*>([\\s\\S]*?)<\\/h[2-4]>/g)].map(([, content]) =>
+    content.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').trim(),
+  );
+}
 
-  assert.match(markup, /data-about-group="getting-started"/);
-  assert.match(markup, /data-about-group="offline-safety"/);
-  assert.match(markup, /grid-cols-1[^"]*lg:grid-cols-2/);
+test('About presents the approved sections in reading order', () => {
+  assert.deepEqual(headingTexts(renderAbout()), [
+    'About Helm Almanac',
+    'Getting started',
+    'Use at sea',
+    'Offline use and saved data',
+    'Accuracy & verification',
+    'Maritime reading library',
+    'Feedback',
+    'Credits and licence',
+  ]);
 });
 
-test('About keeps the safety disclaimer visible and outside expandable content', () => {
+test('About keeps the full safety disclaimer visible without interaction', () => {
   const markup = renderAbout();
-  const safetyStart = markup.indexOf('id="safety-heading"');
-  const accuracyStart = markup.indexOf('id="accuracy-verification"');
+  const safety = markup.match(/<section[^>]*aria-labelledby="safety-heading"[\\s\\S]*?<\\/section>/)?.[0];
 
-  assert.notEqual(safetyStart, -1);
-  assert.notEqual(accuracyStart, -1);
-  assert.ok(safetyStart < accuracyStart);
-  assert.match(markup.slice(safetyStart, accuracyStart), /not a certified replacement/);
+  assert.ok(safety, 'Use at sea must be a visible section, not a disclosure');
+  assert.match(safety, /not a certified replacement/);
+  assert.match(safety, /Never use its output as the sole basis for a navigational decision/);
+  assert.doesNotMatch(safety, /<details|<button/);
 });
 
-test('Accuracy comparison tools remain collapsed and keyboard discoverable', () => {
+test('About uses one reading column and only the safety and accuracy surfaces', () => {
   const markup = renderAbout();
 
-  assert.match(markup, /<details[^>]*id="accuracy-verification"/);
-  assert.match(markup, /<summary[^>]*class="[^"]*min-h-11[^"]*"/);
-  assert.match(markup, /Open comparison tools/);
-  assert.match(markup, /Close comparison tools/);
+  assert.match(markup, /max-w-\\[70ch\\]/);
+  assert.equal([...markup.matchAll(/instrument-panel/g)].length, 2);
+  assert.doesNotMatch(markup, /grid-cols-|<svg|Celestial navigation tools/);
+  assert.doesNotMatch(markup, /<div[^>]*opacity-5/);
 });
 
-test('About retains the maritime library and feedback destinations', () => {
+test('About explanatory copy uses the readable body type scale', () => {
   const markup = renderAbout();
 
-  assert.match(markup, /https:\/\/almanac\.helmology\.com\/guides\//);
-  assert.match(markup, /https:\/\/github\.com\/alfredpanakkal\/Helm-Almanac\/issues\/new\/choose/);
+  assert.match(markup, /<p class="[^"]*text-base[^"]*">/);
+  assert.match(markup, /<ol class="[^"]*text-base[^"]*">/);
+});
+
+test('Accuracy disclosure exposes its initial state and controlled region accessibly', () => {
+  const markup = renderAbout();
+
+  assert.match(markup, /<button[^>]*aria-expanded="false"[^>]*aria-controls="accuracy-verification-content"/);
+  assert.match(markup, /id="accuracy-verification-content"/);
+  assert.match(markup, /min-h-11/);
+});
+
+test('About retains the reading library, feedback destination and exact credits/licence copy', () => {
+  const markup = renderAbout();
+
+  assert.match(markup, /https:\\/\\/almanac\\.helmology\\.com\\/guides\\//);
+  assert.match(markup, /Built by Alfred Panakkal, a merchant navy officer\\. Helm Almanac uses the Astronomy Engine library by Don Cross and is released under the PolyForm Noncommercial License 1\\.0\\.0\\./);
+  assert.match(markup, /https:\\/\\/github\\.com\\/alfredpanakkal\\/Helm-Almanac\\/issues\\/new\\/choose/);
+});
+
+test('Feedback uses the same sans-serif control treatment without a separate card', () => {
+  const markup = renderToStaticMarkup(React.createElement(FeedbackSection));
+
+  assert.doesNotMatch(markup, /instrument-panel|font-mono|MessageSquarePlus/);
+  assert.match(markup, /min-h-11/);
+  assert.match(markup, /font-sans/);
+  assert.match(markup, /text-base/);
 });
