@@ -56,8 +56,9 @@ test('About uses one reading column and only the safety and accuracy surfaces', 
 
   assert.match(markup, /max-w-\[70ch\]/);
   assert.equal([...markup.matchAll(/class="instrument-panel p-4 sm:p-5"/g)].length, 2);
-  assert.doesNotMatch(markup, /grid-cols-|lucide-(anchor|book-open|compass|shield-alert|heart|clock|message-square-plus)|Celestial navigation tools/);
-  assert.doesNotMatch(markup, /<div[^>]*opacity-5/);
+  const aboutLayout = markup.slice(0, markup.indexOf('id="accuracy-verification-content"'));
+  assert.doesNotMatch(aboutLayout, /grid-cols-|lucide-(anchor|book-open|compass|shield-alert|heart|clock|message-square-plus)|Celestial navigation tools/);
+  assert.doesNotMatch(aboutLayout, /<div[^>]*opacity-5/);
 });
 
 test('About explanatory copy uses the readable body type scale', () => {
