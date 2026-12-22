@@ -264,3 +264,20 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - `scripts/seo-check.mjs` now enforces all 13 article URLs in both sitemap and Guides index, plus the in-app About link.
 - Phase 3 CI is pending. Local commands are not claimed in this runtime.
 - No article body, URL, canonical metadata, calculation, local storage, service worker, hosting setting or production data changed.
+
+
+## 2026-12-22 Phase 3 completion
+
+- PR #102 merged into `build/integration` as `71787e8e3dc77a5423c97341369f52e84c33b335` after CI #835 passed all steps: dependency install, unit tests, TypeScript check, production build, offline/constrained-network browser tests, Lighthouse and report upload.
+- Six knowledge articles are linked from the Guides index and listed in the sitemap; the in-app About tab links to the library.
+- SEO check enforces discovery of all 13 existing article URLs and the in-app library link.
+- No review threads or formal review submissions were present on PR #102.
+
+## 2026-12-22 Phase 4 — reciprocal article cross-links
+
+- Branch: `feat/phase-4-article-crosslinks`.
+- Audited all 13 article pages and their existing Related guides / Related reading sections.
+- Existing guide pages already link among themselves; knowledge pages link to some knowledge peers but do not consistently point to their longer practical guide counterparts.
+- TDD: added seven reciprocal-link assertions to `scripts/seo-check.mjs` before changing article HTML. The first Phase 4 CI run is expected to fail because the reciprocal links are not yet present; this is the intentional RED check.
+- Pairings cover compass corrections, GHA/SHA/declination, latitude/longitude, sight reduction, Sun/star sights, and twilight planning. No article body, title, canonical URL, schema, sitemap URL or existing related link will be removed.
+- Next: add the missing related-reading links to the existing related sections, then require the SEO check and full CI to pass.
