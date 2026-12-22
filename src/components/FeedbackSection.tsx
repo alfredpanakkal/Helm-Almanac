@@ -3,7 +3,7 @@ import React from 'react';
 export const FeedbackSection: React.FC = () => (
   <section className="py-5 space-y-3" aria-labelledby="feedback-heading">
     <h3 id="feedback-heading" className="font-serif font-semibold text-base text-[var(--ink)]">Feedback</h3>
-    <p className="text-sm text-[var(--ink-soft)] leading-relaxed">
+    <p className="text-base text-[var(--ink-soft)] leading-relaxed">
       Report a calculation issue, suggest an improvement, or contribute to the project. Feedback opens the public GitHub issue tracker; nothing is submitted from this app.
     </p>
     <a

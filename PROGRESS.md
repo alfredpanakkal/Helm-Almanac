@@ -439,3 +439,11 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - Phase 1 test-first evidence: PR #108 CI run #863 failed five new About assertions (approved heading sequence, reading-width/card structure, body type, accessible disclosure and Feedback treatment); this is the expected RED evidence before the implementation commit.
 - Local tests cannot be run in this environment because no repository checkout is mounted; use CI for fresh verification.
 - Phase 2 and Phase 3 remain in progress: body text scale/touch-target audit and explicit aria-expanded disclosure control are not yet implemented.
+
+
+### Phase 2 complete — responsive and type refinement
+- Kept a single reading column capped at 70ch on wide screens, with consistent left/right edges.
+- Raised About explanatory copy, the three getting-started steps, offline guidance, safety text, comparison explanation, library copy, feedback copy and credits/licence copy to 16px (`text-base`).
+- Existing library and feedback actions retain 44px minimum touch height; the Accuracy disclosure target is also at least 44px pending the explicit button implementation in Phase 3.
+- No global theme or token changes. The footer remains untouched.
+- Phase 2 visual verification is pending the focused Playwright viewport suite; local browser access is unavailable in this runtime.

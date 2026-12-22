@@ -12,7 +12,7 @@ export const AboutTab: React.FC<AboutTabProps> = ({ observer, onChangeObserver }
   <div className="h-full flex flex-col p-3 sm:p-5 overflow-y-auto animate-fadeIn">
     <header className="w-full max-w-[70ch] mx-auto pb-5">
       <h2 className="instrument-heading text-2xl sm:text-3xl mb-2">About Helm Almanac</h2>
-      <p className="text-sm sm:text-base text-[var(--ink-soft)] leading-relaxed">
+      <p className="text-base text-[var(--ink-soft)] leading-relaxed">
         Helm Almanac is a browser-based set of tools for celestial navigation. Calculate celestial data, inspect stars, work through compass error and review daily Sun, Moon and twilight information.
       </p>
     </header>
@@ -20,7 +20,7 @@ export const AboutTab: React.FC<AboutTabProps> = ({ observer, onChangeObserver }
     <main className="w-full max-w-[70ch] mx-auto divide-y divide-[var(--line)]">
       <section className="py-5 first:pt-0" aria-labelledby="getting-started-heading">
         <h3 id="getting-started-heading" className="font-serif font-semibold text-base text-[var(--ink)] mb-3">Getting started</h3>
-        <ol className="list-decimal pl-5 space-y-2 text-sm text-[var(--ink-soft)] leading-relaxed">
+        <ol className="list-decimal pl-5 space-y-2 text-base text-[var(--ink-soft)] leading-relaxed">
           <li><strong className="text-[var(--ink)]">Set your position and time.</strong> Enter latitude, longitude, date, local time and UTC offset. Check them before calculating.</li>
           <li><strong className="text-[var(--ink)]">Choose a tool.</strong> Use the application tabs for the almanac, star chart, compass error and your saved records.</li>
           <li><strong className="text-[var(--ink)]">Verify the result.</strong> Check the body, inputs, units and required corrections against the method and publications used on board.</li>
@@ -30,7 +30,7 @@ export const AboutTab: React.FC<AboutTabProps> = ({ observer, onChangeObserver }
       <section className="py-5" aria-labelledby="safety-heading">
         <div className="instrument-panel p-4 sm:p-5">
           <h3 id="safety-heading" className="font-serif font-semibold text-base text-[var(--ink)] mb-2">Use at sea</h3>
-          <p className="text-sm text-[var(--ink-soft)] leading-relaxed">
+          <p className="text-base text-[var(--ink-soft)] leading-relaxed">
             Helm Almanac is an independent calculation aid, not a certified replacement for the official Nautical Almanac, approved charts, shipboard procedures or navigational equipment. Never use its output as the sole basis for a navigational decision. Check inputs and verify results using the publications and methods required on your vessel.
           </p>
         </div>
