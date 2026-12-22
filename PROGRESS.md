@@ -281,3 +281,11 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - TDD: added seven reciprocal-link assertions to `scripts/seo-check.mjs` before changing article HTML. The first Phase 4 CI run is expected to fail because the reciprocal links are not yet present; this is the intentional RED check.
 - Pairings cover compass corrections, GHA/SHA/declination, latitude/longitude, sight reduction, Sun/star sights, and twilight planning. No article body, title, canonical URL, schema, sitemap URL or existing related link will be removed.
 - Next: add the missing related-reading links to the existing related sections, then require the SEO check and full CI to pass.
+
+
+### Phase 4 implementation update
+
+- RED evidence: CI #836 ran 573 unit tests successfully and passed TypeScript, then the production build failed exactly on the 14 new reciprocal-link assertions (seven links in each direction). This confirmed the guard catches missing contextual links before content changes.
+- Added the missing counterpart links in all six knowledge articles and the relevant guide pages (seven pairings, including both Sun-sight and star-planning guide relationships).
+- Existing Related reading / Related guides sections were extended; existing links and article copy were retained.
+- SEO check now verifies each pair in both directions. Full CI on the updated branch is pending; no local commands are claimed.
