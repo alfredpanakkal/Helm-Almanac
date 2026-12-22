@@ -473,3 +473,10 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - Added before screenshots from the current production baseline and after screenshots from the PR build at 390px and 1440px; all are written under `test-results/` and uploaded by the existing CI artifact step.
 - Taste Skill's full checker cannot run in this non-checkout runtime; Playwright plus axe-core is the documented fallback.
 - Final fresh CI and review remain pending.
+
+
+### Phase 4 browser verification correction
+- CI #872 passed unit tests, TypeScript and production build, then exposed an E2E locator scope issue: the Intro heading is in the aligned header immediately before the content sections. The browser test now targets the complete `data-about-root` region.
+- The same run showed the production custom domain is not reachable from the GitHub Actions browser runner, so live-site baseline screenshots timed out. The workflow now starts a second Vite server from the PR's actual base branch in a temporary Git worktree and captures 390px/1440px baseline screenshots locally. After screenshots are captured from the PR server. No external production request is needed.
+- Unified the Browse guides and Open issue tracker actions to the same class/style treatment, including Inter/sans typography, border, accent color and 44px minimum height.
+- Phase 4 remains Partial until the corrected Playwright + axe run and screenshot artifacts pass.

@@ -41,6 +41,25 @@ jobs:
         run: npm install --no-save --package-lock=false --legacy-peer-deps @playwright/test@1.66.0 @lhci/cli@0.16.1 @axe-core/playwright@4.10.2
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - name: Prepare base-branch About screenshot server
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch origin "\${{ github.event.pull_request.base.ref }}" --depth=1
+          git worktree add "$RUNNER_TEMP/about-baseline" FETCH_HEAD
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$RUNNER_TEMP/about-baseline/node_modules"
+          (
+            cd "$RUNNER_TEMP/about-baseline"
+            nohup bun run dev -- --host 127.0.0.1 --port 3001 > "$RUNNER_TEMP/about-baseline.log" 2>&1 < /dev/null &
+          )
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3001/ >/dev/null; then
+              echo "ABOUT_BASELINE_URL=http://127.0.0.1:3001" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/about-baseline.log"
+          exit 1
       - name: Run offline and constrained-network browser tests
         run: bun run test:e2e
       - name: Run Lighthouse mobile audit

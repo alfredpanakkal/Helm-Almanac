@@ -13,7 +13,7 @@ export const AboutTab: React.FC<AboutTabProps> = ({ observer, onChangeObserver }
   const [accuracyOpen, setAccuracyOpen] = useState(false);
 
   return (
-    <div className="h-full flex flex-col p-3 sm:p-5 overflow-y-auto animate-fadeIn">
+    <div data-about-root className="h-full flex flex-col p-3 sm:p-5 overflow-y-auto animate-fadeIn">
       <header className="w-full max-w-[70ch] mx-auto pb-5">
         <h2 id="about-heading" className="instrument-heading text-2xl sm:text-3xl mb-2">About Helm Almanac</h2>
         <p className="text-base text-[var(--ink-soft)] leading-relaxed">
@@ -91,7 +91,7 @@ export const AboutTab: React.FC<AboutTabProps> = ({ observer, onChangeObserver }
           <p className="text-base text-[var(--ink-soft)] leading-relaxed">
             Read the practical navigation guides and concise knowledge articles covering celestial coordinates, sight reduction, compass corrections and observation planning.
           </p>
-          <a href="https://almanac.helmology.com/guides/" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center mt-3 px-4 rounded-lg border border-[var(--line)] text-sm font-semibold text-[var(--brass)] hover:bg-[var(--brass)]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brass)]">
+          <a href="https://almanac.helmology.com/guides/" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center mt-3 px-4 rounded-lg border border-[var(--line)] text-sm font-sans font-semibold text-[var(--brass)] hover:bg-[var(--brass)]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brass)]">
             Browse guides and knowledge articles
           </a>
         </section>

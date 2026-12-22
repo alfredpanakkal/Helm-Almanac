@@ -216,7 +216,7 @@ test('About follows the approved reading order and remains usable at every targe
   await page.goto('/');
   await page.locator('button:visible').filter({ hasText: /^Help$/ }).first().click();
 
-  const about = page.locator('[data-about-content]');
+  const about = page.locator('[data-about-root]');
   await expect(about).toBeVisible();
 
   for (const width of widths) {
@@ -259,7 +259,6 @@ test('About follows the approved reading order and remains usable at every targe
   await expect(about.locator('#accuracy-verification-content')).toBeHidden();
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const chevronTransition = await about.locator('#accuracy-verification button svg').evaluate(element => getComputedStyle(element).transitionDuration);
   const chevronTransitionProperty = await about.locator('#accuracy-verification button svg').evaluate(element => getComputedStyle(element).transitionProperty);
   expect(chevronTransitionProperty).toBe('none');
 
@@ -280,7 +279,7 @@ test('About follows the approved reading order and remains usable at every targe
     await expect(expanded).toHaveAttribute('aria-expanded', 'true');
     expect(await expanded.evaluate(element => element.matches(':focus-visible'))).toBe(true);
     const accessibility = await new AxeBuilder({ page })
-      .include('[data-about-content]')
+      .include('[data-about-root]')
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       .analyze();
     expect(accessibility.violations, 'About accessibility violations in ' + theme + ' theme').toEqual([]);
@@ -289,10 +288,11 @@ test('About follows the approved reading order and remains usable at every targe
   }
 });
 
-test('capture current production About baseline screenshots before the change', async ({ browser }) => {
+test('capture base-branch About baseline screenshots before the change', async ({ browser }) => {
+  test.skip(!process.env.ABOUT_BASELINE_URL, 'Base-branch screenshots are captured only for pull requests');
   for (const width of [390, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: width === 390 ? 844 : 900 } });
-    await page.goto('https://almanac.helmology.com/', { waitUntil: 'domcontentloaded' });
+    await page.goto(process.env.ABOUT_BASELINE_URL!, { waitUntil: 'domcontentloaded' });
     await page.locator('button:visible').filter({ hasText: /^Help$/ }).first().click();
     await expect(page.getByRole('heading', { name: 'About Helm Almanac' })).toBeVisible();
     await page.screenshot({ path: 'test-results/about-before-' + width + '.png', fullPage: true });

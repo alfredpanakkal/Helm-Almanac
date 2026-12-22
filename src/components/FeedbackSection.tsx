@@ -10,7 +10,7 @@ export const FeedbackSection: React.FC = () => (
       href="https://github.com/alfredpanakkal/Helm-Almanac/issues/new/choose"
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex min-h-11 items-center gap-2 px-4 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] text-sm font-sans font-semibold text-[var(--ink)] hover:border-[var(--brass)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brass)]"
+      className="inline-flex min-h-11 items-center mt-3 px-4 rounded-lg border border-[var(--line)] text-sm font-sans font-semibold text-[var(--brass)] hover:bg-[var(--brass)]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brass)]"
     >
       Open issue tracker
     </a>

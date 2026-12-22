@@ -85,11 +85,16 @@ test('About retains the reading library, feedback destination and exact credits/
   assert.match(markup, /https:\/\/github\.com\/alfredpanakkal\/Helm-Almanac\/issues\/new\/choose/);
 });
 
-test('Feedback uses the same sans-serif control treatment without a separate card', () => {
-  const markup = renderToStaticMarkup(React.createElement(FeedbackSection));
+test('Feedback and guide links share the same sans-serif action style', () => {
+  const aboutMarkup = renderAbout();
+  const feedbackMarkup = renderToStaticMarkup(React.createElement(FeedbackSection));
+  const guideClass = aboutMarkup.match(/href="https:\/\/almanac\.helmology\.com\/guides\/"[^>]*class="([^"]+)"/)?.[1];
+  const feedbackClass = feedbackMarkup.match(/href="https:\/\/github\.com\/alfredpanakkal\/Helm-Almanac\/issues\/new\/choose"[^>]*class="([^"]+)"/)?.[1];
 
-  assert.doesNotMatch(markup, /instrument-panel|font-mono|MessageSquarePlus/);
-  assert.match(markup, /min-h-11/);
-  assert.match(markup, /font-sans/);
-  assert.match(markup, /text-base/);
+  assert.ok(guideClass);
+  assert.equal(feedbackClass, guideClass);
+  assert.doesNotMatch(feedbackMarkup, /instrument-panel|font-mono|MessageSquarePlus/);
+  assert.match(feedbackMarkup, /min-h-11/);
+  assert.match(feedbackMarkup, /font-sans/);
+  assert.match(feedbackMarkup, /text-base/);
 });
