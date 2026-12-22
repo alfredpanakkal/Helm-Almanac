@@ -243,6 +243,7 @@ test('About section is single-column on mobile and grouped on desktop', async ({
 });
 
 
+
 test('About follows the approved reading order and remains usable at every target width', async ({ page }) => {
   const widths = [1440, 1024, 768, 390, 320];
   await page.setViewportSize({ width: 390, height: 844 });
@@ -268,7 +269,7 @@ test('About follows the approved reading order and remains usable at every targe
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
     if (width === 390 || width === 1440) {
-      await page.screenshot({ path: \`test-results/about-after-\${width}.png\`, fullPage: true });
+      await page.screenshot({ path: 'test-results/about-after-' + width + '.png', fullPage: true });
     }
   }
 
@@ -292,7 +293,7 @@ test('About follows the approved reading order and remains usable at every targe
   await expect(about.locator('#accuracy-verification-content')).toBeHidden();
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const chevronTransition = await disclosure.locator('svg').evaluate(element => getComputedStyle(element).transitionDuration);
+  const chevronTransition = await about.locator('#accuracy-verification button svg').evaluate(element => getComputedStyle(element).transitionDuration);
   expect(chevronTransition).toBe('0s');
 
   const setTheme = async (theme: 'light' | 'dark') => {
@@ -302,13 +303,14 @@ test('About follows the approved reading order and remains usable at every targe
     await page.locator('button:visible').filter({ hasText: /^Help$/ }).first().click();
   };
 
+  const AxeBuilder = (await import('@axe-core/playwright')).default;
   for (const theme of ['light', 'dark'] as const) {
     await setTheme(theme);
-    const accessibility = await new (await import('@axe-core/playwright')).default({ page })
+    const accessibility = await new AxeBuilder({ page })
       .include('[data-about-content]')
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       .analyze();
-    expect(accessibility.violations, \`About accessibility violations in \${theme} theme\`).toEqual([]);
+    expect(accessibility.violations, 'About accessibility violations in ' + theme + ' theme').toEqual([]);
   }
 });
 
@@ -318,7 +320,7 @@ test('capture current production About baseline screenshots before the change', 
     await page.goto('https://almanac.helmology.com/', { waitUntil: 'domcontentloaded' });
     await page.locator('button:visible').filter({ hasText: /^Help$/ }).first().click();
     await expect(page.getByRole('heading', { name: 'About Helm Almanac' })).toBeVisible();
-    await page.screenshot({ path: \`test-results/about-before-\${width}.png\`, fullPage: true });
+    await page.screenshot({ path: 'test-results/about-before-' + width + '.png', fullPage: true });
     await page.close();
   }
 });
