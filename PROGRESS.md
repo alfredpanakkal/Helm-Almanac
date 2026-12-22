@@ -315,3 +315,14 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - Remaining: refresh the full repository review against the final integration diff, reconcile the known `main` / `build/integration` divergence (integration is reported 28 commits ahead and 1 behind), update `REVIEW_FINDINGS.md`, run full CI on the final integration-to-main PR, and inspect a Cloudflare preview if available.
 - Do not merge to `main` until the final diff and checks are reviewed. The historical independent-review limitation RV-001 remains open unless a separate reviewer becomes available or the owner explicitly accepts it.
 - No hosting, environment, domain, production data or security settings are to be changed.
+
+
+## 2026-12-22 Phase 6 final release reconciliation
+
+- PR #104 merged after CI #840 passed all 13 steps, including 573 unit tests, TypeScript, production build, offline/constrained-network browser tests, Lighthouse mobile audit and report upload. Merge commit: `5eeb61c7aa2c2434d660b30eabd1988fc116cd28`.
+- Compared the complete file trees at `main` and `build/integration`. The only differing leaf files are `PROGRESS.md`, `REVIEW_FINDINGS.md`, the new maritime content audit, the 13 article pages, the sitemap, SEO check and the in-app About tab. No other application source, calculation, storage, backup, service-worker or dependency files differ.
+- Reconciled branch history with a non-force merge commit `5757eda3c11d6f6ed1767c8947c6c2be3db09ea3`, retaining both `main` and integration as parents and keeping the verified integration tree. `main` is now an ancestor of `build/integration`; no history was rewritten.
+- Final PR #105 targets `main`; final changed-file scope is 20 files: progress/review records, maritime audit, article discovery and reciprocal links, sitemap/SEO check and one in-app Guides link.
+- Prior phase CI evidence: #834, #835, #839 and #840 passed. A fresh full CI run on PR #105 is still required; no CI result is claimed for the reconciled merge commit yet.
+- RV-001 independent-review limitation was explicitly accepted by the owner for this release. This is not an independent review. Local commands and a direct manual preview walkthrough remain unavailable in this runtime.
+- No hosting, domain, environment, production data, security settings, user data or calculation logic changed.
