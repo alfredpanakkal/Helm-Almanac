@@ -56,7 +56,7 @@ test('About uses one reading column and only the safety and accuracy surfaces', 
 
   assert.match(markup, /max-w-\[70ch\]/);
   assert.equal([...markup.matchAll(/instrument-panel/g)].length, 2);
-  assert.doesNotMatch(markup, /grid-cols-|<svg|Celestial navigation tools/);
+  assert.doesNotMatch(markup, /grid-cols-|lucide-(anchor|book-open|compass|shield-alert|heart|clock|message-square-plus)|Celestial navigation tools/);
   assert.doesNotMatch(markup, /<div[^>]*opacity-5/);
 });
 

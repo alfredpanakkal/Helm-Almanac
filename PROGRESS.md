@@ -427,3 +427,15 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - Only Use at sea and Accuracy may retain bordered surfaces. Feedback becomes an unboxed section with a consistent sans-serif link control. Credits and licence become a quieter separate block.
 - No images are needed for this documentation-like utility surface; the task is information structure, not a marketing page.
 
+
+
+### Phase 1 complete — content structure and order
+- Implemented the approved single-column section sequence in `AboutTab.tsx`.
+- Removed the introductory pill/watermark, repeated decorative icons and unrelated two-column card groups.
+- Kept only Use at sea and Accuracy as bordered surfaces; the safety copy remains directly visible.
+- Moved Maritime reading library after Accuracy; Feedback and Credits/licence now have separate semantic sections.
+- Refactored Feedback to an unboxed section with the existing destination and a consistent sans-serif 44px-minimum link.
+- Preserved the Use at sea disclaimer, existing offline guidance, guide URL, feedback URL and exact credits/licence sentence.
+- Phase 1 test-first evidence: PR #108 CI run #863 failed five new About assertions (approved heading sequence, reading-width/card structure, body type, accessible disclosure and Feedback treatment); this is the expected RED evidence before the implementation commit.
+- Local tests cannot be run in this environment because no repository checkout is mounted; use CI for fresh verification.
+- Phase 2 and Phase 3 remain in progress: body text scale/touch-target audit and explicit aria-expanded disclosure control are not yet implemented.
