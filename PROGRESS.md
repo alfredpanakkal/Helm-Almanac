@@ -1,3 +1,4 @@
+[object Object]
 # Helm Almanac — Build Progress
 
 Last updated: 2026-12-17 (UTC+8)
@@ -463,3 +464,12 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 
 ### Phase 3 implementation correction
 - A GitHub API-created source commit initially contained malformed JSX/template escaping and an unmatched main wrapper. The next commit replaces the full component with valid JSX and a stable labelled content wrapper before CI verification. No merge or release occurred from the malformed commit.
+
+
+### Phase 4 — tests, screenshots and progress
+- Updated the About unit tests to assert semantic heading order, visible safety content, two intentional bordered surfaces, 16px explanatory copy, accessible disclosure attributes, retained links and exact credits/licence text.
+- Added Playwright coverage for all five target widths (1440, 1024, 768, 390, 320), horizontal overflow, heading order, visible safety content, disclosure keyboard operation/state, 44px target size, focus ring and reduced motion.
+- Added Axe scans for the About content in light and dark themes using the CI-only `@axe-core/playwright` tooling. This is not a runtime dependency.
+- Added before screenshots from the current production baseline and after screenshots from the PR build at 390px and 1440px; all are written under `test-results/` and uploaded by the existing CI artifact step.
+- Taste Skill's full checker cannot run in this non-checkout runtime; Playwright plus axe-core is the documented fallback.
+- Final fresh CI and review remain pending.

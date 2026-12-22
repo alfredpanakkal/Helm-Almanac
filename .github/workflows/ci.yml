@@ -38,7 +38,7 @@ jobs:
       - name: Build
         run: bun run build
       - name: Install browser verification tools
-        run: npm install --no-save --package-lock=false --legacy-peer-deps @playwright/test@1.66.0 @lhci/cli@0.16.1
+        run: npm install --no-save --package-lock=false --legacy-peer-deps @playwright/test@1.66.0 @lhci/cli@0.16.1 @axe-core/playwright@4.10.2
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run offline and constrained-network browser tests

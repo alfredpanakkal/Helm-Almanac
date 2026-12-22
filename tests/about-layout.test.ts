@@ -23,7 +23,7 @@ function renderAbout() {
 }
 
 function headingTexts(markup: string) {
-  return [...markup.matchAll(/<h[2-4]\b[^>]*>([\s\S]*?)<\/h[2-4]>/g)].map(([, content]) =>
+  return [...markup.matchAll(/<h[2-4]\b[^>]*\bid="[^"]+"[^>]*>([\s\S]*?)<\/h[2-4]>/g)].map(([, content]) =>
     content.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').trim(),
   );
 }
@@ -55,7 +55,7 @@ test('About uses one reading column and only the safety and accuracy surfaces', 
   const markup = renderAbout();
 
   assert.match(markup, /max-w-\[70ch\]/);
-  assert.equal([...markup.matchAll(/instrument-panel/g)].length, 2);
+  assert.equal([...markup.matchAll(/class="instrument-panel p-4 sm:p-5"/g)].length, 2);
   assert.doesNotMatch(markup, /grid-cols-|lucide-(anchor|book-open|compass|shield-alert|heart|clock|message-square-plus)|Celestial navigation tools/);
   assert.doesNotMatch(markup, /<div[^>]*opacity-5/);
 });
@@ -70,9 +70,10 @@ test('About explanatory copy uses the readable body type scale', () => {
 test('Accuracy disclosure exposes its initial state and controlled region accessibly', () => {
   const markup = renderAbout();
 
-  assert.match(markup, /<button[^>]*aria-expanded="false"[^>]*aria-controls="accuracy-verification-content"/);
-  assert.match(markup, /id="accuracy-verification-content"/);
-  assert.match(markup, /min-h-11/);
+  const button = markup.match(/<button(?=[^>]*aria-expanded="false")(?=[^>]*aria-controls="accuracy-verification-content")[^>]*>/)?.[0];
+  assert.ok(button, 'Accuracy must be a button with a collapsed initial state and controlled region');
+  assert.match(button, /min-h-11/);
+  assert.match(markup, /id="accuracy-verification-content"[^>]*role="region"/);
 });
 
 test('About retains the reading library, feedback destination and exact credits/licence copy', () => {
