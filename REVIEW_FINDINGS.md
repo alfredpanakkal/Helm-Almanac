@@ -77,3 +77,11 @@ No other Critical or Major code findings remain in the inspected surfaces. This 
 - PR #106 was merged into `build/integration` at `5a5f94e42376cfab8acc937f0c24a87bb44a12f6` after final PR-head CI #853 passed all 13 steps.
 - The repository did not have an independent reviewer available in this runtime and no Cloudflare branch preview was configured. These limitations were disclosed before merge; the owner then explicitly instructed: “Check and merge.”
 - These are accepted process exceptions for the integration-branch merge only. This does not constitute independent review or production deployment approval. `main` and production remain unchanged.
+
+
+### Main integration decision and release status (2026-12-23)
+
+- Owner confirmed browser verification passed and instructed continuation. PR #107 was merged into `main` at `1f8eaf5093b60a0cfbb5c840ea346d86b1df660d`.
+- CI #855 passed all 13 steps on the PR source tree before merge: 577 unit tests, TypeScript, production build, Chromium/offline browser tests and Lighthouse mobile audit.
+- The independent review finding remains an explicit process exception: no independent reviewer was available in this runtime. No third-party approval is claimed.
+- Production deployment remains outstanding. Cloudflare's `helm-almanac` deployment inventory still showed the 2026-12-22 09:43 UTC deployment, before the main merge. No deployment was triggered because there is no repo checkout/build artifact or deployment credential available in this runtime. No production configuration was changed.
