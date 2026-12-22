@@ -289,3 +289,29 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - Added the missing counterpart links in all six knowledge articles and the relevant guide pages (seven pairings, including both Sun-sight and star-planning guide relationships).
 - Existing Related reading / Related guides sections were extended; existing links and article copy were retained.
 - SEO check now verifies each pair in both directions. Full CI on the updated branch is pending; no local commands are claimed.
+
+
+## 2026-12-22 Phase 4 completion — reciprocal article links
+
+- PR #103 merged into `build/integration` as `25a903ac83aa4807a2d1904eb130e4d6cb69571e`.
+- CI #839 completed successfully: dependencies, 573 unit tests, TypeScript, production build/SEO check, Chromium install, offline/constrained-network browser tests, Lighthouse mobile audit and report upload all passed.
+- Seven reciprocal relationships are enforced by the SEO check and present in the related-reading sections.
+- PR #103 had no review threads or submitted reviews at merge time.
+- No article URLs, canonical metadata, calculations, browser storage, service-worker logic or hosting settings changed in this phase.
+
+## 2026-12-22 Phase 5 — offline/mobile regression review
+
+- Inspected `public/sw.js`, `index.html`, `public/guides/index.html`, `scripts/seo-check.mjs`, the existing offline Playwright suite and the latest Phase 4 CI evidence.
+- Service-worker navigation handling is deliberately restricted to `/` and `/index.html`; static guide and knowledge routes are not intercepted as SPA navigation and are not cached as stale app-shell HTML.
+- The service worker caches only same-origin static app resources and explicitly avoids API responses, JSON, HTML and arbitrary dynamic GETs. The app shell and Almanac feature remain required first-load cache assets; optional lazy workspaces retain their existing download path.
+- The new discovery/cross-link work changes static article HTML and the SEO validation script only; it does not modify the service worker, app shell, local storage, calculations or responsive app components.
+- The Guides index already uses a responsive grid (`auto-fit/minmax`) and switches tables to horizontal scrolling at narrow widths. The reciprocal links are ordinary text links inside existing related-reading sections.
+- Verification evidence: CI #839 passed all 13 steps, including the offline/constrained-network browser suite and Lighthouse mobile audit. The run also passed 573 unit tests, TypeScript and production build/SEO checks.
+- Outcome: no demonstrated offline or mobile regression; no runtime code change is warranted. Phase 5 is complete on this evidence. A separate direct manual mobile browser walkthrough was not available in this runtime.
+- Local tests/build were not run; GitHub Actions is the verification source.
+
+## 2026-12-22 Phase 6 — final documentation and whole-codebase review
+
+- Remaining: refresh the full repository review against the final integration diff, reconcile the known `main` / `build/integration` divergence (integration is reported 28 commits ahead and 1 behind), update `REVIEW_FINDINGS.md`, run full CI on the final integration-to-main PR, and inspect a Cloudflare preview if available.
+- Do not merge to `main` until the final diff and checks are reviewed. The historical independent-review limitation RV-001 remains open unless a separate reviewer becomes available or the owner explicitly accepts it.
+- No hosting, environment, domain, production data or security settings are to be changed.
