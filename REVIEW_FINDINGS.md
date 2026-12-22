@@ -70,3 +70,10 @@ No other Critical or Major code findings remain in the inspected surfaces. This 
 - No Major application-code findings identified in the changed files.
 - PR #106 is **not cleared to merge** while ABOUT-RV-001 and ABOUT-RV-002 remain open.
 - Taste / Impeccable design skills were not present in the installed skill catalog; the implementation was reviewed against the repository's existing `design.md` and UI conventions instead.
+
+
+### Owner-directed merge decision (2026-12-22)
+
+- PR #106 was merged into `build/integration` at `5a5f94e42376cfab8acc937f0c24a87bb44a12f6` after final PR-head CI #853 passed all 13 steps.
+- The repository did not have an independent reviewer available in this runtime and no Cloudflare branch preview was configured. These limitations were disclosed before merge; the owner then explicitly instructed: “Check and merge.”
+- These are accepted process exceptions for the integration-branch merge only. This does not constitute independent review or production deployment approval. `main` and production remain unchanged.
