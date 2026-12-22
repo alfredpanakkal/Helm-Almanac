@@ -46,6 +46,7 @@ test('Accuracy comparison tools remain collapsed and keyboard discoverable', () 
   assert.match(markup, /<details[^>]*id="accuracy-verification"/);
   assert.match(markup, /<summary[^>]*class="[^"]*min-h-11[^"]*"/);
   assert.match(markup, /Open comparison tools/);
+  assert.match(markup, /Close comparison tools/);
 });
 
 test('About retains the maritime library and feedback destinations', () => {
