@@ -176,3 +176,153 @@ Phases 0–6 are integrated on `build/integration`; PR #97 was squash-merged as 
 - TDD evidence: the new regression test was first pushed without its implementation and failed in CI #822 because the named helper did not exist; the implementation was then added in commit `50008c9457957e9d4628b42152842c2de06fe879`. CI #825 passed unit tests, TypeScript, production build, SEO check, all 38 Playwright tests and Lighthouse. Cloudflare preview build passed.
 - No database, production security policy, hosting setting, domain, environment variable or user data was changed.
 - Final merge gate: PR #98 remains open. All code findings are closed and CI #825 passed. RV-001 remains open because this runtime has no independent subagent/reviewer capability; do not merge to `main` until an independent reviewer completes review or the owner explicitly accepts that limitation.
+
+
+## 2026-12-22 revalidation — Phase 1 integration alignment
+
+This entry supersedes stale branch/PR status statements above where they conflict with the current GitHub state.
+
+### Current repository state
+- `main`: `fe58fd2de8cb252d110ec81df2b85e3f0a7ab848`.
+- `build/integration`: `a7e72c34da60d4c8987cd12778cc08c667c67b21`.
+- Both commits resolve to the exact same Git tree: `a9b6f47a52e89e7c5ece834339fa30119b1b4347`.
+- Commit histories differ because the integration-to-main PR was squash-merged; the tree comparison proves there are no current tracked-file differences.
+- PR #98 is closed and merged into `main` at `fe58fd2de8cb252d110ec81df2b85e3f0a7ab848`.
+- There are no currently open pull requests.
+- Existing historical branches and closed PRs were left untouched.
+
+### Current verification baseline
+- GitHub Actions CI run #831 on `main` / `fe58fd2`: completed successfully. Its `verify` job concluded `success`.
+- GitHub Actions CI run #830 on `build/integration` / `a7e72c3`: completed successfully.
+- The CI workflow `.github/workflows/ci.yml` triggers on pull requests of all target branches, pushes to `main`, and manual dispatch. No additional PR trigger is required for `build/integration`.
+- Repository scripts are `bun run test`, `bun run lint` (TypeScript check), `bun run build`, `bun run test:e2e`, and `bun run perf:lighthouse`. There is no separate ESLint script.
+- Local dependency installation and local test/lint/build execution were not possible in this runtime because outbound network/DNS access to GitHub is unavailable. No local command is claimed as run.
+
+### Phase 1 status — safe integration alignment
+| Phase | Status | Evidence |
+|---|---|---|
+| 1.1 Inspect latest branch references | Done | Current commit SHAs fetched from GitHub. |
+| 1.2 Compare branch histories | Done | Histories are divergent due to squash merge. |
+| 1.3 Compare actual repository contents | Done | Both commits have identical tree SHA `a9b6f47a52e89e7c5ece834339fa30119b1b4347`. |
+| 1.4 Inspect PR state | Done | PR #98 merged; zero open PRs. Historical closed/unmerged PRs were not deleted or rewritten. |
+| 1.5 Verify CI trigger | Done | Workflow uses an unqualified `pull_request` trigger. |
+| 1.6 Verify automated baseline | Done | CI #830 and #831 succeeded. |
+| 1.7 Synchronize branches | Not required | Identical trees mean no synchronization commit or PR is warranted. |
+| 1.8 Local baseline commands | Blocked | Runtime cannot install dependencies or run local checks due unavailable outbound network. CI is the available verification evidence. |
+
+**Phase 1 outcome:** Complete without changing application code or Git history. Keep the existing `build/integration` branch; it already has the exact production tree. Do not create a no-op synchronization PR.
+
+### Remaining review limitation
+The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md` remains unresolved. PR #98 was subsequently merged by the repository owner; this historical merge does not constitute an independent review. A separate independent review is still recommended before the next production release.
+
+
+## 2026-12-22 Phase 2 — maritime content inventory audit
+
+- Added `docs/MARITIME-CONTENT-AUDIT.md` on branch `docs/phase-2-maritime-content-audit`.
+- Inspected the seven `/guides/` article pages, six `/knowledge/` article pages, Guides index, public About page, in-app About tab, and `public/sitemap.xml`.
+- Confirmed all 13 article pages have self-referencing canonical URLs.
+- Confirmed the Guides index and sitemap currently surface the seven guide pages; the six knowledge pages are omitted from both.
+- Identified six overlapping topic groups. Heading-level review indicates distinct emphasis (worked examples vs concise explainers/FAQs); this is not proof of exact text duplication. No article or URL should be removed or redirected on this evidence.
+- Next implementation priority: surface the six knowledge pages from the Guides index, add their existing canonical URLs to the sitemap, and add a single Guides link in the in-app About tab. Keep all content local/static and preserve offline behaviour.
+- No application code or existing article content was changed in this audit phase.
+- Verification: source inventory and metadata inspected via GitHub repository files. CI for the audit documentation PR is pending; no local commands are claimed.
+
+
+## 2026-12-22 takeover revalidation — Step 0
+
+### Repository and plan discovery
+- Read `README.md`, `AGENTS.md`, `PROGRESS.md`, `REVIEW_FINDINGS.md`, `docs/ARCHITECTURE.md`, `docs/DEPLOYMENT.md`, `docs/TESTING.md`, package scripts and the CI workflow.
+- No committed `PLAN.md` or `CLAUDE.md` exists. The approved execution source for the current work is the maritime content/discovery scope recorded in the preceding Phase 2 audit and this conversation; the historical six-phase app-quality roadmap in this file is already integrated and is not being reopened.
+- `build/integration` exists at `a8bc04e975853f77d7d6e6c5c04a0e5480f83fdc`; `main` remains at `fe58fd2de8cb252d110ec81df2b85e3f0a7ab848`. PR #100 brought only documentation updates into integration.
+- Open PR inventory: PR #101 only. Existing branch `docs/phase-2-maritime-content-audit` is reused; no duplicate branch or PR created.
+- CI workflow already runs on `pull_request` for all base branches, including `build/integration`; no trigger change is needed.
+- Hosting is Cloudflare Workers per repository documentation. Vercel is not used for this project and no hosting settings were touched.
+
+### Baseline verification
+- Local `bun install --frozen-lockfile`, `bun run test`, `bun run lint`, and `bun run build` were not run in this runtime. Prior baseline CI #830/#831 passed on the matching integration/production tree; current PR CI #833 has independently passed dependency installation, unit tests, TypeScript type-check and production build. Browser tests and Lighthouse were still running at the time of this update.
+- No local failure is recorded because local commands were not executed. Do not treat this as a local clean baseline.
+
+### Phase status at takeover
+| Phase | Status | Evidence / next action |
+|---|---|---|
+| Phase 1 — safe integration alignment | Done | PR #100 merged; integration and production trees were identical before documentation-only update. |
+| Phase 2 — maritime article inventory audit | Partial | Audit report and progress entry are in PR #101; wait for full CI #833 and merge. |
+| Phase 3 — article discovery | Not started | Add six knowledge entries to Guides index, sitemap coverage and one in-app About link; add focused regression tests. |
+| Phase 4 — SEO and internal-link validation | Not started | Validate canonical URLs, sitemap URLs and reciprocal related-reading links; retain all 13 article URLs. |
+| Phase 5 — offline/mobile regression | Not started | Confirm static content and links do not affect app shell, offline use or mobile layout. |
+| Phase 6 — final documentation and whole-codebase review | Not started | Update review findings, run full CI, inspect preview if available, and prepare integration-to-main PR. |
+
+**Step 0 outcome:** complete to the extent supported by repository and CI evidence. Continue from the first incomplete phase. No application source has been changed in this takeover.
+
+
+## 2026-12-22 Phase 2 and Phase 3 status update
+
+- Phase 2 audit PR #101 merged into `build/integration` after CI #834 completed successfully, including unit tests, TypeScript check, production build, offline/constrained-network browser tests, Lighthouse and report upload.
+- Phase 2 merge commit: `44bb62b7dc03a7ddfc5a678415f8849e358d4f73`.
+- Phase 3 implementation is in progress on `feat/phase-3-knowledge-discovery`.
+- The six knowledge articles are now listed in a dedicated section on `/guides/`; all six existing canonical URLs were added to `public/sitemap.xml`; the in-app About tab links to the existing Guides library.
+- `scripts/seo-check.mjs` now enforces all 13 article URLs in both sitemap and Guides index, plus the in-app About link.
+- Phase 3 CI is pending. Local commands are not claimed in this runtime.
+- No article body, URL, canonical metadata, calculation, local storage, service worker, hosting setting or production data changed.
+
+
+## 2026-12-22 Phase 3 completion
+
+- PR #102 merged into `build/integration` as `71787e8e3dc77a5423c97341369f52e84c33b335` after CI #835 passed all steps: dependency install, unit tests, TypeScript check, production build, offline/constrained-network browser tests, Lighthouse and report upload.
+- Six knowledge articles are linked from the Guides index and listed in the sitemap; the in-app About tab links to the library.
+- SEO check enforces discovery of all 13 existing article URLs and the in-app library link.
+- No review threads or formal review submissions were present on PR #102.
+
+## 2026-12-22 Phase 4 — reciprocal article cross-links
+
+- Branch: `feat/phase-4-article-crosslinks`.
+- Audited all 13 article pages and their existing Related guides / Related reading sections.
+- Existing guide pages already link among themselves; knowledge pages link to some knowledge peers but do not consistently point to their longer practical guide counterparts.
+- TDD: added seven reciprocal-link assertions to `scripts/seo-check.mjs` before changing article HTML. The first Phase 4 CI run is expected to fail because the reciprocal links are not yet present; this is the intentional RED check.
+- Pairings cover compass corrections, GHA/SHA/declination, latitude/longitude, sight reduction, Sun/star sights, and twilight planning. No article body, title, canonical URL, schema, sitemap URL or existing related link will be removed.
+- Next: add the missing related-reading links to the existing related sections, then require the SEO check and full CI to pass.
+
+
+### Phase 4 implementation update
+
+- RED evidence: CI #836 ran 573 unit tests successfully and passed TypeScript, then the production build failed exactly on the 14 new reciprocal-link assertions (seven links in each direction). This confirmed the guard catches missing contextual links before content changes.
+- Added the missing counterpart links in all six knowledge articles and the relevant guide pages (seven pairings, including both Sun-sight and star-planning guide relationships).
+- Existing Related reading / Related guides sections were extended; existing links and article copy were retained.
+- SEO check now verifies each pair in both directions. Full CI on the updated branch is pending; no local commands are claimed.
+
+
+## 2026-12-22 Phase 4 completion — reciprocal article links
+
+- PR #103 merged into `build/integration` as `25a903ac83aa4807a2d1904eb130e4d6cb69571e`.
+- CI #839 completed successfully: dependencies, 573 unit tests, TypeScript, production build/SEO check, Chromium install, offline/constrained-network browser tests, Lighthouse mobile audit and report upload all passed.
+- Seven reciprocal relationships are enforced by the SEO check and present in the related-reading sections.
+- PR #103 had no review threads or submitted reviews at merge time.
+- No article URLs, canonical metadata, calculations, browser storage, service-worker logic or hosting settings changed in this phase.
+
+## 2026-12-22 Phase 5 — offline/mobile regression review
+
+- Inspected `public/sw.js`, `index.html`, `public/guides/index.html`, `scripts/seo-check.mjs`, the existing offline Playwright suite and the latest Phase 4 CI evidence.
+- Service-worker navigation handling is deliberately restricted to `/` and `/index.html`; static guide and knowledge routes are not intercepted as SPA navigation and are not cached as stale app-shell HTML.
+- The service worker caches only same-origin static app resources and explicitly avoids API responses, JSON, HTML and arbitrary dynamic GETs. The app shell and Almanac feature remain required first-load cache assets; optional lazy workspaces retain their existing download path.
+- The new discovery/cross-link work changes static article HTML and the SEO validation script only; it does not modify the service worker, app shell, local storage, calculations or responsive app components.
+- The Guides index already uses a responsive grid (`auto-fit/minmax`) and switches tables to horizontal scrolling at narrow widths. The reciprocal links are ordinary text links inside existing related-reading sections.
+- Verification evidence: CI #839 passed all 13 steps, including the offline/constrained-network browser suite and Lighthouse mobile audit. The run also passed 573 unit tests, TypeScript and production build/SEO checks.
+- Outcome: no demonstrated offline or mobile regression; no runtime code change is warranted. Phase 5 is complete on this evidence. A separate direct manual mobile browser walkthrough was not available in this runtime.
+- Local tests/build were not run; GitHub Actions is the verification source.
+
+## 2026-12-22 Phase 6 — final documentation and whole-codebase review
+
+- Remaining: refresh the full repository review against the final integration diff, reconcile the known `main` / `build/integration` divergence (integration is reported 28 commits ahead and 1 behind), update `REVIEW_FINDINGS.md`, run full CI on the final integration-to-main PR, and inspect a Cloudflare preview if available.
+- Do not merge to `main` until the final diff and checks are reviewed. The historical independent-review limitation RV-001 remains open unless a separate reviewer becomes available or the owner explicitly accepts it.
+- No hosting, environment, domain, production data or security settings are to be changed.
+
+
+## 2026-12-22 Phase 6 final release reconciliation
+
+- PR #104 merged after CI #840 passed all 13 steps, including 573 unit tests, TypeScript, production build, offline/constrained-network browser tests, Lighthouse mobile audit and report upload. Merge commit: `5eeb61c7aa2c2434d660b30eabd1988fc116cd28`.
+- Compared the complete file trees at `main` and `build/integration`. The only differing leaf files are `PROGRESS.md`, `REVIEW_FINDINGS.md`, the new maritime content audit, the 13 article pages, the sitemap, SEO check and the in-app About tab. No other application source, calculation, storage, backup, service-worker or dependency files differ.
+- Reconciled branch history with a non-force merge commit `5757eda3c11d6f6ed1767c8947c6c2be3db09ea3`, retaining both `main` and integration as parents and keeping the verified integration tree. `main` is now an ancestor of `build/integration`; no history was rewritten.
+- Final PR #105 targets `main`; final changed-file scope is 20 files: progress/review records, maritime audit, article discovery and reciprocal links, sitemap/SEO check and one in-app Guides link.
+- Prior phase CI evidence: #834, #835, #839 and #840 passed. A fresh full CI run on PR #105 is still required; no CI result is claimed for the reconciled merge commit yet.
+- RV-001 independent-review limitation was explicitly accepted by the owner for this release. This is not an independent review. Local commands and a direct manual preview walkthrough remain unavailable in this runtime.
+- No hosting, domain, environment, production data, security settings, user data or calculation logic changed.
