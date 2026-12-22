@@ -46,6 +46,19 @@ export const AboutTab: React.FC<AboutTabProps> = ({ observer, onChangeObserver }
       </ol>
     </section>
 
+    <section className="instrument-panel p-5 shadow-none" aria-labelledby="library-heading">
+      <div className="flex items-center gap-2 pb-3 mb-3 border-b border-[var(--line)]">
+        <BookOpen className="w-4 h-4 text-[var(--brass)]" />
+        <h3 id="library-heading" className="font-serif font-semibold text-sm text-[var(--ink)]">Maritime reading library</h3>
+      </div>
+      <p className="text-xs sm:text-sm text-[var(--ink-soft)] leading-relaxed">
+        Read the practical navigation guides and concise knowledge articles covering celestial coordinates, sight reduction, compass corrections and observation planning.
+      </p>
+      <a href="https://almanac.helmology.com/guides/" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center mt-3 px-4 rounded-lg border border-[var(--line)] text-sm font-semibold text-[var(--brass)] hover:bg-[var(--brass)]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brass)]">
+        Browse guides and knowledge articles
+      </a>
+    </section>
+
     <section className="instrument-panel p-5 shadow-none" aria-labelledby="offline-heading">
       <div className="flex items-center gap-2 pb-3 mb-3 border-b border-[var(--line)]">
         <Compass className="w-4 h-4 text-[var(--brass)]" />

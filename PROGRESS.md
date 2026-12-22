@@ -253,3 +253,14 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 | Phase 6 — final documentation and whole-codebase review | Not started | Update review findings, run full CI, inspect preview if available, and prepare integration-to-main PR. |
 
 **Step 0 outcome:** complete to the extent supported by repository and CI evidence. Continue from the first incomplete phase. No application source has been changed in this takeover.
+
+
+## 2026-12-22 Phase 2 and Phase 3 status update
+
+- Phase 2 audit PR #101 merged into `build/integration` after CI #834 completed successfully, including unit tests, TypeScript check, production build, offline/constrained-network browser tests, Lighthouse and report upload.
+- Phase 2 merge commit: `44bb62b7dc03a7ddfc5a678415f8849e358d4f73`.
+- Phase 3 implementation is in progress on `feat/phase-3-knowledge-discovery`.
+- The six knowledge articles are now listed in a dedicated section on `/guides/`; all six existing canonical URLs were added to `public/sitemap.xml`; the in-app About tab links to the existing Guides library.
+- `scripts/seo-check.mjs` now enforces all 13 article URLs in both sitemap and Guides index, plus the in-app About link.
+- Phase 3 CI is pending. Local commands are not claimed in this runtime.
+- No article body, URL, canonical metadata, calculation, local storage, service worker, hosting setting or production data changed.
