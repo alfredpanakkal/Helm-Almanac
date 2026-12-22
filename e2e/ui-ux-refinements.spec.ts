@@ -259,7 +259,7 @@ test('About follows the approved reading order and remains usable at every targe
   await expect(about.locator('#accuracy-verification-content')).toBeHidden();
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const chevronTransitionProperty = await about.locator('#accuracy-verification button svg').evaluate(element => getComputedStyle(element).transitionProperty);
+  const chevronTransitionProperty = await about.locator('#accuracy-verification > div > button > svg').evaluate(element => getComputedStyle(element).transitionProperty);
   expect(chevronTransitionProperty).toBe('none');
 
   const setTheme = async (theme: 'light' | 'dark') => {
@@ -293,7 +293,8 @@ test('capture base-branch About baseline screenshots before the change', async (
   for (const width of [390, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: width === 390 ? 844 : 900 } });
     await page.goto(process.env.ABOUT_BASELINE_URL!, { waitUntil: 'domcontentloaded' });
-    await page.locator('button:visible').filter({ hasText: /^Help$/ }).first().click();
+    const workspace = page.getByRole('navigation', { name: width < 600 ? 'Mobile workspaces' : 'Main workspaces' });
+    await workspace.getByRole('button', { name: 'Help', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'About Helm Almanac' })).toBeVisible();
     await page.screenshot({ path: 'test-results/about-before-' + width + '.png', fullPage: true });
     await page.close();
