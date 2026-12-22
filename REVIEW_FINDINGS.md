@@ -85,3 +85,12 @@ No other Critical or Major code findings remain in the inspected surfaces. This 
 - CI #855 passed all 13 steps on the PR source tree before merge: 577 unit tests, TypeScript, production build, Chromium/offline browser tests and Lighthouse mobile audit.
 - The independent review finding remains an explicit process exception: no independent reviewer was available in this runtime. No third-party approval is claimed.
 - Production deployment remains outstanding. Cloudflare's `helm-almanac` deployment inventory still showed the 2026-12-22 09:43 UTC deployment, before the main merge. No deployment was triggered because there is no repo checkout/build artifact or deployment credential available in this runtime. No production configuration was changed.
+
+
+### Production release result (2026-12-23)
+
+- Owner instructed continuation after confirming the browser tests passed. PR #107 was merged to `main`, and the existing Cloudflare Git-connected Workers Build ran automatically.
+- Cloudflare build `6611eef5-d553-4ce8-b609-6e349daa8345` completed with `build_outcome: success`. The SEO check passed (20 sitemap URLs), `bun run build` succeeded, and `npx wrangler deploy` completed.
+- Worker version `9811225a-ab9a-4ac6-857e-365ac90f60c6` is deployed with 100% traffic.
+- Live custom-domain HTTP smoke verification was attempted but unavailable due to external fetcher credit exhaustion and runtime DNS failure. Cloudflare deployment confirmation is available; do not overstate custom-domain verification.
+- Independent reviewer unavailable; owner-directed merge/release is documented as an explicit process exception. No independent review is claimed.
