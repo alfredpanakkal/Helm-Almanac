@@ -23,7 +23,7 @@ function renderAbout() {
 }
 
 function headingTexts(markup: string) {
-  return [...markup.matchAll(/<h[2-4]\\b[^>]*>([\\s\\S]*?)<\\/h[2-4]>/g)].map(([, content]) =>
+  return [...markup.matchAll(/<h[2-4]\b[^>]*>([\s\S]*?)<\/h[2-4]>/g)].map(([, content]) =>
     content.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').trim(),
   );
 }
@@ -43,7 +43,7 @@ test('About presents the approved sections in reading order', () => {
 
 test('About keeps the full safety disclaimer visible without interaction', () => {
   const markup = renderAbout();
-  const safety = markup.match(/<section[^>]*aria-labelledby="safety-heading"[\\s\\S]*?<\\/section>/)?.[0];
+  const safety = markup.match(/<section[^>]*aria-labelledby="safety-heading"[\s\S]*?<\/section>/)?.[0];
 
   assert.ok(safety, 'Use at sea must be a visible section, not a disclosure');
   assert.match(safety, /not a certified replacement/);
@@ -54,7 +54,7 @@ test('About keeps the full safety disclaimer visible without interaction', () =>
 test('About uses one reading column and only the safety and accuracy surfaces', () => {
   const markup = renderAbout();
 
-  assert.match(markup, /max-w-\\[70ch\\]/);
+  assert.match(markup, /max-w-\[70ch\]/);
   assert.equal([...markup.matchAll(/instrument-panel/g)].length, 2);
   assert.doesNotMatch(markup, /grid-cols-|<svg|Celestial navigation tools/);
   assert.doesNotMatch(markup, /<div[^>]*opacity-5/);
@@ -78,9 +78,9 @@ test('Accuracy disclosure exposes its initial state and controlled region access
 test('About retains the reading library, feedback destination and exact credits/licence copy', () => {
   const markup = renderAbout();
 
-  assert.match(markup, /https:\\/\\/almanac\\.helmology\\.com\\/guides\\//);
-  assert.match(markup, /Built by Alfred Panakkal, a merchant navy officer\\. Helm Almanac uses the Astronomy Engine library by Don Cross and is released under the PolyForm Noncommercial License 1\\.0\\.0\\./);
-  assert.match(markup, /https:\\/\\/github\\.com\\/alfredpanakkal\\/Helm-Almanac\\/issues\\/new\\/choose/);
+  assert.match(markup, /https:\/\/almanac\.helmology\.com\/guides\//);
+  assert.match(markup, /Built by Alfred Panakkal, a merchant navy officer\. Helm Almanac uses the Astronomy Engine library by Don Cross and is released under the PolyForm Noncommercial License 1\.0\.0\./);
+  assert.match(markup, /https:\/\/github\.com\/alfredpanakkal\/Helm-Almanac\/issues\/new\/choose/);
 });
 
 test('Feedback uses the same sans-serif control treatment without a separate card', () => {
