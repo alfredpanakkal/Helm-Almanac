@@ -459,3 +459,7 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - Kept the comparison content mounted while closed so its internal state is not discarded.
 - Native button semantics provide Enter/Space keyboard activation; visible focus styling and reduced-motion transition handling are retained.
 - Comparison content remains closed by default. No calculation behaviour or observer data flow changed.
+
+
+### Phase 3 implementation correction
+- A GitHub API-created source commit initially contained malformed JSX/template escaping and an unmatched main wrapper. The next commit replaces the full component with valid JSX and a stable labelled content wrapper before CI verification. No merge or release occurred from the malformed commit.
