@@ -364,13 +364,11 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - Preview automation unexpectedly posted a Vercel preview URL even though this repository's documented hosting target is Cloudflare. No Vercel settings were changed and no Vercel deployment is treated as a release/production check.
 
 
-### Follow-up review and verification (2026-12-22)
 
-- CI #848 passed all workflow steps on the first complete implementation head: 577 unit tests, TypeScript, production build, offline/constrained-network browser tests and Lighthouse mobile audit.
-- Self-review covered the complete About component, new server-rendered tests, the browser regression test and repository design conventions. No Critical or Major application-code issue was found.
-- Review identified a minor disclosure-label mismatch. Added a failing regression assertion (CI #850 failed specifically because “Close comparison tools” was absent), then implemented a state-aware label using the existing native `details[open]` state and Tailwind `group-open` utility.
-- Follow-up commit: `48ae50dd3aaae12b531bced87004be3e0312ba0e`. Latest CI #851 has passed unit tests, TypeScript and production build; browser/offline and Lighthouse steps are still running at the time of this update.
-- Cloudflare account inspection found no Pages projects. The app is served by the `helm-almanac` Worker; its latest recorded production deployment predates the PR head. No branch preview deployment is available through the existing configuration. No production deployment or environment setting was changed.
-- No independent reviewer/subagent or `/code-review` command is available in this runtime. Author self-review is documented in `REVIEW_FINDINGS.md`, but does not satisfy the independent-review gate.
-- Phase status: content grouping Done; mobile/desktop layout Done; safety and Accuracy hierarchy Done; Credits/Feedback grouping Done; full release verification Partial pending final CI #851, Cloudflare preview availability and independent review.
-- PR #106 remains draft and unmerged. Do not merge until the outstanding review and preview gates are resolved.
+### Final verification and merge (2026-12-22)
+
+- Final PR-head CI #853 passed all 13 steps: 577 unit tests, TypeScript, production build, Chromium browser verification, offline/constrained-network tests, Lighthouse mobile audit and report upload.
+- PR #106 was marked ready for review and merged into `build/integration` at merge commit `5a5f94e42376cfab8acc937f0c24a87bb44a12f6`.
+- GitHub confirms PR #106 is closed and merged. No changes were made to `main` or production.
+- Owner explicitly instructed “Check and merge”; merge was performed after the final PR-head CI passed. The earlier independent-review and Cloudflare-preview limitations remain recorded as process exceptions: no independent reviewer was available, and this Cloudflare Worker project has no branch preview configured. No production deployment was triggered.
+- About usability phase status: implementation Done; tests Done; PR merged to integration Done; production release not performed.
