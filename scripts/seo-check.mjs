@@ -38,6 +38,16 @@ const urls = entries.map((entry) => entry.loc).filter(Boolean);
 if (!urls.length) fail('Sitemap contains no URLs.');
 if (new Set(urls).size !== urls.length) fail('Sitemap contains duplicate URLs.');
 
+// Keep the complete educational library discoverable through both the sitemap and Guides index.
+const guideIndex = fs.readFileSync(path.join(publicRoot, 'guides', 'index.html'), 'utf8');
+for (const pathname of ["/guides/gha-sha-declination/","/guides/latitude-longitude-celestial-navigation/","/guides/sun-sights/","/guides/star-sight-planning/","/guides/sight-reduction-intercept-method/","/guides/compass-error-calculations/","/guides/twilight-calculations/","/knowledge/compass-corrections/","/knowledge/gha-sha-declination/","/knowledge/latitude-longitude/","/knowledge/sight-reduction/","/knowledge/sun-and-star-sights/","/knowledge/twilight-planning/"]) {
+  const canonicalUrl = siteOrigin + pathname;
+  if (!urls.includes(canonicalUrl)) fail('Article missing from sitemap: ' + canonicalUrl);
+  if (!guideIndex.includes('href="' + pathname + '"')) fail('Article missing from Guides index: ' + pathname);
+}
+const aboutTab = fs.readFileSync(path.join(root, 'src', 'components', 'AboutTab.tsx'), 'utf8');
+if (!aboutTab.includes('https://almanac.helmology.com/guides/')) fail('In-app About tab is missing the Guides library link.');
+
 for (const entry of entries) {
   const url = entry.loc;
   if (!url) { fail('Sitemap entry is missing <loc>.'); continue; }
