@@ -362,3 +362,15 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - Test-first commit: `4f265552f73a19c659707abd3f2eba8b2b2642b3`. RED evidence: CI #844, unit suite 577 total / 575 passed / 2 failed, both expected new About layout assertions.
 - Initial implementation commit: `22504530e0c42dd1e59f5278b01f4dd19e7615e6`. Current CI must be checked before phase completion.
 - Preview automation unexpectedly posted a Vercel preview URL even though this repository's documented hosting target is Cloudflare. No Vercel settings were changed and no Vercel deployment is treated as a release/production check.
+
+
+### Follow-up review and verification (2026-12-22)
+
+- CI #848 passed all workflow steps on the first complete implementation head: 577 unit tests, TypeScript, production build, offline/constrained-network browser tests and Lighthouse mobile audit.
+- Self-review covered the complete About component, new server-rendered tests, the browser regression test and repository design conventions. No Critical or Major application-code issue was found.
+- Review identified a minor disclosure-label mismatch. Added a failing regression assertion (CI #850 failed specifically because “Close comparison tools” was absent), then implemented a state-aware label using the existing native `details[open]` state and Tailwind `group-open` utility.
+- Follow-up commit: `48ae50dd3aaae12b531bced87004be3e0312ba0e`. Latest CI #851 has passed unit tests, TypeScript and production build; browser/offline and Lighthouse steps are still running at the time of this update.
+- Cloudflare account inspection found no Pages projects. The app is served by the `helm-almanac` Worker; its latest recorded production deployment predates the PR head. No branch preview deployment is available through the existing configuration. No production deployment or environment setting was changed.
+- No independent reviewer/subagent or `/code-review` command is available in this runtime. Author self-review is documented in `REVIEW_FINDINGS.md`, but does not satisfy the independent-review gate.
+- Phase status: content grouping Done; mobile/desktop layout Done; safety and Accuracy hierarchy Done; Credits/Feedback grouping Done; full release verification Partial pending final CI #851, Cloudflare preview availability and independent review.
+- PR #106 remains draft and unmerged. Do not merge until the outstanding review and preview gates are resolved.
