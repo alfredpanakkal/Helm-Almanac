@@ -92,7 +92,7 @@ export const AboutTab: React.FC<AboutTabProps> = ({ observer, onChangeObserver }
       </section>
     </div>
 
-    <details className="instrument-panel p-4 sm:p-5 shadow-none" id="accuracy-verification">
+    <details className="instrument-panel group p-4 sm:p-5 shadow-none" id="accuracy-verification">
       <summary
         className="min-h-11 cursor-pointer list-none flex items-center justify-between gap-3 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brass)]"
         aria-controls="accuracy-verification-content"
@@ -101,7 +101,7 @@ export const AboutTab: React.FC<AboutTabProps> = ({ observer, onChangeObserver }
           <Clock className="w-4 h-4 text-[var(--brass)]" />
           <span className="font-serif font-semibold text-sm text-[var(--ink)]">Accuracy &amp; Verification</span>
         </span>
-        <span className="text-xs text-[var(--ink-soft)]">Open comparison tools</span>
+        <span className="text-xs text-[var(--ink-soft)]"><span className="group-open:hidden">Open comparison tools</span><span className="hidden group-open:inline">Close comparison tools</span></span>
       </summary>
       <div id="accuracy-verification-content">
         <p className="mt-3 mb-4 text-xs text-[var(--ink-soft)] leading-relaxed">
