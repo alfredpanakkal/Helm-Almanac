@@ -40,3 +40,33 @@ No other Critical or Major code findings remain in the inspected surfaces. This 
 - PR #104 passed CI #840 and was merged into `build/integration`.
 - The `main` / integration history divergence was reconciled with a non-force merge commit; full file-tree comparison confirmed only the documented progress/review records, maritime audit, article pages, sitemap, SEO check and About-tab library link differ from `main`.
 - Final integration PR #105 remains subject to a fresh complete CI run before merge. No local test/build or direct manual Cloudflare preview is claimed.
+
+
+## 2026-12-22 — About section PR #106 review
+
+### Scope
+- Base: `build/integration` at `7c5bf711646ecf471c3100c65cbade813145af21`.
+- Head: `feat/about-section-usability` at `a2ddda5bdd1a93df6b433429a44b0a8c9738128c`.
+- Files reviewed: `src/components/AboutTab.tsx`, `tests/about-layout.test.ts`, the added About browser test in `e2e/ui-ux-refinements.spec.ts`, and the progress record.
+- Review method: author self-review in a separate pass. No independent reviewer/subagent or `/code-review` command is available in this runtime. This is not an independent review.
+
+### Strengths
+- Existing copy, external destinations, safety disclaimer, AccuracyTab and FeedbackSection are retained.
+- Responsive layout uses existing Tailwind breakpoints and Helm design tokens; no new dependency or application state was added.
+- Safety guidance remains visible and outside the collapsed Accuracy disclosure.
+- Browser test covers mobile single-column layout, no horizontal overflow, keyboard activation, disclosure state and desktop two-column layout.
+- CI #848 passed all 13 workflow steps, including unit tests, TypeScript, production build, offline/constrained-network browser tests and Lighthouse mobile audit.
+
+### Findings
+
+| ID | Severity | File | Finding | Status |
+|---|---|---|---|---|
+| ABOUT-RV-001 | Major (process gate) | PR #106 | Independent fresh-context review has not been performed. Author self-review cannot substitute for the required independent review. | Open — requires reviewer |
+| ABOUT-RV-002 | Major (release gate) | Cloudflare deployment | No Cloudflare preview deployment is configured/available for this branch. The account has no Pages projects; the existing `helm-almanac` Worker has only production deployments. The latest production Worker deployment predates PR #106. No production deployment was triggered. | Open — preview unavailable |
+| ABOUT-RV-003 | Minor | `src/components/AboutTab.tsx` | Accuracy summary helper text remained static while the disclosure was expanded. | Resolved in `48ae50dd3aaae12b531bced87004be3e0312ba0e`; regression assertion failed in CI #850 before the state-aware `group-open` label was added. CI #851 is verifying the fix. |
+
+### Assessment
+- No Critical application-code findings identified in the changed files.
+- No Major application-code findings identified in the changed files.
+- PR #106 is **not cleared to merge** while ABOUT-RV-001 and ABOUT-RV-002 remain open.
+- Taste / Impeccable design skills were not present in the installed skill catalog; the implementation was reviewed against the repository's existing `design.md` and UI conventions instead.

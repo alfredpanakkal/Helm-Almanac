@@ -209,3 +209,35 @@ test('mobile observer summary displays the configured UTC offset', async ({ page
   await page.locator('#observer-timezone').selectOption('-4');
   await expect(summary).toContainText('UTC-04:00');
 });
+
+test('About section is single-column on mobile and grouped on desktop', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByRole('navigation', { name: 'Mobile workspaces' }).getByRole('button', { name: 'Help' }).click();
+
+  const gettingStarted = page.locator('[data-about-group="getting-started"]');
+  const offlineSafety = page.locator('[data-about-group="offline-safety"]');
+  await expect(gettingStarted).toBeVisible();
+  await expect(offlineSafety).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Use at sea' })).toBeVisible();
+
+  const columnCount = (locator: typeof gettingStarted) =>
+    locator.evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length);
+
+  expect(await columnCount(gettingStarted)).toBe(1);
+  expect(await columnCount(offlineSafety)).toBe(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  const accuracy = page.locator('#accuracy-verification');
+  const summary = accuracy.locator('summary');
+  await expect(accuracy).not.toHaveAttribute('open', '');
+  await expect(summary).toHaveCSS('min-height', '44px');
+  await summary.focus();
+  await page.keyboard.press('Enter');
+  await expect(accuracy).toHaveAttribute('open', '');
+
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  expect(await columnCount(gettingStarted)).toBe(2);
+  expect(await columnCount(offlineSafety)).toBe(2);
+  await expect(page.getByRole('link', { name: 'Browse guides and knowledge articles' })).toBeVisible();
+});

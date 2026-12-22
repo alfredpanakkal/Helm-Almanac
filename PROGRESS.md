@@ -326,3 +326,51 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - Prior phase CI evidence: #834, #835, #839 and #840 passed. A fresh full CI run on PR #105 is still required; no CI result is claimed for the reconciled merge commit yet.
 - RV-001 independent-review limitation was explicitly accepted by the owner for this release. This is not an independent review. Local commands and a direct manual preview walkthrough remain unavailable in this runtime.
 - No hosting, domain, environment, production data, security settings, user data or calculation logic changed.
+
+
+## 2026-12-22 — About section usability execution
+
+### Step 0 baseline
+
+- Approved scope: restructure the existing About section and improve mobile/desktop usability; no redesign.
+- `main` baseline: `7c5bf711646ecf471c3100c65cbade813145af21`.
+- `build/integration` was one fast-forwardable merge commit behind main; advanced it to the main baseline without force or history rewrite.
+- No open PRs existed before this work. Existing stale About-related branches were inspected; prior versions were not reused because they contain outdated layouts or Firebase integration.
+- Read `README.md`, `AGENTS.md`, `design.md`, `PROGRESS.md`, `package.json`, and the current About/Accuracy/Feedback components. `PLAN.md` and `CLAUDE.md` are absent.
+- Package manager: Bun 1.4.4. Scripts: `bun run test`, `bun run lint` (TypeScript only), `bun run build`, `bun run test:e2e`, and `bun run perf:lighthouse`.
+- CI workflow already runs for pull requests, pushes to main and manual dispatch; no trigger change was required.
+- Baseline CI: GitHub Actions run #843 on main commit `7c5bf711646ecf471c3100c65cbade813145af21` completed successfully. Local dependency installation, test, type-check and build commands were not run because this runtime has no repository checkout/local Git workspace.
+
+### About phase plan and status
+
+| Phase | Scope | Status | Evidence / next action |
+|---|---|---|---|
+| 1 | Group related content and reduce repeated vertical card flow | Partial | Added responsive wrappers for Getting started + Maritime library, and Offline + Use at sea. Preserve all content and destinations. |
+| 2 | Mobile usability and desktop responsive layout | Partial | Single-column default and two-column `lg` layout; cards use `min-w-0`, tighter spacing and consistent padding. Validate browser widths and no overflow in CI/browser preview. |
+| 3 | Accuracy disclosure and safety hierarchy | Partial | Safety remains visible; Accuracy stays collapsed, summary receives 44px minimum height and visible focus style. Verify semantic disclosure behaviour. |
+| 4 | Credits and feedback grouping | Partial | Credits and existing FeedbackSection are grouped in a responsive two-column row; validate layout and links. |
+| 5 | Component audit, regression tests and release verification | Partial | Added server-rendered About component tests. CI #844 intentionally failed two new assertions before implementation (missing content-group wrappers and summary touch/focus target); 575 existing/new tests passed, 2 new tests failed. Implementation is now present; wait for fresh CI and fix any genuine failures. |
+
+### Implementation decisions
+
+- Keep existing Helm typography, colour tokens, instrument panels, icon language and content. No new dependencies.
+- Desktop uses two-column groups only for related content; mobile remains one column. The safety disclaimer spans the full desktop row and is never hidden in a disclosure.
+- Accuracy remains a native `details/summary` disclosure, closed by default, with a 44px minimum summary target and visible keyboard focus.
+- Credits and FeedbackSection share a responsive row; their text and external destinations remain unchanged.
+- No calculations, observer state, local storage, offline/service-worker logic, navigation state, hosting or deployment configuration changed.
+- Branch: `feat/about-section-usability`; PR #106 targets `build/integration`: https://github.com/alfredpanakkal/Helm-Almanac/pull/106.
+- Test-first commit: `4f265552f73a19c659707abd3f2eba8b2b2642b3`. RED evidence: CI #844, unit suite 577 total / 575 passed / 2 failed, both expected new About layout assertions.
+- Initial implementation commit: `22504530e0c42dd1e59f5278b01f4dd19e7615e6`. Current CI must be checked before phase completion.
+- Preview automation unexpectedly posted a Vercel preview URL even though this repository's documented hosting target is Cloudflare. No Vercel settings were changed and no Vercel deployment is treated as a release/production check.
+
+
+### Follow-up review and verification (2026-12-22)
+
+- CI #848 passed all workflow steps on the first complete implementation head: 577 unit tests, TypeScript, production build, offline/constrained-network browser tests and Lighthouse mobile audit.
+- Self-review covered the complete About component, new server-rendered tests, the browser regression test and repository design conventions. No Critical or Major application-code issue was found.
+- Review identified a minor disclosure-label mismatch. Added a failing regression assertion (CI #850 failed specifically because “Close comparison tools” was absent), then implemented a state-aware label using the existing native `details[open]` state and Tailwind `group-open` utility.
+- Follow-up commit: `48ae50dd3aaae12b531bced87004be3e0312ba0e`. Latest CI #851 has passed unit tests, TypeScript and production build; browser/offline and Lighthouse steps are still running at the time of this update.
+- Cloudflare account inspection found no Pages projects. The app is served by the `helm-almanac` Worker; its latest recorded production deployment predates the PR head. No branch preview deployment is available through the existing configuration. No production deployment or environment setting was changed.
+- No independent reviewer/subagent or `/code-review` command is available in this runtime. Author self-review is documented in `REVIEW_FINDINGS.md`, but does not satisfy the independent-review gate.
+- Phase status: content grouping Done; mobile/desktop layout Done; safety and Accuracy hierarchy Done; Credits/Feedback grouping Done; full release verification Partial pending final CI #851, Cloudflare preview availability and independent review.
+- PR #106 remains draft and unmerged. Do not merge until the outstanding review and preview gates are resolved.
