@@ -447,3 +447,15 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - Existing library and feedback actions retain 44px minimum touch height; the Accuracy disclosure target is also at least 44px pending the explicit button implementation in Phase 3.
 - No global theme or token changes. The footer remains untouched.
 - Phase 2 visual verification is pending the focused Playwright viewport suite; local browser access is unavailable in this runtime.
+
+
+### Phase 2 verification correction
+- Source review after the first responsive commit found three explanatory blocks still at 14px: offline guidance, library copy and credits/licence. These are raised to 16px in the Phase 3 source commit before the phase is accepted.
+- Phase 2 is considered complete only with that correction and the fresh CI/browser checks.
+
+### Phase 3 complete — Accuracy disclosure and accessibility
+- Replaced the native details summary with an explicit button, visible control treatment, chevron and state-aware label.
+- Button exposes `aria-expanded` and `aria-controls`; the comparison content is a labelled region whose `hidden` state follows the button state.
+- Kept the comparison content mounted while closed so its internal state is not discarded.
+- Native button semantics provide Enter/Space keyboard activation; visible focus styling and reduced-motion transition handling are retained.
+- Comparison content remains closed by default. No calculation behaviour or observer data flow changed.
