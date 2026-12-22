@@ -23,3 +23,12 @@ Inspected all 164 tracked paths via the repository tree and focused source revie
 - Unit, service-worker, backup and Playwright regression coverage.
 
 No other Critical or Major code findings remain in the inspected surfaces. This review is not an independent reviewer report: RV-001 remains open because the requested fresh-context reviewer tool is not available in this runtime. Do not merge PR #98 to `main` until an independent reviewer has inspected it or the owner explicitly accepts that limitation.
+
+
+## 2026-12-22 status revalidation
+
+- PR #98 is confirmed **merged** into `main` at `fe58fd2de8cb252d110ec81df2b85e3f0a7ab848`; the earlier statement that it remained open is stale.
+- `main` and `build/integration` have different commit histories but identical Git tree SHA `a9b6f47a52e89e7c5ece834339fa30119b1b4347`.
+- CI #831 on `main` and CI #830 on `build/integration` both completed successfully.
+- RV-001 remains open: no independent fresh-context reviewer was available in this runtime. The merge of PR #98 does not close or satisfy this finding.
+- No new code review was performed as part of the branch-alignment revalidation. No application files, user data, hosting settings, or Git history were changed.

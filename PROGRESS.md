@@ -176,3 +176,41 @@ Phases 0–6 are integrated on `build/integration`; PR #97 was squash-merged as 
 - TDD evidence: the new regression test was first pushed without its implementation and failed in CI #822 because the named helper did not exist; the implementation was then added in commit `50008c9457957e9d4628b42152842c2de06fe879`. CI #825 passed unit tests, TypeScript, production build, SEO check, all 38 Playwright tests and Lighthouse. Cloudflare preview build passed.
 - No database, production security policy, hosting setting, domain, environment variable or user data was changed.
 - Final merge gate: PR #98 remains open. All code findings are closed and CI #825 passed. RV-001 remains open because this runtime has no independent subagent/reviewer capability; do not merge to `main` until an independent reviewer completes review or the owner explicitly accepts that limitation.
+
+
+## 2026-12-22 revalidation — Phase 1 integration alignment
+
+This entry supersedes stale branch/PR status statements above where they conflict with the current GitHub state.
+
+### Current repository state
+- `main`: `fe58fd2de8cb252d110ec81df2b85e3f0a7ab848`.
+- `build/integration`: `a7e72c34da60d4c8987cd12778cc08c667c67b21`.
+- Both commits resolve to the exact same Git tree: `a9b6f47a52e89e7c5ece834339fa30119b1b4347`.
+- Commit histories differ because the integration-to-main PR was squash-merged; the tree comparison proves there are no current tracked-file differences.
+- PR #98 is closed and merged into `main` at `fe58fd2de8cb252d110ec81df2b85e3f0a7ab848`.
+- There are no currently open pull requests.
+- Existing historical branches and closed PRs were left untouched.
+
+### Current verification baseline
+- GitHub Actions CI run #831 on `main` / `fe58fd2`: completed successfully. Its `verify` job concluded `success`.
+- GitHub Actions CI run #830 on `build/integration` / `a7e72c3`: completed successfully.
+- The CI workflow `.github/workflows/ci.yml` triggers on pull requests of all target branches, pushes to `main`, and manual dispatch. No additional PR trigger is required for `build/integration`.
+- Repository scripts are `bun run test`, `bun run lint` (TypeScript check), `bun run build`, `bun run test:e2e`, and `bun run perf:lighthouse`. There is no separate ESLint script.
+- Local dependency installation and local test/lint/build execution were not possible in this runtime because outbound network/DNS access to GitHub is unavailable. No local command is claimed as run.
+
+### Phase 1 status — safe integration alignment
+| Phase | Status | Evidence |
+|---|---|---|
+| 1.1 Inspect latest branch references | Done | Current commit SHAs fetched from GitHub. |
+| 1.2 Compare branch histories | Done | Histories are divergent due to squash merge. |
+| 1.3 Compare actual repository contents | Done | Both commits have identical tree SHA `a9b6f47a52e89e7c5ece834339fa30119b1b4347`. |
+| 1.4 Inspect PR state | Done | PR #98 merged; zero open PRs. Historical closed/unmerged PRs were not deleted or rewritten. |
+| 1.5 Verify CI trigger | Done | Workflow uses an unqualified `pull_request` trigger. |
+| 1.6 Verify automated baseline | Done | CI #830 and #831 succeeded. |
+| 1.7 Synchronize branches | Not required | Identical trees mean no synchronization commit or PR is warranted. |
+| 1.8 Local baseline commands | Blocked | Runtime cannot install dependencies or run local checks due unavailable outbound network. CI is the available verification evidence. |
+
+**Phase 1 outcome:** Complete without changing application code or Git history. Keep the existing `build/integration` branch; it already has the exact production tree. Do not create a no-op synchronization PR.
+
+### Remaining review limitation
+The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md` remains unresolved. PR #98 was subsequently merged by the repository owner; this historical merge does not constitute an independent review. A separate independent review is still recommended before the next production release.
