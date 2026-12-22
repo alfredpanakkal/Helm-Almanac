@@ -278,13 +278,13 @@ test('About follows the approved reading order and remains usable at every targe
     const expanded = about.getByRole('button', { name: 'Close comparison tools' });
     await expect(expanded).toHaveAttribute('aria-expanded', 'true');
     expect(await expanded.evaluate(element => element.matches(':focus-visible'))).toBe(true);
+    await page.keyboard.press('Space');
+    await expect(about.getByRole('button', { name: 'Open comparison tools' })).toHaveAttribute('aria-expanded', 'false');
     const accessibility = await new AxeBuilder({ page })
       .include('[data-about-root]')
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       .analyze();
     expect(accessibility.violations, 'About accessibility violations in ' + theme + ' theme').toEqual([]);
-    await page.keyboard.press('Space');
-    await expect(about.getByRole('button', { name: 'Open comparison tools' })).toHaveAttribute('aria-expanded', 'false');
   }
 });
 
