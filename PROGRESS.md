@@ -372,3 +372,15 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - GitHub confirms PR #106 is closed and merged. No changes were made to `main` or production.
 - Owner explicitly instructed “Check and merge”; merge was performed after the final PR-head CI passed. The earlier independent-review and Cloudflare-preview limitations remain recorded as process exceptions: no independent reviewer was available, and this Cloudflare Worker project has no branch preview configured. No production deployment was triggered.
 - About usability phase status: implementation Done; tests Done; PR merged to integration Done; production release not performed.
+
+
+## 2026-12-23 — Main integration and release handoff
+
+- Owner confirmed the Chromium/offline browser tests passed and instructed to proceed with the remaining plan.
+- PR #107 was marked ready and merged into `main`: https://github.com/alfredpanakkal/Helm-Almanac/pull/107.
+- Merge commit: `1f8eaf5093b60a0cfbb5c840ea346d86b1df660d`. GitHub branch lookup confirms `main` points to this exact commit.
+- PR-head CI #855 completed successfully on source SHA `bb38a80f1dd417c46c388ac000e7b172e069673d`: all 13 verification steps passed, including 577 unit tests, TypeScript, production build, Chromium/offline browser tests, Lighthouse mobile audit and report upload.
+- No separate push-to-main CI run was surfaced after the merge; PR-head CI tested the exact source tree before the merge commit.
+- Production deployment is **not verified and was not triggered**. Cloudflare Worker `helm-almanac` deployment inventory still shows the latest deployment at `2026-12-22T09:43:00Z`, predating this merge. Repository deployment docs specify `bun install --frozen-lockfile`, `bun run build`, then `bunx wrangler deploy`; this runtime has no repository checkout/build artifact and no user-provided deployment credential, so no deploy was attempted. No Cloudflare settings, domains, secrets or production environment were changed.
+- Independent third-party review remains unavailable; author review is not represented as independent. The owner directed the merge after CI passed. This exception is recorded; it does not convert the self-review into an independent review.
+- Final status: implementation, PR integration, main merge and PR-head CI complete. Production deployment and post-deployment smoke tests remain outstanding.
