@@ -63,7 +63,7 @@ No other Critical or Major code findings remain in the inspected surfaces. This 
 |---|---|---|---|---|
 | ABOUT-RV-001 | Major (process gate) | PR #106 | Independent fresh-context review has not been performed. Author self-review cannot substitute for the required independent review. | Open — requires reviewer |
 | ABOUT-RV-002 | Major (release gate) | Cloudflare deployment | No Cloudflare preview deployment is configured/available for this branch. The account has no Pages projects; the existing `helm-almanac` Worker has only production deployments. The latest production Worker deployment predates PR #106. No production deployment was triggered. | Open — preview unavailable |
-| ABOUT-RV-003 | Minor | `src/components/AboutTab.tsx` | Accuracy summary helper text remains the static phrase “Open comparison tools” when the disclosure is expanded. Native disclosure still works, but the helper text does not describe the current state. | Deferred — not a blocker for this scoped layout task |
+| ABOUT-RV-003 | Minor | `src/components/AboutTab.tsx` | Accuracy summary helper text remained static while the disclosure was expanded. | Resolved in `48ae50dd3aaae12b531bced87004be3e0312ba0e`; regression assertion failed in CI #850 before the state-aware `group-open` label was added. CI #851 is verifying the fix. |
 
 ### Assessment
 - No Critical application-code findings identified in the changed files.
