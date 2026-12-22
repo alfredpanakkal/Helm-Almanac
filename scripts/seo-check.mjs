@@ -48,6 +48,23 @@ for (const pathname of ["/guides/gha-sha-declination/","/guides/latitude-longitu
 const aboutTab = fs.readFileSync(path.join(root, 'src', 'components', 'AboutTab.tsx'), 'utf8');
 if (!aboutTab.includes('https://almanac.helmology.com/guides/')) fail('In-app About tab is missing the Guides library link.');
 
+// Keep concise knowledge references connected to their longer practical guides in both directions.
+const relatedArticlePairs = [
+  ['/knowledge/compass-corrections/', '/guides/compass-error-calculations/'],
+  ['/knowledge/gha-sha-declination/', '/guides/gha-sha-declination/'],
+  ['/knowledge/latitude-longitude/', '/guides/latitude-longitude-celestial-navigation/'],
+  ['/knowledge/sight-reduction/', '/guides/sight-reduction-intercept-method/'],
+  ['/knowledge/sun-and-star-sights/', '/guides/sun-sights/'],
+  ['/knowledge/sun-and-star-sights/', '/guides/star-sight-planning/'],
+  ['/knowledge/twilight-planning/', '/guides/twilight-calculations/'],
+];
+for (const [knowledgePath, guidePath] of relatedArticlePairs) {
+  const knowledgeHtml = fs.readFileSync(pageFile(knowledgePath), 'utf8');
+  const guideHtml = fs.readFileSync(pageFile(guidePath), 'utf8');
+  if (!knowledgeHtml.includes('href="' + guidePath + '"')) fail('Knowledge article missing practical guide link: ' + knowledgePath + ' -> ' + guidePath);
+  if (!guideHtml.includes('href="' + knowledgePath + '"')) fail('Practical guide missing knowledge reference link: ' + guidePath + ' -> ' + knowledgePath);
+}
+
 for (const entry of entries) {
   const url = entry.loc;
   if (!url) { fail('Sitemap entry is missing <loc>.'); continue; }
