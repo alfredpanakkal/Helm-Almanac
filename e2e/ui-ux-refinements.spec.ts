@@ -213,7 +213,7 @@ test('mobile observer summary displays the configured UTC offset', async ({ page
 test('About section is single-column on mobile and grouped on desktop', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  await page.locator('#tab-help').click();
+  await page.getByRole('navigation', { name: 'Mobile workspaces' }).getByRole('button', { name: 'Help' }).click();
 
   const gettingStarted = page.locator('[data-about-group="getting-started"]');
   const offlineSafety = page.locator('[data-about-group="offline-safety"]');
