@@ -210,34 +210,93 @@ test('mobile observer summary displays the configured UTC offset', async ({ page
   await expect(summary).toContainText('UTC-04:00');
 });
 
-test('About section is single-column on mobile and grouped on desktop', async ({ page }) => {
+test('About follows the approved reading order and remains usable at every target width', async ({ page }) => {
+  const widths = [1440, 1024, 768, 390, 320];
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  await page.getByRole('navigation', { name: 'Mobile workspaces' }).getByRole('button', { name: 'Help' }).click();
+  await page.locator('button:visible').filter({ hasText: /^Help$/ }).first().click();
 
-  const gettingStarted = page.locator('[data-about-group="getting-started"]');
-  const offlineSafety = page.locator('[data-about-group="offline-safety"]');
-  await expect(gettingStarted).toBeVisible();
-  await expect(offlineSafety).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Use at sea' })).toBeVisible();
+  const about = page.locator('[data-about-root]');
+  await expect(about).toBeVisible();
 
-  const columnCount = (locator: typeof gettingStarted) =>
-    locator.evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length);
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: width < 600 ? 844 : 900 });
+    await expect(about.locator('h2[id], h3[id]')).toHaveText([
+      'About Helm Almanac',
+      'Getting started',
+      'Use at sea',
+      'Offline use and saved data',
+      'Accuracy & verification',
+      'Maritime reading library',
+      'Feedback',
+      'Credits and licence',
+    ]);
+    await expect(about.getByRole('heading', { name: 'Use at sea' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
-  expect(await columnCount(gettingStarted)).toBe(1);
-  expect(await columnCount(offlineSafety)).toBe(1);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    if (width === 390 || width === 1440) {
+      await page.screenshot({ path: 'test-results/about-after-' + width + '.png', fullPage: true });
+    }
+  }
 
-  const accuracy = page.locator('#accuracy-verification');
-  const summary = accuracy.locator('summary');
-  await expect(accuracy).not.toHaveAttribute('open', '');
-  await expect(summary).toHaveCSS('min-height', '44px');
-  await summary.focus();
+  const disclosure = about.getByRole('button', { name: 'Open comparison tools' });
+  await expect(disclosure).toHaveAttribute('aria-expanded', 'false');
+  const disclosureBox = await disclosure.boundingBox();
+  expect(disclosureBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+  await disclosure.focus();
   await page.keyboard.press('Enter');
-  await expect(accuracy).toHaveAttribute('open', '');
+  const closeDisclosure = about.getByRole('button', { name: 'Close comparison tools' });
+  await expect(closeDisclosure).toHaveAttribute('aria-expanded', 'true');
+  await expect(about.locator('#accuracy-verification-content')).toBeVisible();
+  await expect(closeDisclosure).toBeFocused();
 
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  expect(await columnCount(gettingStarted)).toBe(2);
-  expect(await columnCount(offlineSafety)).toBe(2);
-  await expect(page.getByRole('link', { name: 'Browse guides and knowledge articles' })).toBeVisible();
+  const focusOutline = await closeDisclosure.evaluate(element => getComputedStyle(element).outlineStyle);
+  expect(focusOutline).not.toBe('none');
+
+  await page.keyboard.press('Space');
+  await expect(about.getByRole('button', { name: 'Open comparison tools' })).toHaveAttribute('aria-expanded', 'false');
+  await expect(about.locator('#accuracy-verification-content')).toBeHidden();
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const chevronTransitionProperty = await about.locator('#accuracy-verification > div > button > svg').evaluate(element => getComputedStyle(element).transitionProperty);
+  expect(chevronTransitionProperty).toBe('none');
+
+  const setTheme = async (theme: 'light' | 'dark') => {
+    await page.getByRole('button', { name: 'Open My Helm' }).click();
+    await page.getByRole('button', { name: 'Preferences', exact: true }).click();
+    await page.getByLabel('Appearance theme').selectOption(theme);
+    await page.locator('button:visible').filter({ hasText: /^Help$/ }).first().click();
+  };
+
+  const AxeBuilder = (await import('@axe-core/playwright')).default;
+  for (const theme of ['light', 'dark'] as const) {
+    await setTheme(theme);
+    const toggle = about.getByRole('button', { name: 'Open comparison tools' });
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+    const expanded = about.getByRole('button', { name: 'Close comparison tools' });
+    await expect(expanded).toHaveAttribute('aria-expanded', 'true');
+    expect(await expanded.evaluate(element => element.matches(':focus-visible'))).toBe(true);
+    await page.keyboard.press('Space');
+    await expect(about.getByRole('button', { name: 'Open comparison tools' })).toHaveAttribute('aria-expanded', 'false');
+    const accessibility = await new AxeBuilder({ page })
+      .include('[data-about-root]')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    expect(accessibility.violations, 'About accessibility violations in ' + theme + ' theme').toEqual([]);
+  }
+});
+
+test('capture base-branch About baseline screenshots before the change', async ({ browser }) => {
+  test.skip(!process.env.ABOUT_BASELINE_URL, 'Base-branch screenshots are captured only for pull requests');
+  for (const width of [390, 1440]) {
+    const page = await browser.newPage({ viewport: { width, height: width === 390 ? 844 : 900 } });
+    await page.goto(process.env.ABOUT_BASELINE_URL!, { waitUntil: 'domcontentloaded' });
+    const workspace = page.getByRole('navigation', { name: width < 600 ? 'Mobile workspaces' : 'Main workspaces' });
+    await workspace.getByRole('button', { name: 'Help', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'About Helm Almanac' })).toBeVisible();
+    await page.screenshot({ path: 'test-results/about-before-' + width + '.png', fullPage: true });
+    await page.close();
+  }
 });

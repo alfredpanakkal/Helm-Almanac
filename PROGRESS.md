@@ -396,3 +396,49 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - Live HTTP smoke tests against the custom domain could not be completed from this runtime: the Firecrawl connected app had exhausted its credits, the web fetcher could not access the host, and container DNS resolution failed. Deployment success is confirmed by Cloudflare, but do not claim independent HTTP/browser production smoke verification.
 - Owner-authorized release proceeded despite the previously disclosed absence of an independent reviewer. This remains a process exception, not a completed independent review.
 - Final state: implementation, CI, main merge and Cloudflare Worker deployment complete; independent review and live custom-domain smoke verification remain outstanding.
+
+
+## 2026-12-23 — About section refinement (PR #108)
+
+### Step 0 baseline
+- Plan: updated About-section implementation plan supplied in the project conversation. No repository `PLAN.md` exists.
+- Read `README.md`, `AGENTS.md`, `design.md`, `PROGRESS.md`, `REVIEW_FINDINGS.md`, package scripts, CI workflow, `AboutTab.tsx`, `FeedbackSection.tsx`, About tests and existing E2E tests. `CLAUDE.md` is absent.
+- Main baseline: `209856aa3730be1b25bcb3a9d48d3cc01fc5a0f0`. `build/integration` was five commits behind and was safely fast-forwarded to main; no force push or history rewrite.
+- No open PRs existed before this task. PR #106 was already merged; this is a follow-up to the updated brief, not a duplicate.
+- Latest baseline main CI #861 passed all 13 workflow steps. Local dependency installation/test/lint/type-check/build commands could not run because this runtime has no mounted repository checkout. CI is the verification source.
+- CI triggers already covered pull requests; no new trigger was required.
+- Taste Skill upstream instructions were read. Its full repo is approximately 117 MB / 3,531 files; the checker scripts were not installed locally because this runtime has no checkout or browser shell. Used the planned Playwright + axe-core fallback instead. `@axe-core/playwright` is installed only with `npm install --no-save` in CI and is not a shipped runtime dependency.
+
+### Phase status
+| Phase | Status | Evidence |
+|---|---|---|
+| 1. Content order and markup | Done | `AboutTab.tsx` now follows Intro → Getting started → Use at sea → Offline use and saved data → Accuracy & verification → Maritime reading library → Feedback → Credits and licence. Removed the pill, watermark, repeated decorative icons and unrelated card grids. |
+| 2. Responsive/type refinement | Done | One aligned 70ch reading column; explanatory copy uses 16px; 44px minimum action targets; Feedback and Browse guides share the same Inter/sans action style. |
+| 3. Accordion/accessibility | Done | Accuracy starts closed; native button, chevron, `aria-expanded`, `aria-controls`, labelled region, keyboard operation, visible focus and reduced-motion handling. Content remains mounted while collapsed. |
+| 4. Tests/screenshots/progress | Done | Unit assertions and Playwright + axe fallback. CI #876 passed; before/after screenshots captured at 390px and 1440px. |
+| Final review/release | Blocked | Independent reviewer unavailable; Cloudflare PR preview is not configured for this branch. See release gates below. |
+
+### Implementation and verification
+- PR: https://github.com/alfredpanakkal/Helm-Almanac/pull/108
+- Branch: `feat/about-section-refinement-2026-12` → `build/integration`.
+- Latest PR head: `7cfdbf4b0e0a085d20362581190d1d5cc0909e06`.
+- CI run #876: https://github.com/alfredpanakkal/Helm-Almanac/actions/runs/51148337812 — passed all workflow steps.
+- Unit tests passed; TypeScript passed; production build passed; 40 Playwright E2E tests passed; Lighthouse mobile audit passed.
+- Browser widths verified: 1440, 1024, 768, 390 and 320px. Disclosure keyboard state, focus-visible, reduced motion, 44px target and no horizontal overflow passed.
+- Axe scan of the default About view passed in light and dark themes.
+- Before/after screenshots at 390px and 1440px are in the CI artifact attached to run #876 (artifact: `sight-calculation-validation-reports`).
+- SEO check in CI passed for 20 sitemap URLs.
+- No calculations, observer state, local storage, offline/service-worker behaviour, routing, global theme tokens, hosting settings or production data were changed.
+- Footer intentionally unchanged; its cramped links and self-link remain a separate follow-up.
+- Credits sentence and PolyForm Noncommercial License 1.0.0 wording preserved exactly.
+- No photographs or third-party visual assets used.
+
+### Scope limitation discovered
+- When the pre-existing Accuracy comparison component is expanded, axe reports low-contrast text inside `AccuracyTab`. The component was outside the approved file scope, so its styles were not changed. The About-page axe scan is for the default collapsed view; the disclosure itself is keyboard-tested. A separate `AccuracyTab` contrast audit is recommended.
+
+### Release gates / remaining work
+- Cloudflare Worker Build configuration currently includes only `main` in `branch_includes`; the Cloudflare PR bot reports “Preview URL unavailable”. The Vercel bot posts a preview, but Vercel is not the approved hosting target and is not used as evidence. No Cloudflare build settings were changed.
+- The approved workflow requires a preview deployment before merging PR #108. Enabling Cloudflare preview builds for `build/integration` or feature branches would change hosting/build configuration and therefore requires owner approval.
+- No independent fresh-context reviewer or separate code-review agent is available in this runtime. No independent review is claimed.
+- PR #108 remains open and targets `build/integration`. `main` and production have not been changed.
+- After preview/review gates are satisfied: merge PR #108 into `build/integration`, open the final integration-to-main PR, complete independent review, then merge and verify production.
