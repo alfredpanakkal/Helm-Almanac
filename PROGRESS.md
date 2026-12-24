@@ -631,3 +631,14 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 5. Merge PR #114 into main, then verify the exact production Cloudflare deployment and main user flows only after the independent-review gate is resolved.
 
 No plan implementation task remains in the sole repository plan. The remaining work is the existing release integration and its final gates, not a newly inferred feature phase.
+
+
+## 2026-12-24 — PR #114 exact-head verification and visual artifact review
+
+- PR #114 exact integration head cbe037552d5198a5fb90c948127f407b4b1dbf91 passed CI run #894 / run ID 51626860104: 580 unit tests, TypeScript, production build, all 41 Playwright tests, Lighthouse and report upload.
+- Lighthouse scores: Performance 99, Accessibility 100, Best Practices 100, SEO 100; LCP 2.04 s, TBT 22 ms, CLS 0.
+- Cloudflare Workers preview deployed the exact PR #114 head at https://596920ea-helm-almanac.alfredpanakkal.workers.dev.
+- Reviewed PR #114 CI screenshots comparing the main baseline and integration result at 390 px; also reviewed the 1440 px About result and expanded Accuracy light/dark captures at 390 px. The new About page has the intended one-column reading order, visible safety copy and clear action hierarchy; the baseline comparison confirms removal of the prior card-heavy layout. No obvious clipped text or horizontal overflow appears in the captures.
+- This is screenshot artifact inspection, not a real-device or interactive browser walkthrough. The connected Browser tool still requires the originating browser context.
+- PR #116 CI run #895 passed on its current docs head; its Cloudflare preview deployed at https://fd702e59-helm-almanac.alfredpanakkal.workers.dev.
+- After PR #116 merges, PR #114 must run once more against the final updated integration head. Do not merge to main until the independent reviewer gate is resolved.
