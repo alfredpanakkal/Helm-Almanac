@@ -396,3 +396,249 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - Live HTTP smoke tests against the custom domain could not be completed from this runtime: the Firecrawl connected app had exhausted its credits, the web fetcher could not access the host, and container DNS resolution failed. Deployment success is confirmed by Cloudflare, but do not claim independent HTTP/browser production smoke verification.
 - Owner-authorized release proceeded despite the previously disclosed absence of an independent reviewer. This remains a process exception, not a completed independent review.
 - Final state: implementation, CI, main merge and Cloudflare Worker deployment complete; independent review and live custom-domain smoke verification remain outstanding.
+
+
+## 2026-12-23 — About section refinement (PR #108)
+
+### Step 0 baseline
+- Plan: updated About-section implementation plan supplied in the project conversation. No repository `PLAN.md` exists.
+- Read `README.md`, `AGENTS.md`, `design.md`, `PROGRESS.md`, `REVIEW_FINDINGS.md`, package scripts, CI workflow, `AboutTab.tsx`, `FeedbackSection.tsx`, About tests and existing E2E tests. `CLAUDE.md` is absent.
+- Main baseline: `209856aa3730be1b25bcb3a9d48d3cc01fc5a0f0`. `build/integration` was five commits behind and was safely fast-forwarded to main; no force push or history rewrite.
+- No open PRs existed before this task. PR #106 was already merged; this is a follow-up to the updated brief, not a duplicate.
+- Latest baseline main CI #861 passed all 13 workflow steps. Local dependency installation/test/lint/type-check/build commands could not run because this runtime has no mounted repository checkout. CI is the verification source.
+- CI triggers already covered pull requests; no new trigger was required.
+- Taste Skill upstream instructions were read. Its full repo is approximately 117 MB / 3,531 files; the checker scripts were not installed locally because this runtime has no checkout or browser shell. Used the planned Playwright + axe-core fallback instead. `@axe-core/playwright` is installed only with `npm install --no-save` in CI and is not a shipped runtime dependency.
+
+### Phase status
+| Phase | Status | Evidence |
+|---|---|---|
+| 1. Content order and markup | Done | `AboutTab.tsx` now follows Intro → Getting started → Use at sea → Offline use and saved data → Accuracy & verification → Maritime reading library → Feedback → Credits and licence. Removed the pill, watermark, repeated decorative icons and unrelated card grids. |
+| 2. Responsive/type refinement | Done | One aligned 70ch reading column; explanatory copy uses 16px; 44px minimum action targets; Feedback and Browse guides share the same Inter/sans action style. |
+| 3. Accordion/accessibility | Done | Accuracy starts closed; native button, chevron, `aria-expanded`, `aria-controls`, labelled region, keyboard operation, visible focus and reduced-motion handling. Content remains mounted while collapsed. |
+| 4. Tests/screenshots/progress | Done | Unit assertions and Playwright + axe fallback. CI #876 passed; before/after screenshots captured at 390px and 1440px. |
+| Final review/release | Blocked | Independent reviewer unavailable; Cloudflare PR preview is not configured for this branch. See release gates below. |
+
+### Implementation and verification
+- PR: https://github.com/alfredpanakkal/Helm-Almanac/pull/108
+- Branch: `feat/about-section-refinement-2026-12` → `build/integration`.
+- Latest PR head: `7cfdbf4b0e0a085d20362581190d1d5cc0909e06`.
+- CI run #876: https://github.com/alfredpanakkal/Helm-Almanac/actions/runs/51148337812 — passed all workflow steps.
+- Unit tests passed; TypeScript passed; production build passed; 40 Playwright E2E tests passed; Lighthouse mobile audit passed.
+- Browser widths verified: 1440, 1024, 768, 390 and 320px. Disclosure keyboard state, focus-visible, reduced motion, 44px target and no horizontal overflow passed.
+- Axe scan of the default About view passed in light and dark themes.
+- Before/after screenshots at 390px and 1440px are in the CI artifact attached to run #876 (artifact: `sight-calculation-validation-reports`).
+- SEO check in CI passed for 20 sitemap URLs.
+- No calculations, observer state, local storage, offline/service-worker behaviour, routing, global theme tokens, hosting settings or production data were changed.
+- Footer intentionally unchanged; its cramped links and self-link remain a separate follow-up.
+- Credits sentence and PolyForm Noncommercial License 1.0.0 wording preserved exactly.
+- No photographs or third-party visual assets used.
+
+### Scope limitation discovered
+- When the pre-existing Accuracy comparison component is expanded, axe reports low-contrast text inside `AccuracyTab`. The component was outside the approved file scope, so its styles were not changed. The About-page axe scan is for the default collapsed view; the disclosure itself is keyboard-tested. A separate `AccuracyTab` contrast audit is recommended.
+
+### Release gates / remaining work
+- Cloudflare Worker Build configuration currently includes only `main` in `branch_includes`; the Cloudflare PR bot reports “Preview URL unavailable”. The Vercel bot posts a preview, but Vercel is not the approved hosting target and is not used as evidence. No Cloudflare build settings were changed.
+- The approved workflow requires a preview deployment before merging PR #108. Enabling Cloudflare preview builds for `build/integration` or feature branches would change hosting/build configuration and therefore requires owner approval.
+- No independent fresh-context reviewer or separate code-review agent is available in this runtime. No independent review is claimed.
+- PR #108 remains open and targets `build/integration`. `main` and production have not been changed.
+- After preview/review gates are satisfied: merge PR #108 into `build/integration`, open the final integration-to-main PR, complete independent review, then merge and verify production.
+
+
+## 2026-12-24 — Independent audit of PR #108
+
+### Baseline (verified via GitHub API)
+- `main`: `209856aa3730be1b25bcb3a9d48d3cc01fc5a0f0` (pre-#108; production branch unchanged).
+- `build/integration`: `a1a3851d819878c67b291f0c03fc28c3a0f36c43`, the PR #108 merge commit; head tree `65f1e125c302fc6cd9b55e4054fc5165e56d5777`.
+- PR #108 is fully contained in `build/integration`; no commits after the merge; no open PRs; no unmerged work overwritten.
+- Corrects the stale record above: the merged PR head is `65f1e125`, not `7cfdbf4b`, and the covering CI run is 51149717614, not #876 / 51148337812.
+
+### Audit method and limitations
+- Full diff review of all 7 changed files against the pre-change implementation; design.md and AGENTS.md conformance; CI and check runs verified via API (verify: success on the merged head tree).
+- Local test/lint/build/browser execution was not possible in this runtime (no repository checkout, no browser). CI run 51149717614 is the execution evidence; no test is claimed as locally run.
+- Findings: six Minor items recorded in `REVIEW_FINDINGS.md` (IND-108-001 to IND-108-006). No Critical or Major application-code findings.
+- Release: PR #108 assessed safe for `build/integration`. The `main` merge remains owner-gated (Cloudflare preview confirmation, then the integration-to-main PR with fresh CI).
+
+
+## 2026-12-24 — PR #108 audit remediation takeover
+
+### Approved plan source
+- The approved six-phase remediation plan and amendments were supplied in the project conversation; no separate remediation plan file was supplied or found.
+- Scope: IND-108-002 through IND-108-006. IND-108-001 is already fixed and must remain closed.
+- Constraints: preserve calculation logic, storage/local-data semantics, service worker, routing, dependencies unless strictly required, and hosting configuration. Do not touch `main` until final review. Keep Phase 2 contrast correction and Phase 3 axe expansion in the same PR.
+
+### Step 0 — verified baseline
+- Default branch: `main` at `209856aa3730be1b25bcb3a9d48d3cc01fc5a0f0`.
+- Integration branch: `build/integration` at `6f85e0446aa85caacf502303f807badb85662f40`; parent is `2ffe985530b829ec383a00472c5de9367b015d0b`.
+- The two post-audit commits are expected, not drift: `2ffe9855` records the independent audit; `6f85e044` records the audit baseline in this ledger.
+- PR #108 is closed and merged into `build/integration` at `a1a3851d819878c67b291f0c03fc28c3a0f36c43`. The merged tree is `65f1e125c302fc6cd9b55e4054fc5165e56d5777`.
+- No open PRs exist at takeover. No existing branch named `fix/about-audit-findings` exists. Existing unrelated branches are retained.
+- Read `README.md`, `AGENTS.md`, `design.md`, `docs/TESTING.md`, `PROGRESS.md`, `REVIEW_FINDINGS.md`, `package.json`, `.github/workflows/ci.yml`, `src/components/AccuracyTab.tsx`, and `e2e/ui-ux-refinements.spec.ts`. `CLAUDE.md` is absent (also recorded by the earlier takeover audit).
+- The CI workflow triggers on all pull requests, pushes to `main`, and manual dispatch. It does not trigger on pushes to `build/integration`; no trigger change is required for PR verification.
+- Current integration HEAD has no GitHub Actions CI run. Its checks are Cloudflare Workers Build success and Vercel feedback status only. This is a documentation-only head and is not represented as application-tested.
+- PR #108's exact merged tree has successful GitHub Actions `verify` check run 157966719126 (workflow run 51149717614), plus successful Cloudflare Workers Build check run 157966883910. This verifies the application tree before the two documentation-only commits.
+- Cloudflare's existing PR #108 preview was deployed from commit `65f1e125` at `https://7b6e4ec3-helm-almanac.alfredpanakkal.workers.dev`. This is eligible for baseline visual verification only; it does not verify subsequent remediation code.
+- Local checkout/dependency installation and local test, lint, type-check and build commands were attempted but could not run: the runtime cannot resolve `github.com` (git clone failed with DNS resolution error). Do not claim local commands passed. GitHub Actions on each remediation PR will provide executable verification.
+- The package scripts are `bun run test`, `bun run lint` (TypeScript check; no ESLint script), `bun run build`, `bun run test:e2e`, and `bun run perf:lighthouse`. CI uses Bun 1.4.4 and Node 22.
+- Baseline source inspection identifies the likely contrast failures: `AccuracyTab.tsx` uses fixed `text-slate-700` on theme-dependent card surfaces and `text-[var(--accent-green)]` on fixed `bg-emerald-50`. Calculated example ratios: slate-700 on dark card 1.70:1; accent-green light token on emerald-50 1.14:1. These values fail WCAG AA for normal text. Confirm all affected rendered pairs in browser tests before changing styles.
+
+### Phase status at takeover
+| Phase | Status | Evidence / remaining work |
+|---|---|---|
+| 0. Repository takeover and baseline | Done | Repository, branch, PR, docs, scripts, CI triggers and current checks inspected. Local clone and commands blocked by DNS; exact limitation recorded above. |
+| 1. Baseline/progress record | Partial | This record is committed on a dedicated docs branch; phase closes after PR CI passes and the docs PR merges into `build/integration`. |
+| 2. Accuracy contrast correction | Not started | Add failing computed-contrast regression assertions first; fix theme-aware text/surface pairs; record measured ratios in both themes. |
+| 3. Expanded accessibility coverage | Not started | Same PR as Phase 2. Reuse `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`; scan About collapsed/expanded and standalone Accuracy. Preserve keyboard/reduced-motion assertions; do not duplicate existing reopen coverage. |
+| 4. Cloudflare visual verification | Partial | Existing PR #108 preview is available for baseline. New feature-branch preview availability must be checked; if unavailable, owner performs manual mobile/desktop QA. No Cloudflare build configuration changes without owner approval. |
+| 5. CI shell hardening | Not started | Preserve PR event guard, shallow `git fetch --depth=1`, and `FETCH_HEAD`; pass base ref through a quoted environment variable. |
+| 6. Playwright selector hardening | Not started | Use role/name locators for Help and `getByRole('button', { name: /comparison tools/ }).locator('svg')` for chevron before adding any test ID. |
+| Final whole-codebase review and main release | Not started | Requires final integration PR, fresh-context independent review if a reviewer tool becomes available, full checks, findings ledger, merge approval per execution brief, and production verification. |
+
+### Execution decisions
+- Ruling: Use the supplied conversation plan as the authoritative remediation spec because no standalone plan file was provided — this avoids inventing a new scope; cost if wrong: a later-discovered plan file may add requirements.
+- Ruling: Treat `2ffe9855` and `6f85e044` as expected post-audit documentation commits — they are the exact audit and progress-record commits; cost if wrong: unrecorded code drift would be missed, so every implementation PR will be diffed from this exact head.
+- Ruling: No local tests can be run until a repository checkout is available; use PR CI as execution evidence and state this limitation — no success is inferred from the earlier PR #108 CI; cost if wrong: environment-specific failures are only discovered in CI.
+- Ruling: Keep contrast and expanded axe coverage in one PR, despite the per-phase PR preference, because the approved amendments explicitly make Phase 3 dependent on Phase 2 and forbid independent merge.
+- Ruling: Do not change Cloudflare Workers branch configuration. Use an existing matching preview when exact commit identity is proven; otherwise record preview unavailability and require owner manual QA.
+
+
+## 2026-12-24 — Phase 5 CI shell hardening
+
+- Started independent Phase 5 on `fix/ci-base-ref-shell`, based on the post-Phase-1 integration head `161a431b`.
+- Preserved the existing `if: github.event_name == 'pull_request'` guard, `git fetch origin` with `--depth=1`, and subsequent `FETCH_HEAD` worktree behaviour.
+- Changed only the source of the base ref: GitHub context is passed through the step's `BASE_REF` environment variable and quoted as `"$BASE_REF"` in the shell.
+- Phase 5 status: Partial pending PR CI, Cloudflare preview build, review and merge.
+
+
+## 2026-12-24 — Phase 5 complete; Phase 6 selector hardening
+
+- Phase 5 complete: PR #111 merged into `build/integration` at `9ee7bd374209db6c92e6c711ec268db19ab0fe89`. Fresh PR CI run #884 passed; Cloudflare Workers Build deployed the exact PR head successfully. The PR-base fetch step executed with the new quoted `BASE_REF` environment variable while preserving the pull-request guard and `FETCH_HEAD` flow.
+- Phase 6 started on `fix/stable-about-e2e-selectors`, based on the updated integration head.
+- Replaced both positional/text-filtered Help selectors with the named `Mobile workspaces` navigation and exact Help button role/name.
+- Replaced the positional chevron SVG selector with the role-based `Open comparison tools` button and its child SVG, as approved.
+- No test IDs were added because semantic locators are sufficient.
+- Phase 6 status: Partial pending PR CI, Cloudflare Workers Build, review and merge.
+
+
+## 2026-12-24 — PR #108 audit remediation status
+
+### Phase 2–3 — Implementation complete; integration merge owner-gated
+- Branch: `fix/about-audit-findings`; PR #110 current head and integration-sync merge commit: `902ab49441f2ddc05bab63db9dab3495b2517fda`. The code changes originated in `e13ed578`; the merge commit brings in completed Phase 5–6 integration changes without expanding the PR diff.
+- Fresh CI run #885 passed on the exact current PR head: 580/580 unit tests, TypeScript, production build, 41/41 Playwright E2E tests, SEO validation and Lighthouse mobile audit.
+- Cloudflare Workers Build succeeded for the exact current PR head. Preview: `https://94934ee3-helm-almanac.alfredpanakkal.workers.dev`.
+- Phase 2 fixes: theme-aware semantic text colours, primary-button foreground from `--on-primary`, removed low-opacity placeholder text, and a named keyboard-focusable Accuracy comparison region with visible focus outline.
+- Phase 3 coverage: collapsed About, expanded About and Accuracy component root scanned with `wcag2a`, `wcag2aa`, `wcag21a`, and `wcag21aa`; zero axe violations in light and dark themes. The contrast test covers empty and evaluated manual-result states.
+- Measured ratios: ink/card 16.30:1 light / 14.89:1 dark; ink-soft/paper-dim 5.28:1 / 6.57:1; brass/paper-dim 5.59:1 / 8.79:1; on-primary/brass 6.29:1 / 10.13:1; accent-red/paper-dim 5.84:1 / 6.50:1. Minimum measured normal-text ratio: 5.28:1. Large-text threshold of 3:1 is asserted separately.
+- Additional accessibility defect discovered by the expanded scan: the horizontal comparison table was not keyboard-focusable. Fixed and covered by E2E.
+
+### Phase 4 — Visual verification
+- Cloudflare preview deployment exists for the exact PR head and the Workers Build succeeded.
+- Status: Partial — owner must manually inspect desktop/mobile and light/dark rendering. This runtime cannot claim visual inspection of the preview.
+
+### Phase 5–6 — Complete
+- Phase 5: PR #111 merged into `build/integration` at `9ee7bd374209db6c92e6c711ec268db19ab0fe89`; CI #882 and Cloudflare Workers Build passed.
+- Phase 6: PR #112 merged into `build/integration` at `c6b1a9584c81aa8ef554a171a2134ca05136a5e1`; CI #884 and Cloudflare Workers Build passed.
+- Phase 6 selectors use the named `Mobile workspaces` navigation, exact Help button role/name, and the role-based `Open comparison tools` button's child SVG.
+
+### Final review and limitations
+- Read-only author review covered repository instructions, README/architecture, package/dependency metadata, app shell, routing, local storage and backup restore, service worker/offline caching, Accuracy/About UI, CI workflow, Cloudflare config and SEO checks.
+- No Critical or Major application-code issue was identified in the reviewed surfaces. No production calculation, storage, service-worker, routing, dependency or hosting changes were made.
+- Local install/tests could not run because this runtime cannot resolve GitHub; GitHub Actions is the execution evidence.
+- No connected browser, subagent, `/code-review`, or `/security-review` command is available. Parallel's independent attempt could not retrieve the PR diff/repository, so it is not counted as a clean independent review. GitHub security-alert endpoints were not exposed by the connected GitHub tool; no claim is made that Dependabot/secret-scanning alerts are clear.
+- `main` remains untouched. PR #110 is not merged pending owner visual QA.
+
+
+## 2026-12-24 — Phase 2–3 merge and final release handoff
+
+- PR #110 merged into `build/integration` at `b9190da5eaf1136cc7aa029845f1d279a1f5a7f9`. This supersedes earlier entries that described PR #110 as open.
+- Exact PR head `9a122c5cb274aff750b2edccb0969cd1f6324c3d` passed GitHub Actions run #886 (workflow run ID `51581198498`): dependency installation, 580 unit tests, TypeScript check, production build, Playwright offline/constrained-network suite, Lighthouse mobile audit and report upload all succeeded.
+- Cloudflare Workers Build deployed the exact PR head. Preview URL: `https://588793d7-helm-almanac.alfredpanakkal.workers.dev`. This proves a successful preview deployment, not manual visual acceptance.
+- Phase 2 (Accuracy contrast remediation) and Phase 3 (expanded axe/contrast coverage and keyboard-scroll accessibility) are complete and merged. IND-108-002, IND-108-003 and IND-108-007 are fixed.
+- Phase 5 (CI shell hardening) remains complete via PR #111; Phase 6 (stable semantic Playwright selectors) remains complete via PR #112.
+- Phase 4 is **Partial**: exact Cloudflare preview deployment is confirmed, but desktop/mobile and light/dark manual visual inspection is not verified. The connected browser requires its originating browser context; Firecrawl screenshot verification was unavailable because the connected account had insufficient credits. No manual visual QA is claimed.
+- Step 0 current branch comparison: `build/integration` is 25 commits ahead of `main`, 0 behind; the merge base is `209856aa3730be1b25bcb3a9d48d3cc01fc5a0f0`. The main branch remains untouched.
+- Local dependency installation and local test/lint/build commands remain unavailable because this runtime cannot resolve GitHub DNS. CI run #886 is the fresh executable verification evidence.
+- No independent subagent/reviewer, `/code-review`, or `/security-review` command is exposed. The available reviewer attempt could not retrieve repository source; it is not counted as independent review. GitHub security-alert endpoints are unavailable, so Dependabot and secret-scanning status remains unverified.
+- Next: complete the final whole-codebase review as a documented author self-review, open the integration-to-main PR, collect its CI and Cloudflare preview results, and keep the final PR open while the manual visual and independent-review gates remain unresolved. Do not claim production has these changes.
+
+
+## 2026-12-24 — Final PR tracking
+
+- Documentation status PR #113: https://github.com/alfredpanakkal/Helm-Almanac/pull/113. Cloudflare preview deployed for head `4099dbd` at `https://81820aa4-helm-almanac.alfredpanakkal.workers.dev` (build `9f1ba03d-cb47-49f3-86e8-b50c99e5de80`, success). CI run #887 passed unit tests, TypeScript, production build and Playwright; Lighthouse was still running at this update.
+- Final integration-to-main PR #114 opened: https://github.com/alfredpanakkal/Helm-Almanac/pull/114. Initial exact head `b9190da5` has CI run #888 in progress and a deployed Cloudflare preview at `https://e75a824a-helm-almanac.alfredpanakkal.workers.dev`.
+- Final PR is intentionally not merged until a fresh independent whole-codebase review and manual preview visual QA can be completed. `main` remains untouched.
+
+
+## 2026-12-24 — Phase 4 visual artifact stabilization
+
+- Finding `VIS-001` (Minor) discovered during author review of CI screenshot artifacts: the desktop About screenshot was captured during the 220 ms `animate-fadeIn` transition, producing a transient low-opacity image. The test waited for visibility but not the end of the animation.
+- Fix added to the Phase 4 PR: wait for the About root's computed opacity to reach `1` before before/after captures and before theme-specific checks; capture expanded Accuracy states in both light and dark themes at 390 px.
+- About screenshot capture was found to occur before the 220 ms fade-in completed. The 1440 px CI screenshot artifacts showed transiently reduced opacity even though the live layout and contrast checks passed.
+- Phase 4 follow-up: stabilize screenshot capture by waiting for the About root opacity to reach 1, and add expanded Accuracy screenshots in light and dark themes. This is a test-artifact reliability change; no app runtime behavior changes.
+- Verification pending on the updated PR head. Do not mark Phase 4 Done until the new screenshots are reviewed and CI/Lighthouse/Cloudflare preview pass.
+
+
+## 2026-12-24 — Autonomous takeover revalidation
+
+### Plan authority
+- The request's INPUTS retained the placeholder `[PUT PLAN FILE PATH HERE]`; no plan path or pasted plan was supplied.
+- Repository search found one implementation plan: `docs/superpowers/plans/2026-12-15-mobile-navigation-shell.md`, with its matching design spec. That plan's two tasks (responsive mobile shell and regression coverage) were delivered in PR #90, merged to `main` on 2026-12-15 at `acb777927a8e4c435dd0ff138844f2afe1f74ab0`. The plan's final verification was completed in that PR's CI. No remaining task is defined by that plan.
+- Ruling: use that sole repository plan as the plan authority and mark its tasks Done; do not reconstruct additional phases from older progress history because the request explicitly says not to use earlier plans unless written in the selected plan. The current PR #114 is an already-open release integration effort, not an additional phase in that plan. Its existing release gates are still being resolved.
+
+### Step 0 — current repository state
+- Repository: `alfredpanakkal/Helm-Almanac`; default branch: `main`.
+- `build/integration` is 34 commits ahead of `main`, 0 behind. `main` remains at `209856aa3730be1b25bcb3a9d48d3cc01fc5a0f0`.
+- PR #113 merged into `build/integration` at `3259af0978a409da01b206cc05bebd2f704896a0`.
+- PR #114 remains open, base `main`, head `3259af0978a409da01b206cc05bebd2f704896a0`.
+- Only open PR at this revalidation: #114.
+- `README.md`, `AGENTS.md`, architecture, testing, deployment, feature inventory, regression checklist, `PROGRESS.md`, `REVIEW_FINDINGS.md`, CI workflow and the existing plan/spec were read. `CLAUDE.md` and root `PLAN.md` are absent.
+- CI triggers on all pull requests, pushes to `main`, and manual dispatch; PR verification is configured.
+- Local baseline: `git clone --depth 1 --branch build/integration https://github.com/alfredpanakkal/Helm-Almanac.git /tmp/helm-almanac` failed with `Could not resolve host: github.com`. Therefore local install, test, lint, type-check and build could not be run. Do not claim local verification.
+- Latest PR #114 workflow run #51620250148 failed after dependency install, unit tests, TypeScript and production build passed. Playwright: 40 passed, 1 failed. Failure: `capture base-branch About baseline screenshots before the change` expected `[data-about-root]` on the base branch, but that marker exists only in the integration change and not in the base-branch About component. Lighthouse was skipped because Playwright failed. Full job log and uploaded artifact are available from run #51620250148 (artifact ID 17782940853).
+
+### Plan phase status
+| Plan phase/task | Status | Evidence |
+|---|---|---|
+| Task 1 — Responsive mobile shell | Done | PR #90 merged to main; responsive mobile shell is present in the current source. |
+| Task 2 — Regression coverage | Done | PR #90 merged to main with responsive E2E coverage. |
+| Final verification | Done for the plan | PR #90 CI passed its verification gates. |
+
+### Active release work (existing PR #114; outside the selected plan)
+- Root cause of the current CI failure is a baseline-test selector coupled to a marker introduced by the change under test. The base branch's About component uses the shared `.animate-fadeIn` wrapper but does not have `data-about-root`.
+- Created `fix/about-baseline-screenshot-selector` from `build/integration`.
+- Applied a test-only correction in `e2e/ui-ux-refinements.spec.ts`: wait for the About heading, then locate its shared `.animate-fadeIn` ancestor and wait for opacity 1. This preserves the intended screenshot timing check while remaining compatible with the base branch.
+- The existing failing CI run is the RED evidence. GREEN evidence is pending a new PR CI run.
+- Next: open a focused PR to `build/integration`, wait for full CI and Cloudflare preview, merge only if gates pass, then allow PR #114 to update and rerun.
+- Independent whole-codebase review, manual desktop/mobile light/dark visual acceptance, and security-alert status remain unverified. No independent reviewer or `/code-review`/`/security-review` command is exposed in this runtime; GitHub security-alert endpoints are not exposed either. Do not claim these gates passed.
+
+
+## 2026-12-24 — PR #115 merged; final integration verification refreshed
+
+- PR #115 (test: make About baseline screenshot wait compatible) merged into build/integration at cbe037552d5198a5fb90c948127f407b4b1dbf91.
+- Exact PR #115 head: f531209b63a238a7c71cb7729283f3fce74d5f9d.
+- CI run #893 / run ID 51625922562 passed: 580 unit tests, TypeScript check, production build, all 41 Playwright tests, Lighthouse mobile audit and report upload.
+- Lighthouse scores from the uploaded report: Performance 99, Accessibility 100, Best Practices 100, SEO 100; LCP 2.08 s, TBT 60 ms, CLS 0.
+- Cloudflare Workers preview deployed the exact PR #115 head at https://35224dd5-helm-almanac.alfredpanakkal.workers.dev.
+- Screenshot artifacts from run #893 were inspected: About at 390 px and 1440 px, plus expanded Accuracy at 390 px in light and dark themes. The screenshots show the intended reading hierarchy, single-column mobile layout, visible safety copy, and readable light/dark comparison surfaces. This is CI screenshot inspection, not a real-device browser walkthrough.
+- Finding REL-001 is fixed and verified: the base-branch screenshot test now waits for the About heading and its shared .animate-fadeIn wrapper rather than a marker absent from the base branch.
+- The final integration PR #114 automatically advanced to head cbe037552d5198a5fb90c948127f407b4b1dbf91. Its new CI run must complete before release.
+- build/integration is now 38 commits ahead of main, 0 behind. main remains unchanged at 209856aa3730be1b25bcb3a9d48d3cc01fc5a0f0.
+
+### Remaining final release gates
+1. Fresh PR #114 CI and Cloudflare preview for the exact updated integration head.
+2. Independent whole-codebase review by a reviewer who did not author the changes. No subagent, independent reviewer, /code-review or /security-review capability is exposed in this runtime; author self-review is not a substitute.
+3. Real-device/manual browser walkthrough remains unverified. CI screenshot artifacts were reviewed, but no interactive browser context is available; the connected Browser tool requires its originating browser context.
+4. GitHub Dependabot and secret-scanning alert status remains unverified because the connected GitHub tools do not expose those endpoints.
+5. Merge PR #114 into main, then verify the exact production Cloudflare deployment and main user flows only after the independent-review gate is resolved.
+
+No plan implementation task remains in the sole repository plan. The remaining work is the existing release integration and its final gates, not a newly inferred feature phase.
+
+
+## 2026-12-24 — PR #114 exact-head verification and visual artifact review
+
+- PR #114 exact integration head cbe037552d5198a5fb90c948127f407b4b1dbf91 passed CI run #894 / run ID 51626860104: 580 unit tests, TypeScript, production build, all 41 Playwright tests, Lighthouse and report upload.
+- Lighthouse scores: Performance 99, Accessibility 100, Best Practices 100, SEO 100; LCP 2.04 s, TBT 22 ms, CLS 0.
+- Cloudflare Workers preview deployed the exact PR #114 head at https://596920ea-helm-almanac.alfredpanakkal.workers.dev.
+- Reviewed PR #114 CI screenshots comparing the main baseline and integration result at 390 px; also reviewed the 1440 px About result and expanded Accuracy light/dark captures at 390 px. The new About page has the intended one-column reading order, visible safety copy and clear action hierarchy; the baseline comparison confirms removal of the prior card-heavy layout. No obvious clipped text or horizontal overflow appears in the captures.
+- This is screenshot artifact inspection, not a real-device or interactive browser walkthrough. The connected Browser tool still requires the originating browser context.
+- PR #116 CI run #895 passed on its current docs head; its Cloudflare preview deployed at https://fd702e59-helm-almanac.alfredpanakkal.workers.dev.
+- After PR #116 merges, PR #114 must run once more against the final updated integration head. Do not merge to main until the independent reviewer gate is resolved.
