@@ -327,7 +327,7 @@ test('Accuracy comparison text meets WCAG AA contrast in light and dark themes',
     await expect(accuracy).toBeVisible();
     await expect(accuracy).toHaveCSS('opacity', '1');
 
-    const contrastResults = await accuracy.evaluate(root => {
+    const measureContrast = async () => accuracy.evaluate(root => {
       const parseColor = (value: string) => {
         const values = value.match(/[\d.]+/g)?.map(Number) ?? [];
         return { r: values[0] ?? 0, g: values[1] ?? 0, b: values[2] ?? 0, a: values[3] ?? 1 };
@@ -389,6 +389,7 @@ test('Accuracy comparison text meets WCAG AA contrast in light and dark themes',
         };
       });
     });
+    const contrastResults = await measureContrast();
 
     expect(contrastResults.length, 'Expected to inspect visible Accuracy text in ' + theme + ' theme').toBeGreaterThan(0);
     console.info('[accuracy-contrast]', theme, JSON.stringify(contrastResults));
@@ -396,6 +397,19 @@ test('Accuracy comparison text meets WCAG AA contrast in light and dark themes',
       expect(
         result.ratio,
         theme + ': "' + result.text + '" (' + result.foreground + ' on ' + result.background + ')',
+      ).toBeGreaterThanOrEqual(result.threshold);
+    }
+
+    // Render the dynamic discrepancy state so the semantic error token is measured too.
+    await accuracy.locator('#calib-input').fill('180.000');
+    await accuracy.locator('#btn-evaluate-custom').click();
+    await expect(accuracy.locator('#manual-results-panel')).toContainText('Absolute Delta (Discrepancy):');
+    const evaluatedContrastResults = await measureContrast();
+    console.info('[accuracy-contrast-evaluated]', theme, JSON.stringify(evaluatedContrastResults));
+    for (const result of evaluatedContrastResults) {
+      expect(
+        result.ratio,
+        theme + ' after manual evaluation: "' + result.text + '" (' + result.foreground + ' on ' + result.background + ')',
       ).toBeGreaterThanOrEqual(result.threshold);
     }
     await about.getByRole('button', { name: 'Close comparison tools' }).click();

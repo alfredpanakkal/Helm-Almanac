@@ -526,3 +526,8 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - The second CI run (51577136335) confirmed the initial theme-navigation selector was fixed, but exposed two test-measurement details: AccuracyTab's `animate-fadeIn` was still in progress when contrast was sampled, and the generated `text-[var(--on-primary)]` utility did not produce the intended computed foreground on the two brass buttons.
 - The contrast test now waits for the component's computed opacity to reach 1 before scanning and reports the actual nearest opaque background as an RGB string.
 - Both brass buttons now set their foreground directly from the existing `--on-primary` semantic token using a local style property. This is limited to those two controls and preserves the existing light/dark token values.
+
+
+### Phase 2–3 — Dynamic discrepancy contrast coverage (2026-12-24)
+- Extended the two-theme contrast test to exercise the manual Accuracy cross-check result state as well as its empty state. The test enters a sample reference value, evaluates it, and measures the displayed discrepancy text using the same computed-contrast routine.
+- This explicitly measures the `--accent-red` token in the live component rather than relying only on a token-pair calculation.
