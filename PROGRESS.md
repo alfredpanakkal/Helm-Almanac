@@ -457,3 +457,45 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - Local test/lint/build/browser execution was not possible in this runtime (no repository checkout, no browser). CI run 51149717614 is the execution evidence; no test is claimed as locally run.
 - Findings: six Minor items recorded in `REVIEW_FINDINGS.md` (IND-108-001 to IND-108-006). No Critical or Major application-code findings.
 - Release: PR #108 assessed safe for `build/integration`. The `main` merge remains owner-gated (Cloudflare preview confirmation, then the integration-to-main PR with fresh CI).
+
+
+## 2026-12-24 — PR #108 audit remediation takeover
+
+### Approved plan source
+- The approved six-phase remediation plan and amendments were supplied in the project conversation; no separate remediation plan file was supplied or found.
+- Scope: IND-108-002 through IND-108-006. IND-108-001 is already fixed and must remain closed.
+- Constraints: preserve calculation logic, storage/local-data semantics, service worker, routing, dependencies unless strictly required, and hosting configuration. Do not touch `main` until final review. Keep Phase 2 contrast correction and Phase 3 axe expansion in the same PR.
+
+### Step 0 — verified baseline
+- Default branch: `main` at `209856aa3730be1b25bcb3a9d48d3cc01fc5a0f0`.
+- Integration branch: `build/integration` at `6f85e0446aa85caacf502303f807badb85662f40`; parent is `2ffe985530b829ec383a00472c5de9367b015d0b`.
+- The two post-audit commits are expected, not drift: `2ffe9855` records the independent audit; `6f85e044` records the audit baseline in this ledger.
+- PR #108 is closed and merged into `build/integration` at `a1a3851d819878c67b291f0c03fc28c3a0f36c43`. The merged tree is `65f1e125c302fc6cd9b55e4054fc5165e56d5777`.
+- No open PRs exist at takeover. No existing branch named `fix/about-audit-findings` exists. Existing unrelated branches are retained.
+- Read `README.md`, `AGENTS.md`, `design.md`, `docs/TESTING.md`, `PROGRESS.md`, `REVIEW_FINDINGS.md`, `package.json`, `.github/workflows/ci.yml`, `src/components/AccuracyTab.tsx`, and `e2e/ui-ux-refinements.spec.ts`. `CLAUDE.md` is absent (also recorded by the earlier takeover audit).
+- The CI workflow triggers on all pull requests, pushes to `main`, and manual dispatch. It does not trigger on pushes to `build/integration`; no trigger change is required for PR verification.
+- Current integration HEAD has no GitHub Actions CI run. Its checks are Cloudflare Workers Build success and Vercel feedback status only. This is a documentation-only head and is not represented as application-tested.
+- PR #108's exact merged tree has successful GitHub Actions `verify` check run 157966719126 (workflow run 51149717614), plus successful Cloudflare Workers Build check run 157966883910. This verifies the application tree before the two documentation-only commits.
+- Cloudflare's existing PR #108 preview was deployed from commit `65f1e125` at `https://7b6e4ec3-helm-almanac.alfredpanakkal.workers.dev`. This is eligible for baseline visual verification only; it does not verify subsequent remediation code.
+- Local checkout/dependency installation and local test, lint, type-check and build commands were attempted but could not run: the runtime cannot resolve `github.com` (git clone failed with DNS resolution error). Do not claim local commands passed. GitHub Actions on each remediation PR will provide executable verification.
+- The package scripts are `bun run test`, `bun run lint` (TypeScript check; no ESLint script), `bun run build`, `bun run test:e2e`, and `bun run perf:lighthouse`. CI uses Bun 1.4.4 and Node 22.
+- Baseline source inspection identifies the likely contrast failures: `AccuracyTab.tsx` uses fixed `text-slate-700` on theme-dependent card surfaces and `text-[var(--accent-green)]` on fixed `bg-emerald-50`. Calculated example ratios: slate-700 on dark card 1.70:1; accent-green light token on emerald-50 1.14:1. These values fail WCAG AA for normal text. Confirm all affected rendered pairs in browser tests before changing styles.
+
+### Phase status at takeover
+| Phase | Status | Evidence / remaining work |
+|---|---|---|
+| 0. Repository takeover and baseline | Done | Repository, branch, PR, docs, scripts, CI triggers and current checks inspected. Local clone and commands blocked by DNS; exact limitation recorded above. |
+| 1. Baseline/progress record | Partial | This record is committed on a dedicated docs branch; phase closes after PR CI passes and the docs PR merges into `build/integration`. |
+| 2. Accuracy contrast correction | Not started | Add failing computed-contrast regression assertions first; fix theme-aware text/surface pairs; record measured ratios in both themes. |
+| 3. Expanded accessibility coverage | Not started | Same PR as Phase 2. Reuse `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`; scan About collapsed/expanded and standalone Accuracy. Preserve keyboard/reduced-motion assertions; do not duplicate existing reopen coverage. |
+| 4. Cloudflare visual verification | Partial | Existing PR #108 preview is available for baseline. New feature-branch preview availability must be checked; if unavailable, owner performs manual mobile/desktop QA. No Cloudflare build configuration changes without owner approval. |
+| 5. CI shell hardening | Not started | Preserve PR event guard, shallow `git fetch --depth=1`, and `FETCH_HEAD`; pass base ref through a quoted environment variable. |
+| 6. Playwright selector hardening | Not started | Use role/name locators for Help and `getByRole('button', { name: /comparison tools/ }).locator('svg')` for chevron before adding any test ID. |
+| Final whole-codebase review and main release | Not started | Requires final integration PR, fresh-context independent review if a reviewer tool becomes available, full checks, findings ledger, merge approval per execution brief, and production verification. |
+
+### Execution decisions
+- Ruling: Use the supplied conversation plan as the authoritative remediation spec because no standalone plan file was provided — this avoids inventing a new scope; cost if wrong: a later-discovered plan file may add requirements.
+- Ruling: Treat `2ffe9855` and `6f85e044` as expected post-audit documentation commits — they are the exact audit and progress-record commits; cost if wrong: unrecorded code drift would be missed, so every implementation PR will be diffed from this exact head.
+- Ruling: No local tests can be run until a repository checkout is available; use PR CI as execution evidence and state this limitation — no success is inferred from the earlier PR #108 CI; cost if wrong: environment-specific failures are only discovered in CI.
+- Ruling: Keep contrast and expanded axe coverage in one PR, despite the per-phase PR preference, because the approved amendments explicitly make Phase 3 dependent on Phase 2 and forbid independent merge.
+- Ruling: Do not change Cloudflare Workers branch configuration. Use an existing matching preview when exact commit identity is proven; otherwise record preview unavailability and require owner manual QA.
