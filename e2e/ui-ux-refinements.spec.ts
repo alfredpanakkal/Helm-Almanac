@@ -323,7 +323,7 @@ test('Accuracy comparison text meets WCAG AA contrast in light and dark themes',
 
     const contrastResults = await accuracy.evaluate(root => {
       const parseColor = (value: string) => {
-        const values = value.match(/[\\d.]+/g)?.map(Number) ?? [];
+        const values = value.match(/[\d.]+/g)?.map(Number) ?? [];
         return { r: values[0] ?? 0, g: values[1] ?? 0, b: values[2] ?? 0, a: values[3] ?? 1 };
       };
       const backgroundFor = (element: HTMLElement) => {
