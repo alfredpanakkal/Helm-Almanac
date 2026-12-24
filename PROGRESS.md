@@ -545,3 +545,17 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - Local install/tests could not run because this runtime cannot resolve GitHub; GitHub Actions is the execution evidence.
 - No connected browser, subagent, `/code-review`, or `/security-review` command is available. Parallel's independent attempt could not retrieve the PR diff/repository, so it is not counted as a clean independent review. GitHub security-alert endpoints were not exposed by the connected GitHub tool; no claim is made that Dependabot/secret-scanning alerts are clear.
 - `main` remains untouched. PR #110 is not merged pending owner visual QA.
+
+
+## 2026-12-24 — Phase 2–3 merge and final release handoff
+
+- PR #110 merged into `build/integration` at `b9190da5eaf1136cc7aa029845f1d279a1f5a7f9`. This supersedes earlier entries that described PR #110 as open.
+- Exact PR head `9a122c5cb274aff750b2edccb0969cd1f6324c3d` passed GitHub Actions run #886 (workflow run ID `51581198498`): dependency installation, 580 unit tests, TypeScript check, production build, Playwright offline/constrained-network suite, Lighthouse mobile audit and report upload all succeeded.
+- Cloudflare Workers Build deployed the exact PR head. Preview URL: `https://588793d7-helm-almanac.alfredpanakkal.workers.dev`. This proves a successful preview deployment, not manual visual acceptance.
+- Phase 2 (Accuracy contrast remediation) and Phase 3 (expanded axe/contrast coverage and keyboard-scroll accessibility) are complete and merged. IND-108-002, IND-108-003 and IND-108-007 are fixed.
+- Phase 5 (CI shell hardening) remains complete via PR #111; Phase 6 (stable semantic Playwright selectors) remains complete via PR #112.
+- Phase 4 is **Partial**: exact Cloudflare preview deployment is confirmed, but desktop/mobile and light/dark manual visual inspection is not verified. The connected browser requires its originating browser context; Firecrawl screenshot verification was unavailable because the connected account had insufficient credits. No manual visual QA is claimed.
+- Step 0 current branch comparison: `build/integration` is 25 commits ahead of `main`, 0 behind; the merge base is `209856aa3730be1b25bcb3a9d48d3cc01fc5a0f0`. The main branch remains untouched.
+- Local dependency installation and local test/lint/build commands remain unavailable because this runtime cannot resolve GitHub DNS. CI run #886 is the fresh executable verification evidence.
+- No independent subagent/reviewer, `/code-review`, or `/security-review` command is exposed. The available reviewer attempt could not retrieve repository source; it is not counted as independent review. GitHub security-alert endpoints are unavailable, so Dependabot and secret-scanning status remains unverified.
+- Next: complete the final whole-codebase review as a documented author self-review, open the integration-to-main PR, collect its CI and Cloudflare preview results, and keep the final PR open while the manual visual and independent-review gates remain unresolved. Do not claim production has these changes.
