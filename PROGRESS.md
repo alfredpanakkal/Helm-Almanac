@@ -507,3 +507,13 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - Preserved the existing `if: github.event_name == 'pull_request'` guard, `git fetch origin` with `--depth=1`, and subsequent `FETCH_HEAD` worktree behaviour.
 - Changed only the source of the base ref: GitHub context is passed through the step's `BASE_REF` environment variable and quoted as `"$BASE_REF"` in the shell.
 - Phase 5 status: Partial pending PR CI, Cloudflare preview build, review and merge.
+
+
+## 2026-12-24 — Phase 5 complete; Phase 6 selector hardening
+
+- Phase 5 complete: PR #111 merged into `build/integration` at `9ee7bd374209db6c92e6c711ec268db19ab0fe89`. Fresh PR CI run #884 passed; Cloudflare Workers Build deployed the exact PR head successfully. The PR-base fetch step executed with the new quoted `BASE_REF` environment variable while preserving the pull-request guard and `FETCH_HEAD` flow.
+- Phase 6 started on `fix/stable-about-e2e-selectors`, based on the updated integration head.
+- Replaced both positional/text-filtered Help selectors with the named `Mobile workspaces` navigation and exact Help button role/name.
+- Replaced the positional chevron SVG selector with the role-based `Open comparison tools` button and its child SVG, as approved.
+- No test IDs were added because semantic locators are sufficient.
+- Phase 6 status: Partial pending PR CI, Cloudflare Workers Build, review and merge.
