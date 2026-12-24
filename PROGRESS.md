@@ -509,3 +509,14 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - The source has no independent Accuracy workspace: `App.tsx` exposes Almanac, Navigation, My Helm and Help only; `AccuracyTab` is imported only by `AboutTab`. Therefore the additional Accuracy scan is scoped directly to `#accuracy-benchmark-tab` inside the disclosure rather than inventing a second route or duplicate UI.
 - Test-first verification will use the PR CI run to confirm the new contrast assertions fail on the current implementation before production styles are changed. Local execution remains unavailable due DNS failure recorded above.
 - Phase status: Phase 1 Done; Phases 2–3 Partial (test-first commit submitted; expected red CI pending); Phase 4 Partial (baseline About disclosure visually inspected on the existing Cloudflare preview; new-code visual QA still pending); Phases 5–6 Not started.
+
+
+### Phase 2–3 — Test-first findings and implementation (2026-12-24)
+- Test-first PR #110 run 51576126376 confirmed the intended failures: 39 E2E tests passed; expanded About axe scan found color-contrast and scrollable-region-focusable violations.
+- Axe's measured light-theme contrast failures included: `#DDEFE0` on `#F0F2EE` = 1.06:1 (summary metric), `#DDEFE0` on `#ECFDF5` = 1.13:1 (status badge), `#1D211E` on `#2F6B4F` = 2.58:1 (Apply coordinates button), and `#989E98` on `#F0F2EE` = 2.42:1 (60%-opacity empty-state text). All fail the 4.5:1 normal-text requirement.
+- The test-only run also exposed a test harness issue: the new test attempted to click the mobile-only My Helm header control at desktop width. The test now sets a 390px viewport and uses the named Mobile workspaces navigation.
+- Expanded axe also identified `#evaluation-table-wrapper` as a scrollable region without keyboard focus. The component now gives it a named region, `tabIndex=0`, and a visible focus outline.
+- Accuracy styling now uses theme-aware semantic tokens for metric/status text, official values, discrepancy text, and primary-button text; status backgrounds use semantic surfaces and borders; the low-opacity placeholder text no longer has reduced opacity.
+- Contrast assertions now inspect all visible direct text in the Accuracy component, composite ancestor opacity, and apply 4.5:1 for normal text / 3:1 for large text. Results are emitted to CI logs for both themes.
+- Calculated semantic token pair ratios from the source theme values (to be confirmed by the updated browser run): brass on paper-dim light 5.59:1 / dark 8.79:1; ink on card light 16.30:1 / dark 14.89:1; accent-red on paper-dim light 5.84:1 / dark 6.50:1; on-primary on brass light 6.29:1 / dark 10.13:1; ink-soft on paper-dim light 5.28:1 / dark 6.57:1; ink on paper-dim light 14.47:1 / dark 13.84:1.
+- Phase 2–3 remain Partial pending fresh CI and preview verification on the updated PR head.

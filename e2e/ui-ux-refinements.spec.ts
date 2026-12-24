@@ -278,6 +278,8 @@ test('About follows the approved reading order and remains usable at every targe
     const expanded = about.getByRole('button', { name: 'Close comparison tools' });
     await expect(expanded).toHaveAttribute('aria-expanded', 'true');
     expect(await expanded.evaluate(element => element.matches(':focus-visible'))).toBe(true);
+    await expect(about.locator('#evaluation-table-wrapper')).toHaveAttribute('tabindex', '0');
+    await expect(about.getByRole('region', { name: 'Accuracy comparison table' })).toBeVisible();
     const axeTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
     const expandedAboutAccessibility = await new AxeBuilder({ page })
       .include('#accuracy-verification-content')
@@ -304,15 +306,17 @@ test('About follows the approved reading order and remains usable at every targe
 
 
 test('Accuracy comparison text meets WCAG AA contrast in light and dark themes', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Help', exact: true }).click();
+  const mobileWorkspaces = page.getByRole('navigation', { name: 'Mobile workspaces' });
+  await mobileWorkspaces.getByRole('button', { name: 'Help', exact: true }).click();
 
   const about = page.locator('[data-about-root]');
   const setTheme = async (theme: 'light' | 'dark') => {
     await page.getByRole('button', { name: 'Open My Helm' }).click();
     await page.getByRole('button', { name: 'Preferences', exact: true }).click();
     await page.getByLabel('Appearance theme').selectOption(theme);
-    await page.getByRole('button', { name: 'Help', exact: true }).click();
+    await mobileWorkspaces.getByRole('button', { name: 'Help', exact: true }).click();
   };
 
   for (const theme of ['light', 'dark'] as const) {
@@ -342,21 +346,16 @@ test('Accuracy comparison text meets WCAG AA contrast in light and dark themes',
       const luminance = (color: { r: number; g: number; b: number }) =>
         0.2126 * linear(color.r) + 0.7152 * linear(color.g) + 0.0722 * linear(color.b);
       const candidates = Array.from(root.querySelectorAll<HTMLElement>('*')).filter(element => {
-        const affectedClasses = [
-          'text-slate-700',
-          'text-[var(--accent-green)]',
-          'text-blue-700',
-          'text-amber-700',
-          'text-red-600',
-        ];
-        return (
-          (affectedClasses.some(className => element.classList.contains(className)) || element.classList.contains('opacity-60')) &&
-          Boolean(element.textContent?.trim())
+        const hasDirectText = Array.from(element.childNodes).some(
+          node => node.nodeType === Node.TEXT_NODE && Boolean(node.textContent?.trim()),
         );
+        const style = getComputedStyle(element);
+        return hasDirectText && style.display !== 'none' && style.visibility !== 'hidden';
       });
 
       return candidates.map(element => {
-        const foreground = parseColor(getComputedStyle(element).color);
+        const style = getComputedStyle(element);
+        const foreground = parseColor(style.color);
         const background = backgroundFor(element);
         let opacity = 1;
         let current: HTMLElement | null = element;
@@ -373,21 +372,26 @@ test('Accuracy comparison text meets WCAG AA contrast in light and dark themes',
         const first = luminance(visibleForeground);
         const second = luminance(background);
         const ratio = (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+        const fontSize = Number.parseFloat(style.fontSize);
+        const fontWeight = Number.parseFloat(style.fontWeight);
+        const threshold = fontSize >= 24 || (fontSize >= 18.66 && fontWeight >= 700) ? 3 : 4.5;
         return {
           text: element.textContent?.trim().slice(0, 80) ?? '',
-          foreground: getComputedStyle(element).color,
-          background: getComputedStyle(element).backgroundColor,
+          foreground: style.color,
+          background: backgroundFor(element),
           ratio: Number(ratio.toFixed(2)),
+          threshold,
         };
       });
     });
 
-    expect(contrastResults.length, 'Expected to inspect Accuracy text styles in ' + theme + ' theme').toBeGreaterThan(0);
+    expect(contrastResults.length, 'Expected to inspect visible Accuracy text in ' + theme + ' theme').toBeGreaterThan(0);
+    console.info('[accuracy-contrast]', theme, JSON.stringify(contrastResults));
     for (const result of contrastResults) {
       expect(
         result.ratio,
         theme + ': "' + result.text + '" (' + result.foreground + ' on ' + result.background + ')',
-      ).toBeGreaterThanOrEqual(4.5);
+      ).toBeGreaterThanOrEqual(result.threshold);
     }
     await about.getByRole('button', { name: 'Close comparison tools' }).click();
   }
