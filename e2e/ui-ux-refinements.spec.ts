@@ -427,10 +427,12 @@ test('capture base-branch About baseline screenshots before the change', async (
     await page.goto(process.env.ABOUT_BASELINE_URL!, { waitUntil: 'domcontentloaded' });
     const workspace = page.getByRole('navigation', { name: width < 600 ? 'Mobile workspaces' : 'Main workspaces' });
     await workspace.getByRole('button', { name: 'Help', exact: true }).click();
-    const about = page.locator('[data-about-root]');
-    await expect(about).toBeVisible();
+    const heading = page.getByRole('heading', { name: 'About Helm Almanac' });
+    await expect(heading).toBeVisible();
+    // The base branch predates data-about-root; wait on the shared fade-in
+    // wrapper instead of a marker introduced by the change under test.
+    const about = page.locator('.animate-fadeIn').filter({ has: heading });
     await expect(about).toHaveCSS('opacity', '1');
-    await expect(page.getByRole('heading', { name: 'About Helm Almanac' })).toBeVisible();
     await page.screenshot({ path: 'test-results/about-before-' + width + '.png', fullPage: true });
     await page.close();
   }

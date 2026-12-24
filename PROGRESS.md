@@ -575,3 +575,37 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - About screenshot capture was found to occur before the 220 ms fade-in completed. The 1440 px CI screenshot artifacts showed transiently reduced opacity even though the live layout and contrast checks passed.
 - Phase 4 follow-up: stabilize screenshot capture by waiting for the About root opacity to reach 1, and add expanded Accuracy screenshots in light and dark themes. This is a test-artifact reliability change; no app runtime behavior changes.
 - Verification pending on the updated PR head. Do not mark Phase 4 Done until the new screenshots are reviewed and CI/Lighthouse/Cloudflare preview pass.
+
+
+## 2026-12-24 — Autonomous takeover revalidation
+
+### Plan authority
+- The request's INPUTS retained the placeholder `[PUT PLAN FILE PATH HERE]`; no plan path or pasted plan was supplied.
+- Repository search found one implementation plan: `docs/superpowers/plans/2026-12-15-mobile-navigation-shell.md`, with its matching design spec. That plan's two tasks (responsive mobile shell and regression coverage) were delivered in PR #90, merged to `main` on 2026-12-15 at `acb777927a8e4c435dd0ff138844f2afe1f74ab0`. The plan's final verification was completed in that PR's CI. No remaining task is defined by that plan.
+- Ruling: use that sole repository plan as the plan authority and mark its tasks Done; do not reconstruct additional phases from older progress history because the request explicitly says not to use earlier plans unless written in the selected plan. The current PR #114 is an already-open release integration effort, not an additional phase in that plan. Its existing release gates are still being resolved.
+
+### Step 0 — current repository state
+- Repository: `alfredpanakkal/Helm-Almanac`; default branch: `main`.
+- `build/integration` is 34 commits ahead of `main`, 0 behind. `main` remains at `209856aa3730be1b25bcb3a9d48d3cc01fc5a0f0`.
+- PR #113 merged into `build/integration` at `3259af0978a409da01b206cc05bebd2f704896a0`.
+- PR #114 remains open, base `main`, head `3259af0978a409da01b206cc05bebd2f704896a0`.
+- Only open PR at this revalidation: #114.
+- `README.md`, `AGENTS.md`, architecture, testing, deployment, feature inventory, regression checklist, `PROGRESS.md`, `REVIEW_FINDINGS.md`, CI workflow and the existing plan/spec were read. `CLAUDE.md` and root `PLAN.md` are absent.
+- CI triggers on all pull requests, pushes to `main`, and manual dispatch; PR verification is configured.
+- Local baseline: `git clone --depth 1 --branch build/integration https://github.com/alfredpanakkal/Helm-Almanac.git /tmp/helm-almanac` failed with `Could not resolve host: github.com`. Therefore local install, test, lint, type-check and build could not be run. Do not claim local verification.
+- Latest PR #114 workflow run #51620250148 failed after dependency install, unit tests, TypeScript and production build passed. Playwright: 40 passed, 1 failed. Failure: `capture base-branch About baseline screenshots before the change` expected `[data-about-root]` on the base branch, but that marker exists only in the integration change and not in the base-branch About component. Lighthouse was skipped because Playwright failed. Full job log and uploaded artifact are available from run #51620250148 (artifact ID 17782940853).
+
+### Plan phase status
+| Plan phase/task | Status | Evidence |
+|---|---|---|
+| Task 1 — Responsive mobile shell | Done | PR #90 merged to main; responsive mobile shell is present in the current source. |
+| Task 2 — Regression coverage | Done | PR #90 merged to main with responsive E2E coverage. |
+| Final verification | Done for the plan | PR #90 CI passed its verification gates. |
+
+### Active release work (existing PR #114; outside the selected plan)
+- Root cause of the current CI failure is a baseline-test selector coupled to a marker introduced by the change under test. The base branch's About component uses the shared `.animate-fadeIn` wrapper but does not have `data-about-root`.
+- Created `fix/about-baseline-screenshot-selector` from `build/integration`.
+- Applied a test-only correction in `e2e/ui-ux-refinements.spec.ts`: wait for the About heading, then locate its shared `.animate-fadeIn` ancestor and wait for opacity 1. This preserves the intended screenshot timing check while remaining compatible with the base branch.
+- The existing failing CI run is the RED evidence. GREEN evidence is pending a new PR CI run.
+- Next: open a focused PR to `build/integration`, wait for full CI and Cloudflare preview, merge only if gates pass, then allow PR #114 to update and rerun.
+- Independent whole-codebase review, manual desktop/mobile light/dark visual acceptance, and security-alert status remain unverified. No independent reviewer or `/code-review`/`/security-review` command is exposed in this runtime; GitHub security-alert endpoints are not exposed either. Do not claim these gates passed.
