@@ -172,3 +172,16 @@ The `main` merge remains owner-gated: confirm the Cloudflare preview (IND-108-00
 - A separate Parallel reviewer attempt could not retrieve the PR diff or repository source; no independent review is claimed. No connected subagent or `/code-review`/`/security-review` command is available.
 - GitHub security-alert endpoints are not exposed through the connected GitHub tool; Dependabot and secret-scanning status is unverified, not assumed clean.
 - Local dependency installation and test execution were unavailable because GitHub DNS resolution fails in this runtime.
+
+
+## 2026-12-24 — PR #110 remediation and release-gate revalidation
+
+- PR #110 merged into `build/integration` at `b9190da5eaf1136cc7aa029845f1d279a1f5a7f9`; exact PR head `9a122c5cb274aff750b2edccb0969cd1f6324c3d` passed CI run #886 (580 unit tests, TypeScript, production build, Playwright, Lighthouse and report upload).
+- Cloudflare Workers Build deployed the exact PR head at `https://588793d7-helm-almanac.alfredpanakkal.workers.dev`.
+- IND-108-002, IND-108-003 and IND-108-007 are fixed by PR #110. IND-108-005 is fixed by PR #111. IND-108-006 is fixed by PR #112. No Critical or Major application-code finding is currently open in the reviewed change scope.
+- IND-108-004 remains **Open (Minor / manual QA)**: the Cloudflare preview is deployed, but no verified desktop/mobile and light/dark manual visual inspection is available. The connected browser requires its originating browser context and Firecrawl screenshot verification could not run because the connected account has insufficient credits. Do not treat preview deployment as manual visual approval.
+- Independent whole-codebase review remains **Open (process gate)**. No independent subagent, `/code-review`, or `/security-review` action is available; the earlier separate reviewer attempt could not access the repository source. Author self-review is not represented as independent review.
+- Security-alert status remains **Unverified**: connected GitHub tools do not expose Dependabot or secret-scanning alert endpoints. No claim is made that alerts are clear.
+- Local install/test/lint/build remain unavailable due GitHub DNS resolution failure in this runtime; CI run #886 is the current execution evidence.
+- The current `build/integration` branch is 25 commits ahead of `main`, 0 behind. `main` remains unchanged at `209856aa3730be1b25bcb3a9d48d3cc01fc5a0f0`.
+- Final release decision: open the integration-to-main PR for transparent CI/review visibility, but do not merge while the manual visual and independent-review gates remain open. Production verification is necessarily pending the main merge/deployment.
