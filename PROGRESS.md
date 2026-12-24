@@ -499,3 +499,11 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - Ruling: No local tests can be run until a repository checkout is available; use PR CI as execution evidence and state this limitation — no success is inferred from the earlier PR #108 CI; cost if wrong: environment-specific failures are only discovered in CI.
 - Ruling: Keep contrast and expanded axe coverage in one PR, despite the per-phase PR preference, because the approved amendments explicitly make Phase 3 dependent on Phase 2 and forbid independent merge.
 - Ruling: Do not change Cloudflare Workers branch configuration. Use an existing matching preview when exact commit identity is proven; otherwise record preview unavailability and require owner manual QA.
+
+
+## 2026-12-24 — Phase 5 CI shell hardening
+
+- Started independent Phase 5 on `fix/ci-base-ref-shell`, based on the post-Phase-1 integration head `161a431b`.
+- Preserved the existing `if: github.event_name == 'pull_request'` guard, `git fetch origin` with `--depth=1`, and subsequent `FETCH_HEAD` worktree behaviour.
+- Changed only the source of the base ref: GitHub context is passed through the step's `BASE_REF` environment variable and quoted as `"$BASE_REF"` in the shell.
+- Phase 5 status: Partial pending PR CI, Cloudflare preview build, review and merge.

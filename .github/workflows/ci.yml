@@ -43,8 +43,10 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Prepare base-branch About screenshot server
         if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
-          git fetch origin "${{ github.event.pull_request.base.ref }}" --depth=1
+          git fetch origin "$BASE_REF" --depth=1
           git worktree add "$RUNNER_TEMP/about-baseline" FETCH_HEAD
           ln -s "$GITHUB_WORKSPACE/node_modules" "$RUNNER_TEMP/about-baseline/node_modules"
           (
