@@ -415,6 +415,7 @@ test('Accuracy comparison text meets WCAG AA contrast in light and dark themes',
         theme + ' after manual evaluation: "' + result.text + '" (' + result.foreground + ' on ' + result.background + ')',
       ).toBeGreaterThanOrEqual(result.threshold);
     }
+    await page.screenshot({ path: 'test-results/about-accuracy-' + theme + '-390.png', fullPage: true });
     await about.getByRole('button', { name: 'Close comparison tools' }).click();
   }
 });
