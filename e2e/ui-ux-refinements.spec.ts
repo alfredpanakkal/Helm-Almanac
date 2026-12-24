@@ -214,7 +214,7 @@ test('About follows the approved reading order and remains usable at every targe
   const widths = [1440, 1024, 768, 390, 320];
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  await page.locator('button:visible').filter({ hasText: /^Help$/ }).first().click();
+  await page.getByRole('navigation', { name: 'Mobile workspaces' }).getByRole('button', { name: 'Help', exact: true }).click();
 
   const about = page.locator('[data-about-root]');
   await expect(about).toBeVisible();
@@ -259,14 +259,14 @@ test('About follows the approved reading order and remains usable at every targe
   await expect(about.locator('#accuracy-verification-content')).toBeHidden();
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const chevronTransitionProperty = await about.locator('#accuracy-verification > div > button > svg').evaluate(element => getComputedStyle(element).transitionProperty);
+  const chevronTransitionProperty = await about.getByRole('button', { name: 'Open comparison tools' }).locator('svg').evaluate(element => getComputedStyle(element).transitionProperty);
   expect(chevronTransitionProperty).toBe('none');
 
   const setTheme = async (theme: 'light' | 'dark') => {
     await page.getByRole('button', { name: 'Open My Helm' }).click();
     await page.getByRole('button', { name: 'Preferences', exact: true }).click();
     await page.getByLabel('Appearance theme').selectOption(theme);
-    await page.locator('button:visible').filter({ hasText: /^Help$/ }).first().click();
+    await page.getByRole('navigation', { name: 'Mobile workspaces' }).getByRole('button', { name: 'Help', exact: true }).click();
   };
 
   const AxeBuilder = (await import('@axe-core/playwright')).default;
