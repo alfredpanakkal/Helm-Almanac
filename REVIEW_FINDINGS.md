@@ -185,3 +185,12 @@ The `main` merge remains owner-gated: confirm the Cloudflare preview (IND-108-00
 - Local install/test/lint/build remain unavailable due GitHub DNS resolution failure in this runtime; CI run #886 is the current execution evidence.
 - The current `build/integration` branch is 25 commits ahead of `main`, 0 behind. `main` remains unchanged at `209856aa3730be1b25bcb3a9d48d3cc01fc5a0f0`.
 - Final release decision: open the integration-to-main PR for transparent CI/review visibility, but do not merge while the manual visual and independent-review gates remain open. Production verification is necessarily pending the main merge/deployment.
+
+
+## VIS-001 — About screenshot captured during fade-in
+
+- **Severity:** Minor
+- **File:** `e2e/ui-ux-refinements.spec.ts` (About screenshot and theme-specific Accuracy tests)
+- **Problem:** The screenshot test waited for the About heading to become visible but did not wait for the 220 ms `animate-fadeIn` animation to finish. The 1440 px CI screenshots therefore captured transiently reduced opacity and were not reliable visual-review artifacts.
+- **Fix:** Wait for `[data-about-root]` computed opacity to reach `1` before baseline/after screenshots and theme-specific Accuracy checks; add expanded Accuracy screenshots in light and dark themes.
+- **Status:** In progress; awaiting CI and review of the new screenshot artifacts.
