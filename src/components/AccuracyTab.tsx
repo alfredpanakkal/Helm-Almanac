@@ -324,11 +324,11 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
           <div className="flex gap-3 shrink-0">
             <div className="bg-[var(--paper-dim)] border border-[var(--line)] rounded-lg px-3 py-2 text-center">
               <span className="block text-[8px] font-mono text-[var(--ink-soft)] uppercase tracking-wider">Avg GHA Error</span>
-              <span className="text-xs font-mono font-bold text-[var(--accent-green)]">{avgGhaErr === null ? '—' : `±${avgGhaErr.toFixed(2)}′`}</span>
+              <span className="text-xs font-mono font-bold text-[var(--brass)]">{avgGhaErr === null ? '—' : `±${avgGhaErr.toFixed(2)}′`}</span>
             </div>
             <div className="bg-[var(--paper-dim)] border border-[var(--line)] rounded-lg px-3 py-2 text-center">
               <span className="block text-[8px] font-mono text-[var(--ink-soft)] uppercase tracking-wider">Avg Dec Error</span>
-              <span className="text-xs font-mono font-bold text-[var(--accent-green)]">{avgDecErr === null ? '—' : `±${avgDecErr.toFixed(2)}′`}</span>
+              <span className="text-xs font-mono font-bold text-[var(--brass)]">{avgDecErr === null ? '—' : `±${avgDecErr.toFixed(2)}′`}</span>
             </div>
             <div className="bg-[var(--paper-dim)] border border-[var(--line)] rounded-lg px-3 py-2 text-center">
               <span className="block text-[8px] font-mono text-[var(--ink-soft)] uppercase tracking-wider">Peak Angular Error</span>
@@ -385,7 +385,8 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
             <button
               id="btn-apply-obs-settings"
               onClick={applyCaseToObserver}
-              className="text-[9px] font-mono bg-[var(--brass)] hover:opacity-90 text-white px-2.5 py-1 rounded border border-[var(--brass-line)] cursor-pointer transition-all flex items-center gap-1"
+              className="text-[9px] font-mono bg-[var(--brass)] hover:opacity-90 px-2.5 py-1 rounded border border-[var(--brass-line)] cursor-pointer transition-all flex items-center gap-1"
+              style={{ color: 'var(--on-primary)' }}
             >
               <Compass className="w-3 h-3" /> Apply coordinates to App
             </button>
@@ -404,7 +405,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
               </div>
             </div>
 
-            <div className="overflow-x-auto" id="evaluation-table-wrapper">
+            <div className="overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brass)]" id="evaluation-table-wrapper" role="region" aria-label="Accuracy comparison table" tabIndex={0}>
               <table className="w-full text-left font-mono text-xs border-collapse" id="evaluation-table">
                 <thead>
                   <tr className="border-b border-[var(--line)] text-[10px] uppercase text-[var(--ink-soft)] pb-2">
@@ -419,7 +420,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
                   {currentCaseResults.map((r, i) => (
                     <tr key={i} className="hover:bg-[var(--paper-dim)]/50 transition-colors">
                       <td className="py-2.5 font-semibold text-[var(--ink)]">{r.label}</td>
-                      <td className="py-2.5 text-right font-bold text-slate-700">{r.official}</td>
+                      <td className="py-2.5 text-right font-bold text-[var(--ink)]">{r.official}</td>
                       <td className="py-2.5 text-right font-bold text-[var(--brass)]">{r.computed}</td>
                       <td className="py-2.5 text-right font-semibold text-[var(--ink)]">
                         {r.error === null ? '—' : r.error.toFixed(2)}{r.error === null ? '' : r.unit}
@@ -428,15 +429,15 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
                         {r.status === 'unavailable' ? (
                           <span className="text-[10px] font-semibold text-[var(--ink-soft)]">Unavailable</span>
                         ) : r.status === 'excellent' ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[var(--accent-green)] bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[var(--brass)] bg-[var(--paper-dim)] px-2 py-0.5 rounded border border-[var(--line)]">
                             <CheckCircle className="w-3 h-3" /> Below threshold
                           </span>
                         ) : r.status === 'good' ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[var(--ink)] bg-[var(--paper-dim)] px-2 py-0.5 rounded border border-[var(--line)]">
                             <CheckCircle className="w-3 h-3" /> Within threshold
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[var(--accent-red)] bg-[var(--paper-dim)] px-2 py-0.5 rounded border border-[var(--line)]">
                             <ShieldAlert className="w-3 h-3" /> Above threshold
                           </span>
                         )}
@@ -540,7 +541,8 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
                 <button
                   id="btn-evaluate-custom"
                   onClick={handleUserCrossCheck}
-                  className="bg-[var(--brass)] hover:opacity-90 text-white font-mono text-xs font-semibold px-4 py-2 rounded border border-[var(--brass-line)] cursor-pointer shadow-sm transition-all"
+                  className="bg-[var(--brass)] hover:opacity-90 font-mono text-xs font-semibold px-4 py-2 rounded border border-[var(--brass-line)] cursor-pointer shadow-sm transition-all"
+                  style={{ color: 'var(--on-primary)' }}
                 >
                   Evaluate
                 </button>
@@ -560,15 +562,15 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
                 </div>
                 <div className="flex justify-between py-0.5">
                   <span className="text-[var(--ink-soft)]">Your Almanac Reference:</span>
-                  <span className="font-bold text-slate-700">{userResult.official}</span>
+                  <span className="font-bold text-[var(--ink)]">{userResult.official}</span>
                 </div>
                 <div className="flex justify-between py-1 border-t border-[var(--line)] border-dashed">
                   <span className="text-[var(--ink-soft)] font-bold">Absolute Delta (Discrepancy):</span>
-                  <span className="font-bold text-red-600">{userResult.delta}</span>
+                  <span className="font-bold text-[var(--accent-red)]">{userResult.delta}</span>
                 </div>
                 <div className="flex justify-between py-0.5">
                   <span className="text-[var(--ink-soft)]">Difference band:</span>
-                  <span className="font-bold text-[var(--accent-green)]">{userResult.rating}</span>
+                  <span className="font-bold text-[var(--brass)]">{userResult.rating}</span>
                 </div>
                 <button
                   id="btn-reset-custom"
@@ -579,7 +581,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
                 </button>
               </div>
             ) : (
-              <div className="h-full flex flex-col items-center justify-center text-center text-[var(--ink-soft)] opacity-60 py-6">
+              <div className="h-full flex flex-col items-center justify-center text-center text-[var(--ink-soft)] py-6">
                 <Compass className="w-8 h-8 stroke-1 mb-2 text-[var(--brass)]" id="manual-pane-compass-icon" />
                 Enter a reference value to compare it with the app's calculated result.
               </div>

@@ -517,3 +517,31 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - Replaced the positional chevron SVG selector with the role-based `Open comparison tools` button and its child SVG, as approved.
 - No test IDs were added because semantic locators are sufficient.
 - Phase 6 status: Partial pending PR CI, Cloudflare Workers Build, review and merge.
+
+
+## 2026-12-24 — PR #108 audit remediation status
+
+### Phase 2–3 — Implementation complete; integration merge owner-gated
+- Branch: `fix/about-audit-findings`; PR #110 current head and integration-sync merge commit: `902ab49441f2ddc05bab63db9dab3495b2517fda`. The code changes originated in `e13ed578`; the merge commit brings in completed Phase 5–6 integration changes without expanding the PR diff.
+- Fresh CI run #885 passed on the exact current PR head: 580/580 unit tests, TypeScript, production build, 41/41 Playwright E2E tests, SEO validation and Lighthouse mobile audit.
+- Cloudflare Workers Build succeeded for the exact current PR head. Preview: `https://94934ee3-helm-almanac.alfredpanakkal.workers.dev`.
+- Phase 2 fixes: theme-aware semantic text colours, primary-button foreground from `--on-primary`, removed low-opacity placeholder text, and a named keyboard-focusable Accuracy comparison region with visible focus outline.
+- Phase 3 coverage: collapsed About, expanded About and Accuracy component root scanned with `wcag2a`, `wcag2aa`, `wcag21a`, and `wcag21aa`; zero axe violations in light and dark themes. The contrast test covers empty and evaluated manual-result states.
+- Measured ratios: ink/card 16.30:1 light / 14.89:1 dark; ink-soft/paper-dim 5.28:1 / 6.57:1; brass/paper-dim 5.59:1 / 8.79:1; on-primary/brass 6.29:1 / 10.13:1; accent-red/paper-dim 5.84:1 / 6.50:1. Minimum measured normal-text ratio: 5.28:1. Large-text threshold of 3:1 is asserted separately.
+- Additional accessibility defect discovered by the expanded scan: the horizontal comparison table was not keyboard-focusable. Fixed and covered by E2E.
+
+### Phase 4 — Visual verification
+- Cloudflare preview deployment exists for the exact PR head and the Workers Build succeeded.
+- Status: Partial — owner must manually inspect desktop/mobile and light/dark rendering. This runtime cannot claim visual inspection of the preview.
+
+### Phase 5–6 — Complete
+- Phase 5: PR #111 merged into `build/integration` at `9ee7bd374209db6c92e6c711ec268db19ab0fe89`; CI #882 and Cloudflare Workers Build passed.
+- Phase 6: PR #112 merged into `build/integration` at `c6b1a9584c81aa8ef554a171a2134ca05136a5e1`; CI #884 and Cloudflare Workers Build passed.
+- Phase 6 selectors use the named `Mobile workspaces` navigation, exact Help button role/name, and the role-based `Open comparison tools` button's child SVG.
+
+### Final review and limitations
+- Read-only author review covered repository instructions, README/architecture, package/dependency metadata, app shell, routing, local storage and backup restore, service worker/offline caching, Accuracy/About UI, CI workflow, Cloudflare config and SEO checks.
+- No Critical or Major application-code issue was identified in the reviewed surfaces. No production calculation, storage, service-worker, routing, dependency or hosting changes were made.
+- Local install/tests could not run because this runtime cannot resolve GitHub; GitHub Actions is the execution evidence.
+- No connected browser, subagent, `/code-review`, or `/security-review` command is available. Parallel's independent attempt could not retrieve the PR diff/repository, so it is not counted as a clean independent review. GitHub security-alert endpoints were not exposed by the connected GitHub tool; no claim is made that Dependabot/secret-scanning alerts are clear.
+- `main` remains untouched. PR #110 is not merged pending owner visual QA.
