@@ -152,3 +152,22 @@ Method: full diff review of all 7 changed files against the pre-change implement
 No Critical or Major application-code findings. PR #108 is assessed as safe for `build/integration`.
 
 The `main` merge remains owner-gated: confirm the Cloudflare preview (IND-108-004), then merge the integration-to-main PR with a fresh CI run. Production (`main`, almanac.helmology.com) still serves the pre-#108 build.
+
+
+## 2026-12-24 — PR #108 audit remediation disposition
+
+| ID | Severity | File / area | Finding | Status |
+|---|---|---|---|---|
+| IND-108-001 | Minor | `PROGRESS.md` | Stale PR head and CI run record. | Closed — corrected in the audit baseline documentation. |
+| IND-108-002 | Minor | `src/components/AccuracyTab.tsx` | Low-contrast Accuracy comparison text in both themes. | Fixed in PR #110; measured minimum normal-text contrast is 5.28:1 across the tested states. |
+| IND-108-003 | Minor | `e2e/ui-ux-refinements.spec.ts` | Expanded disclosure was not covered by axe. | Fixed in PR #110; collapsed About, expanded About and Accuracy component root all scanned with the original WCAG tag set; zero violations in both themes. |
+| IND-108-004 | Minor | Cloudflare Workers preview | Preview deployment exists, but owner visual confirmation is outstanding. | Open — owner manual QA required before PR #110 merges into integration. |
+| IND-108-005 | Minor | `.github/workflows/ci.yml` | PR base ref interpolated directly into a shell command. | Fixed in PR #111; env variable and quoted shell expansion, with guard and FETCH_HEAD behaviour preserved. |
+| IND-108-006 | Minor | `e2e/ui-ux-refinements.spec.ts` | Brittle Help and chevron selectors. | Fixed in PR #112; accessible navigation/button and child SVG locators. |
+| IND-108-007 | Minor | `src/components/AccuracyTab.tsx` | Expanded axe scan exposed a horizontally scrollable comparison table without keyboard focus. | Fixed in PR #110; named region, `tabIndex=0`, visible focus outline and E2E assertions. |
+
+### Process and verification limitations
+- The PR #110 Cloudflare preview is deployed for head `e13ed578`; the owner must still inspect desktop/mobile and light/dark rendering. A successful Workers Build is not treated as visual verification.
+- This runtime has no connected browser tab or available subagent/`/code-review`/`/security-review` command. The code-reviewer checklist will be applied in a separate read-only pass; it will be documented as author self-review, not independent review.
+- Local dependency installation and local tests remain unavailable because GitHub DNS resolution fails. Fresh GitHub Actions runs are the execution evidence.
+- No Critical or Major application-code finding remains open. The remaining gate is owner visual verification and the independent-review process limitation.

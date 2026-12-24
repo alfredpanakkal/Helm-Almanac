@@ -501,33 +501,39 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - Ruling: Do not change Cloudflare Workers branch configuration. Use an existing matching preview when exact commit identity is proven; otherwise record preview unavailability and require owner manual QA.
 
 
-## 2026-12-24 — Phase 1 complete; contrast/accessibility TDD started
+## 2026-12-24 — Phase 5 CI shell hardening
 
-- Phase 1 complete: PR #109 merged into `build/integration` at `161a431b386da7808301b2ee4fa055d31e7a6015`. Exact PR-head CI run #878 passed dependency installation, unit tests, TypeScript, production build, Playwright, Lighthouse and Cloudflare Workers Build.
-- `main` remains unchanged at `209856aa`.
-- Phase 2 and Phase 3 are being delivered together on `fix/about-audit-findings`, as required by the approved amendment. The first commit is test-only: expanded axe scans for disclosure-open and component-root states, plus computed WCAG contrast assertions for suspect Accuracy styles in both themes.
-- The source has no independent Accuracy workspace: `App.tsx` exposes Almanac, Navigation, My Helm and Help only; `AccuracyTab` is imported only by `AboutTab`. Therefore the additional Accuracy scan is scoped directly to `#accuracy-benchmark-tab` inside the disclosure rather than inventing a second route or duplicate UI.
-- Test-first verification will use the PR CI run to confirm the new contrast assertions fail on the current implementation before production styles are changed. Local execution remains unavailable due DNS failure recorded above.
-- Phase status: Phase 1 Done; Phases 2–3 Partial (test-first commit submitted; expected red CI pending); Phase 4 Partial (baseline About disclosure visually inspected on the existing Cloudflare preview; new-code visual QA still pending); Phases 5–6 Not started.
+- Started independent Phase 5 on `fix/ci-base-ref-shell`, based on the post-Phase-1 integration head `161a431b`.
+- Preserved the existing `if: github.event_name == 'pull_request'` guard, `git fetch origin` with `--depth=1`, and subsequent `FETCH_HEAD` worktree behaviour.
+- Changed only the source of the base ref: GitHub context is passed through the step's `BASE_REF` environment variable and quoted as `"$BASE_REF"` in the shell.
+- Phase 5 status: Partial pending PR CI, Cloudflare preview build, review and merge.
 
 
-### Phase 2–3 — Test-first findings and implementation (2026-12-24)
-- Test-first PR #110 run 51576126376 confirmed the intended failures: 39 E2E tests passed; expanded About axe scan found color-contrast and scrollable-region-focusable violations.
-- Axe's measured light-theme contrast failures included: `#DDEFE0` on `#F0F2EE` = 1.06:1 (summary metric), `#DDEFE0` on `#ECFDF5` = 1.13:1 (status badge), `#1D211E` on `#2F6B4F` = 2.58:1 (Apply coordinates button), and `#989E98` on `#F0F2EE` = 2.42:1 (60%-opacity empty-state text). All fail the 4.5:1 normal-text requirement.
-- The test-only run also exposed a test harness issue: the new test attempted to click the mobile-only My Helm header control at desktop width. The test now sets a 390px viewport and uses the named Mobile workspaces navigation.
-- Expanded axe also identified `#evaluation-table-wrapper` as a scrollable region without keyboard focus. The component now gives it a named region, `tabIndex=0`, and a visible focus outline.
-- Accuracy styling now uses theme-aware semantic tokens for metric/status text, official values, discrepancy text, and primary-button text; status backgrounds use semantic surfaces and borders; the low-opacity placeholder text no longer has reduced opacity.
-- Contrast assertions now inspect all visible direct text in the Accuracy component, composite ancestor opacity, and apply 4.5:1 for normal text / 3:1 for large text. Results are emitted to CI logs for both themes.
-- Calculated semantic token pair ratios from the source theme values (to be confirmed by the updated browser run): brass on paper-dim light 5.59:1 / dark 8.79:1; ink on card light 16.30:1 / dark 14.89:1; accent-red on paper-dim light 5.84:1 / dark 6.50:1; on-primary on brass light 6.29:1 / dark 10.13:1; ink-soft on paper-dim light 5.28:1 / dark 6.57:1; ink on paper-dim light 14.47:1 / dark 13.84:1.
-- Phase 2–3 remain Partial pending fresh CI and preview verification on the updated PR head.
+## 2026-12-24 — Phase 5 complete; Phase 6 selector hardening
+
+- Phase 5 complete: PR #111 merged into `build/integration` at `9ee7bd374209db6c92e6c711ec268db19ab0fe89`. Fresh PR CI run #884 passed; Cloudflare Workers Build deployed the exact PR head successfully. The PR-base fetch step executed with the new quoted `BASE_REF` environment variable while preserving the pull-request guard and `FETCH_HEAD` flow.
+- Phase 6 started on `fix/stable-about-e2e-selectors`, based on the updated integration head.
+- Replaced both positional/text-filtered Help selectors with the named `Mobile workspaces` navigation and exact Help button role/name.
+- Replaced the positional chevron SVG selector with the role-based `Open comparison tools` button and its child SVG, as approved.
+- No test IDs were added because semantic locators are sufficient.
+- Phase 6 status: Partial pending PR CI, Cloudflare Workers Build, review and merge.
 
 
-### Phase 2–3 — Verification refinement (2026-12-24)
-- The second CI run (51577136335) confirmed the initial theme-navigation selector was fixed, but exposed two test-measurement details: AccuracyTab's `animate-fadeIn` was still in progress when contrast was sampled, and the generated `text-[var(--on-primary)]` utility did not produce the intended computed foreground on the two brass buttons.
-- The contrast test now waits for the component's computed opacity to reach 1 before scanning and reports the actual nearest opaque background as an RGB string.
-- Both brass buttons now set their foreground directly from the existing `--on-primary` semantic token using a local style property. This is limited to those two controls and preserves the existing light/dark token values.
+## 2026-12-24 — PR #108 audit remediation status
 
+### Phase 2–3 implementation and verification
+- Implementation branch: `fix/about-audit-findings`; PR #110 head `e13ed578c0f51ba4c3556354880815e4c815cd09`.
+- Phase 2–3 code and E2E coverage are complete. Fresh CI run #883 passed on the exact PR head: 580/580 unit tests, TypeScript, production build, 41/41 Playwright E2E tests, SEO validation and Lighthouse mobile audit.
+- Cloudflare Workers Build succeeded for the exact PR head and generated a preview deployment. The preview is deployed, but the owner has not yet completed manual desktop/mobile and light/dark visual QA. Phase 2–3 merge therefore remains owner-gated.
+- Accessibility scans reuse `wcag2a`, `wcag2aa`, `wcag21a`, and `wcag21aa` for collapsed About, expanded About, and the Accuracy component root. All three scans report zero violations in both themes.
+- Contrast test measures visible text in both themes, including the empty state and dynamic manual discrepancy state. Measured ratios: ink/card 16.30:1 light / 14.89:1 dark; ink-soft/paper-dim 5.28:1 / 6.57:1; brass/paper-dim 5.59:1 / 8.79:1; on-primary/brass 6.29:1 / 10.13:1; accent-red/paper-dim 5.84:1 / 6.50:1. Minimum measured normal-text ratio is 5.28:1; large-text threshold is also asserted at 3:1.
+- The expanded axe scan exposed an additional keyboard-access issue: the horizontally scrollable comparison table was not focusable. Fixed with a named region, `tabIndex=0`, and visible focus outline; E2E asserts the accessible region and focusability.
 
-### Phase 2–3 — Dynamic discrepancy contrast coverage (2026-12-24)
-- Extended the two-theme contrast test to exercise the manual Accuracy cross-check result state as well as its empty state. The test enters a sample reference value, evaluates it, and measures the displayed discrepancy text using the same computed-contrast routine.
-- This explicitly measures the `--accent-red` token in the live component rather than relying only on a token-pair calculation.
+### Phase 5–6 completion
+- Phase 5 complete: PR #111 merged into `build/integration` at `9ee7bd374209db6c92e6c711ec268db19ab0fe89`; CI #882 and Cloudflare Workers Build passed.
+- Phase 6 complete: PR #112 merged into `build/integration` at `c6b1a9584c81aa8ef554a171a2134ca05136a5e1`; CI #884 and Cloudflare Workers Build passed. Help and chevron E2E selectors now use accessible roles/names.
+- PR #110 branch is updated with the latest integration head as a merge parent, preserving one PR for Phase 2–3 while keeping Phase 5–6 changes in the base branch.
+
+### Remaining gates
+- Phase 4: owner manual visual QA of the Cloudflare preview is still pending; no visual inspection is claimed by this runtime.
+- Final integration-to-main review, whole-codebase review and production verification remain pending. `main` is untouched.

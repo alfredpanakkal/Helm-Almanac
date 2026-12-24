@@ -214,7 +214,7 @@ test('About follows the approved reading order and remains usable at every targe
   const widths = [1440, 1024, 768, 390, 320];
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  await page.locator('button:visible').filter({ hasText: /^Help$/ }).first().click();
+  await page.getByRole('navigation', { name: 'Mobile workspaces' }).getByRole('button', { name: 'Help', exact: true }).click();
 
   const about = page.locator('[data-about-root]');
   await expect(about).toBeVisible();
@@ -249,7 +249,6 @@ test('About follows the approved reading order and remains usable at every targe
   const closeDisclosure = about.getByRole('button', { name: 'Close comparison tools' });
   await expect(closeDisclosure).toHaveAttribute('aria-expanded', 'true');
   await expect(about.locator('#accuracy-verification-content')).toBeVisible();
-  await expect(about.locator('#accuracy-benchmark-tab')).toHaveCSS('opacity', '1');
   await expect(closeDisclosure).toBeFocused();
 
   const focusOutline = await closeDisclosure.evaluate(element => getComputedStyle(element).outlineStyle);
@@ -260,17 +259,18 @@ test('About follows the approved reading order and remains usable at every targe
   await expect(about.locator('#accuracy-verification-content')).toBeHidden();
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const chevronTransitionProperty = await about.locator('#accuracy-verification > div > button > svg').evaluate(element => getComputedStyle(element).transitionProperty);
+  const chevronTransitionProperty = await about.getByRole('button', { name: 'Open comparison tools' }).locator('svg').evaluate(element => getComputedStyle(element).transitionProperty);
   expect(chevronTransitionProperty).toBe('none');
 
   const setTheme = async (theme: 'light' | 'dark') => {
     await page.getByRole('button', { name: 'Open My Helm' }).click();
     await page.getByRole('button', { name: 'Preferences', exact: true }).click();
     await page.getByLabel('Appearance theme').selectOption(theme);
-    await page.locator('button:visible').filter({ hasText: /^Help$/ }).first().click();
+    await page.getByRole('navigation', { name: 'Mobile workspaces' }).getByRole('button', { name: 'Help', exact: true }).click();
   };
 
   const AxeBuilder = (await import('@axe-core/playwright')).default;
+  const axeTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
   for (const theme of ['light', 'dark'] as const) {
     await setTheme(theme);
     const toggle = about.getByRole('button', { name: 'Open comparison tools' });
@@ -278,17 +278,18 @@ test('About follows the approved reading order and remains usable at every targe
     await page.keyboard.press('Enter');
     const expanded = about.getByRole('button', { name: 'Close comparison tools' });
     await expect(expanded).toHaveAttribute('aria-expanded', 'true');
+    await expect(about.locator('#accuracy-verification-content')).toBeVisible();
+    await expect(about.locator('#accuracy-benchmark-tab')).toHaveCSS('opacity', '1');
     expect(await expanded.evaluate(element => element.matches(':focus-visible'))).toBe(true);
     await expect(about.locator('#evaluation-table-wrapper')).toHaveAttribute('tabindex', '0');
     await expect(about.getByRole('region', { name: 'Accuracy comparison table' })).toBeVisible();
-    const axeTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+
     const expandedAboutAccessibility = await new AxeBuilder({ page })
       .include('#accuracy-verification-content')
       .withTags(axeTags)
       .analyze();
     expect(expandedAboutAccessibility.violations, 'Expanded About accessibility violations in ' + theme + ' theme').toEqual([]);
 
-    // AccuracyTab is currently mounted only inside About. Scan its component root separately.
     const accuracyAccessibility = await new AxeBuilder({ page })
       .include('#accuracy-benchmark-tab')
       .withTags(axeTags)
@@ -297,14 +298,13 @@ test('About follows the approved reading order and remains usable at every targe
 
     await page.keyboard.press('Space');
     await expect(about.getByRole('button', { name: 'Open comparison tools' })).toHaveAttribute('aria-expanded', 'false');
-    const accessibility = await new AxeBuilder({ page })
+    const collapsedAboutAccessibility = await new AxeBuilder({ page })
       .include('[data-about-root]')
       .withTags(axeTags)
       .analyze();
-    expect(accessibility.violations, 'Collapsed About accessibility violations in ' + theme + ' theme').toEqual([]);
+    expect(collapsedAboutAccessibility.violations, 'Collapsed About accessibility violations in ' + theme + ' theme').toEqual([]);
   }
 });
-
 
 test('Accuracy comparison text meets WCAG AA contrast in light and dark themes', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
