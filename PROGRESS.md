@@ -566,3 +566,12 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - Documentation status PR #113: https://github.com/alfredpanakkal/Helm-Almanac/pull/113. Cloudflare preview deployed for head `4099dbd` at `https://81820aa4-helm-almanac.alfredpanakkal.workers.dev` (build `9f1ba03d-cb47-49f3-86e8-b50c99e5de80`, success). CI run #887 passed unit tests, TypeScript, production build and Playwright; Lighthouse was still running at this update.
 - Final integration-to-main PR #114 opened: https://github.com/alfredpanakkal/Helm-Almanac/pull/114. Initial exact head `b9190da5` has CI run #888 in progress and a deployed Cloudflare preview at `https://e75a824a-helm-almanac.alfredpanakkal.workers.dev`.
 - Final PR is intentionally not merged until a fresh independent whole-codebase review and manual preview visual QA can be completed. `main` remains untouched.
+
+
+## 2026-12-24 — Phase 4 visual artifact stabilization
+
+- Finding `VIS-001` (Minor) discovered during author review of CI screenshot artifacts: the desktop About screenshot was captured during the 220 ms `animate-fadeIn` transition, producing a transient low-opacity image. The test waited for visibility but not the end of the animation.
+- Fix added to the Phase 4 PR: wait for the About root's computed opacity to reach `1` before before/after captures and before theme-specific checks; capture expanded Accuracy states in both light and dark themes at 390 px.
+- About screenshot capture was found to occur before the 220 ms fade-in completed. The 1440 px CI screenshot artifacts showed transiently reduced opacity even though the live layout and contrast checks passed.
+- Phase 4 follow-up: stabilize screenshot capture by waiting for the About root opacity to reach 1, and add expanded Accuracy screenshots in light and dark themes. This is a test-artifact reliability change; no app runtime behavior changes.
+- Verification pending on the updated PR head. Do not mark Phase 4 Done until the new screenshots are reviewed and CI/Lighthouse/Cloudflare preview pass.
