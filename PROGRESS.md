@@ -609,3 +609,25 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - The existing failing CI run is the RED evidence. GREEN evidence is pending a new PR CI run.
 - Next: open a focused PR to `build/integration`, wait for full CI and Cloudflare preview, merge only if gates pass, then allow PR #114 to update and rerun.
 - Independent whole-codebase review, manual desktop/mobile light/dark visual acceptance, and security-alert status remain unverified. No independent reviewer or `/code-review`/`/security-review` command is exposed in this runtime; GitHub security-alert endpoints are not exposed either. Do not claim these gates passed.
+
+
+## 2026-12-24 — PR #115 merged; final integration verification refreshed
+
+- PR #115 (test: make About baseline screenshot wait compatible) merged into build/integration at cbe037552d5198a5fb90c948127f407b4b1dbf91.
+- Exact PR #115 head: f531209b63a238a7c71cb7729283f3fce74d5f9d.
+- CI run #893 / run ID 51625922562 passed: 580 unit tests, TypeScript check, production build, all 41 Playwright tests, Lighthouse mobile audit and report upload.
+- Lighthouse scores from the uploaded report: Performance 99, Accessibility 100, Best Practices 100, SEO 100; LCP 2.08 s, TBT 60 ms, CLS 0.
+- Cloudflare Workers preview deployed the exact PR #115 head at https://35224dd5-helm-almanac.alfredpanakkal.workers.dev.
+- Screenshot artifacts from run #893 were inspected: About at 390 px and 1440 px, plus expanded Accuracy at 390 px in light and dark themes. The screenshots show the intended reading hierarchy, single-column mobile layout, visible safety copy, and readable light/dark comparison surfaces. This is CI screenshot inspection, not a real-device browser walkthrough.
+- Finding REL-001 is fixed and verified: the base-branch screenshot test now waits for the About heading and its shared .animate-fadeIn wrapper rather than a marker absent from the base branch.
+- The final integration PR #114 automatically advanced to head cbe037552d5198a5fb90c948127f407b4b1dbf91. Its new CI run must complete before release.
+- build/integration is now 38 commits ahead of main, 0 behind. main remains unchanged at 209856aa3730be1b25bcb3a9d48d3cc01fc5a0f0.
+
+### Remaining final release gates
+1. Fresh PR #114 CI and Cloudflare preview for the exact updated integration head.
+2. Independent whole-codebase review by a reviewer who did not author the changes. No subagent, independent reviewer, /code-review or /security-review capability is exposed in this runtime; author self-review is not a substitute.
+3. Real-device/manual browser walkthrough remains unverified. CI screenshot artifacts were reviewed, but no interactive browser context is available; the connected Browser tool requires its originating browser context.
+4. GitHub Dependabot and secret-scanning alert status remains unverified because the connected GitHub tools do not expose those endpoints.
+5. Merge PR #114 into main, then verify the exact production Cloudflare deployment and main user flows only after the independent-review gate is resolved.
+
+No plan implementation task remains in the sole repository plan. The remaining work is the existing release integration and its final gates, not a newly inferred feature phase.
