@@ -207,3 +207,20 @@ The `main` merge remains owner-gated: confirm the Cloudflare preview (IND-108-00
 - The failing trace showed the About page loaded and Help navigation succeeded, but locator `[data-about-root]` matched no element on the base branch. Source comparison confirms the base branch uses a root `div.animate-fadeIn` without the new data attribute; the integration branch adds `data-about-root`.
 - This is a test-fixture compatibility issue, not an application runtime regression. The correction keeps the screenshot animation wait and removes the base/integration marker coupling.
 - Independent whole-codebase review remains unavailable in this runtime. Manual desktop/mobile and light/dark preview inspection remains unverified. Dependabot and secret-scanning status remains unverified because the connected GitHub tools do not expose those alert endpoints.
+
+
+## 2026-12-24 — REL-001 resolution and screenshot artifact review
+
+- REL-001 (Minor, test reliability) is **Fixed** by PR #115 and verified by CI run #893 (51625922562). The base-branch screenshot test now waits for the About heading and its shared .animate-fadeIn ancestor, which exists on both the base and integration versions.
+- CI #893 passed 580 unit tests, TypeScript, production build, 41 Playwright tests, Lighthouse and artifact upload. Lighthouse scores: Performance 99, Accessibility 100, Best Practices 100, SEO 100; LCP 2.08 s, TBT 60 ms, CLS 0.
+- Cloudflare deployed the exact PR #115 head f531209b63a238a7c71cb7729283f3fce74d5f9d at https://35224dd5-helm-almanac.alfredpanakkal.workers.dev.
+- Inspected CI screenshot artifacts for About at 390 px and 1440 px and expanded Accuracy at 390 px in light and dark themes. The About screenshot opacity is stable; no obvious clipped text or horizontal overflow is visible in the captures. This does not replace an interactive real-device/browser walkthrough.
+- VIS-001 screenshot-timing fix is verified in CI and its resulting artifacts have been reviewed. Visual screenshot artifact gate is complete; real-device manual QA remains open.
+- No Critical or Major application-code issue was identified in this self-review of the final PR changes. This is not an independent whole-codebase review.
+
+### Open process / release gates
+| ID | Severity | Area | Remaining gap | Status |
+|---|---|---|---|---|
+| RV-001 | Minor (process gate) | Whole repository | No fresh-context independent reviewer, subagent, /code-review or /security-review capability is available in this runtime. | Open — independent reviewer required |
+| RV-002 | Minor (manual QA) | Cloudflare preview | Screenshot artifacts have been inspected, but the connected Browser tool cannot open a new preview because it requires the originating browser context. | Open — interactive desktop/mobile browser walkthrough |
+| RV-003 | Minor (security visibility) | GitHub security alerts | Dependabot and secret-scanning alert endpoints are not exposed by the connected GitHub tool. | Unverified — cannot claim alert status |
