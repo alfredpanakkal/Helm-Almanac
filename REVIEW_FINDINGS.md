@@ -194,3 +194,16 @@ The `main` merge remains owner-gated: confirm the Cloudflare preview (IND-108-00
 - **Problem:** The screenshot test waited for the About heading to become visible but did not wait for the 220 ms `animate-fadeIn` animation to finish. The 1440 px CI screenshots therefore captured transiently reduced opacity and were not reliable visual-review artifacts.
 - **Fix:** Wait for `[data-about-root]` computed opacity to reach `1` before baseline/after screenshots and theme-specific Accuracy checks; add expanded Accuracy screenshots in light and dark themes.
 - **Status:** In progress; awaiting CI and review of the new screenshot artifacts.
+
+
+## 2026-12-24 — Final integration CI revalidation
+
+| ID | Severity | File / location | Problem | Fix / mitigation | Status |
+|---|---|---|---|---|---|
+| REL-001 | Minor (test reliability) | `e2e/ui-ux-refinements.spec.ts:423–434` | The base-branch screenshot test required `[data-about-root]`, a marker introduced by the integration change and absent from the base-branch About component. This caused PR #114 CI run #51620250148 to fail despite the other 40 Playwright tests passing. | Use the shared About heading and its `.animate-fadeIn` ancestor to wait for the baseline animation to finish, without depending on a marker that does not exist on the base branch. | Fix committed on `fix/about-baseline-screenshot-selector`; pending fresh CI verification. |
+
+### Evidence and remaining gates
+- PR #114 run #51620250148: unit tests, TypeScript and production build passed; Playwright 40 passed / 1 failed; Lighthouse skipped after the E2E failure.
+- The failing trace showed the About page loaded and Help navigation succeeded, but locator `[data-about-root]` matched no element on the base branch. Source comparison confirms the base branch uses a root `div.animate-fadeIn` without the new data attribute; the integration branch adds `data-about-root`.
+- This is a test-fixture compatibility issue, not an application runtime regression. The correction keeps the screenshot animation wait and removes the base/integration marker coupling.
+- Independent whole-codebase review remains unavailable in this runtime. Manual desktop/mobile and light/dark preview inspection remains unverified. Dependabot and secret-scanning status remains unverified because the connected GitHub tools do not expose those alert endpoints.
