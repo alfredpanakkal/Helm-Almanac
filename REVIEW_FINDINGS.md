@@ -156,18 +156,19 @@ The `main` merge remains owner-gated: confirm the Cloudflare preview (IND-108-00
 
 ## 2026-12-24 — PR #108 audit remediation disposition
 
-| ID | Severity | File / area | Finding | Status |
-|---|---|---|---|---|
-| IND-108-001 | Minor | `PROGRESS.md` | Stale PR head and CI run record. | Closed — corrected in the audit baseline documentation. |
-| IND-108-002 | Minor | `src/components/AccuracyTab.tsx` | Low-contrast Accuracy comparison text in both themes. | Fixed in PR #110; measured minimum normal-text contrast is 5.28:1 across the tested states. |
-| IND-108-003 | Minor | `e2e/ui-ux-refinements.spec.ts` | Expanded disclosure was not covered by axe. | Fixed in PR #110; collapsed About, expanded About and Accuracy component root all scanned with the original WCAG tag set; zero violations in both themes. |
-| IND-108-004 | Minor | Cloudflare Workers preview | Preview deployment exists, but owner visual confirmation is outstanding. | Open — owner manual QA required before PR #110 merges into integration. |
-| IND-108-005 | Minor | `.github/workflows/ci.yml` | PR base ref interpolated directly into a shell command. | Fixed in PR #111; env variable and quoted shell expansion, with guard and FETCH_HEAD behaviour preserved. |
-| IND-108-006 | Minor | `e2e/ui-ux-refinements.spec.ts` | Brittle Help and chevron selectors. | Fixed in PR #112; accessible navigation/button and child SVG locators. |
-| IND-108-007 | Minor | `src/components/AccuracyTab.tsx` | Expanded axe scan exposed a horizontally scrollable comparison table without keyboard focus. | Fixed in PR #110; named region, `tabIndex=0`, visible focus outline and E2E assertions. |
+| ID | Severity | File / line | Problem | Fix | Status |
+|---|---|---|---|---|---|
+| IND-108-001 | Minor | `PROGRESS.md:458` | Stale PR head and CI run record. | Corrected head and CI evidence in the audit baseline documentation. | Closed. |
+| IND-108-002 | Minor | `src/components/AccuracyTab.tsx:327–335,389,432–440,545,569` | Low-contrast Accuracy comparison metrics, status labels, primary-button text and discrepancy text. | Replaced with theme-aware semantic tokens; button foreground uses `--on-primary`. Light/dark browser contrast measured; minimum 5.28:1. | Fixed in PR #110. |
+| IND-108-003 | Minor | `e2e/ui-ux-refinements.spec.ts:276–305` | Expanded disclosure was not included in axe scan. | Added expanded About and Accuracy-root scans, retained collapsed scan, and reused original WCAG tag set. Zero violations in both themes. | Fixed in PR #110. |
+| IND-108-004 | Minor | Cloudflare preview for PR #110 head `902ab494` | Preview deployment existed, but owner visual confirmation was outstanding. | Exact preview deployment succeeded: `https://94934ee3-helm-almanac.alfredpanakkal.workers.dev`. | Open — owner manual desktop/mobile and light/dark QA required before PR #110 merges. |
+| IND-108-005 | Minor | `.github/workflows/ci.yml:45–49` | PR base ref interpolated directly into a shell command. | Pass through step-level `BASE_REF` environment variable and quote `"$BASE_REF"`; preserve PR guard, shallow fetch and FETCH_HEAD behaviour. | Fixed in PR #111. |
+| IND-108-006 | Minor | `e2e/ui-ux-refinements.spec.ts:217,262,269` | Brittle Help text filtering and positional chevron SVG selector. | Use named Mobile workspaces navigation, exact Help button role/name, and SVG under the role-based disclosure button. | Fixed in PR #112. |
+| IND-108-007 | Minor | `src/components/AccuracyTab.tsx:408`; `e2e/ui-ux-refinements.spec.ts:283–285` | Expanded axe scan exposed a horizontally scrollable comparison table without keyboard focus. | Added named region, `tabIndex=0`, visible focus outline and regression assertions. | Fixed in PR #110. |
 
-### Process and verification limitations
-- The PR #110 Cloudflare preview is deployed for head `e13ed578`; the owner must still inspect desktop/mobile and light/dark rendering. A successful Workers Build is not treated as visual verification.
-- This runtime has no connected browser tab or available subagent/`/code-review`/`/security-review` command. The code-reviewer checklist will be applied in a separate read-only pass; it will be documented as author self-review, not independent review.
-- Local dependency installation and local tests remain unavailable because GitHub DNS resolution fails. Fresh GitHub Actions runs are the execution evidence.
-- No Critical or Major application-code finding remains open. The remaining gate is owner visual verification and the independent-review process limitation.
+### Review process and limitations
+- No Critical or Major application-code finding remains open in the author review.
+- PR #110 has green CI #885 and a successful Cloudflare Workers Build on its exact current head. Visual verification remains owner-gated.
+- A separate Parallel reviewer attempt could not retrieve the PR diff or repository source; no independent review is claimed. No connected subagent or `/code-review`/`/security-review` command is available.
+- GitHub security-alert endpoints are not exposed through the connected GitHub tool; Dependabot and secret-scanning status is unverified, not assumed clean.
+- Local dependency installation and test execution were unavailable because GitHub DNS resolution fails in this runtime.

@@ -521,19 +521,27 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 
 ## 2026-12-24 — PR #108 audit remediation status
 
-### Phase 2–3 implementation and verification
-- Implementation branch: `fix/about-audit-findings`; PR #110 head `e13ed578c0f51ba4c3556354880815e4c815cd09`.
-- Phase 2–3 code and E2E coverage are complete. Fresh CI run #883 passed on the exact PR head: 580/580 unit tests, TypeScript, production build, 41/41 Playwright E2E tests, SEO validation and Lighthouse mobile audit.
-- Cloudflare Workers Build succeeded for the exact PR head and generated a preview deployment. The preview is deployed, but the owner has not yet completed manual desktop/mobile and light/dark visual QA. Phase 2–3 merge therefore remains owner-gated.
-- Accessibility scans reuse `wcag2a`, `wcag2aa`, `wcag21a`, and `wcag21aa` for collapsed About, expanded About, and the Accuracy component root. All three scans report zero violations in both themes.
-- Contrast test measures visible text in both themes, including the empty state and dynamic manual discrepancy state. Measured ratios: ink/card 16.30:1 light / 14.89:1 dark; ink-soft/paper-dim 5.28:1 / 6.57:1; brass/paper-dim 5.59:1 / 8.79:1; on-primary/brass 6.29:1 / 10.13:1; accent-red/paper-dim 5.84:1 / 6.50:1. Minimum measured normal-text ratio is 5.28:1; large-text threshold is also asserted at 3:1.
-- The expanded axe scan exposed an additional keyboard-access issue: the horizontally scrollable comparison table was not focusable. Fixed with a named region, `tabIndex=0`, and visible focus outline; E2E asserts the accessible region and focusability.
+### Phase 2–3 — Implementation complete; integration merge owner-gated
+- Branch: `fix/about-audit-findings`; PR #110 current head and integration-sync merge commit: `902ab49441f2ddc05bab63db9dab3495b2517fda`. The code changes originated in `e13ed578`; the merge commit brings in completed Phase 5–6 integration changes without expanding the PR diff.
+- Fresh CI run #885 passed on the exact current PR head: 580/580 unit tests, TypeScript, production build, 41/41 Playwright E2E tests, SEO validation and Lighthouse mobile audit.
+- Cloudflare Workers Build succeeded for the exact current PR head. Preview: `https://94934ee3-helm-almanac.alfredpanakkal.workers.dev`.
+- Phase 2 fixes: theme-aware semantic text colours, primary-button foreground from `--on-primary`, removed low-opacity placeholder text, and a named keyboard-focusable Accuracy comparison region with visible focus outline.
+- Phase 3 coverage: collapsed About, expanded About and Accuracy component root scanned with `wcag2a`, `wcag2aa`, `wcag21a`, and `wcag21aa`; zero axe violations in light and dark themes. The contrast test covers empty and evaluated manual-result states.
+- Measured ratios: ink/card 16.30:1 light / 14.89:1 dark; ink-soft/paper-dim 5.28:1 / 6.57:1; brass/paper-dim 5.59:1 / 8.79:1; on-primary/brass 6.29:1 / 10.13:1; accent-red/paper-dim 5.84:1 / 6.50:1. Minimum measured normal-text ratio: 5.28:1. Large-text threshold of 3:1 is asserted separately.
+- Additional accessibility defect discovered by the expanded scan: the horizontal comparison table was not keyboard-focusable. Fixed and covered by E2E.
 
-### Phase 5–6 completion
-- Phase 5 complete: PR #111 merged into `build/integration` at `9ee7bd374209db6c92e6c711ec268db19ab0fe89`; CI #882 and Cloudflare Workers Build passed.
-- Phase 6 complete: PR #112 merged into `build/integration` at `c6b1a9584c81aa8ef554a171a2134ca05136a5e1`; CI #884 and Cloudflare Workers Build passed. Help and chevron E2E selectors now use accessible roles/names.
-- PR #110 branch is updated with the latest integration head as a merge parent, preserving one PR for Phase 2–3 while keeping Phase 5–6 changes in the base branch.
+### Phase 4 — Visual verification
+- Cloudflare preview deployment exists for the exact PR head and the Workers Build succeeded.
+- Status: Partial — owner must manually inspect desktop/mobile and light/dark rendering. This runtime cannot claim visual inspection of the preview.
 
-### Remaining gates
-- Phase 4: owner manual visual QA of the Cloudflare preview is still pending; no visual inspection is claimed by this runtime.
-- Final integration-to-main review, whole-codebase review and production verification remain pending. `main` is untouched.
+### Phase 5–6 — Complete
+- Phase 5: PR #111 merged into `build/integration` at `9ee7bd374209db6c92e6c711ec268db19ab0fe89`; CI #882 and Cloudflare Workers Build passed.
+- Phase 6: PR #112 merged into `build/integration` at `c6b1a9584c81aa8ef554a171a2134ca05136a5e1`; CI #884 and Cloudflare Workers Build passed.
+- Phase 6 selectors use the named `Mobile workspaces` navigation, exact Help button role/name, and the role-based `Open comparison tools` button's child SVG.
+
+### Final review and limitations
+- Read-only author review covered repository instructions, README/architecture, package/dependency metadata, app shell, routing, local storage and backup restore, service worker/offline caching, Accuracy/About UI, CI workflow, Cloudflare config and SEO checks.
+- No Critical or Major application-code issue was identified in the reviewed surfaces. No production calculation, storage, service-worker, routing, dependency or hosting changes were made.
+- Local install/tests could not run because this runtime cannot resolve GitHub; GitHub Actions is the execution evidence.
+- No connected browser, subagent, `/code-review`, or `/security-review` command is available. Parallel's independent attempt could not retrieve the PR diff/repository, so it is not counted as a clean independent review. GitHub security-alert endpoints were not exposed by the connected GitHub tool; no claim is made that Dependabot/secret-scanning alerts are clear.
+- `main` remains untouched. PR #110 is not merged pending owner visual QA.
