@@ -249,6 +249,7 @@ test('About follows the approved reading order and remains usable at every targe
   const closeDisclosure = about.getByRole('button', { name: 'Close comparison tools' });
   await expect(closeDisclosure).toHaveAttribute('aria-expanded', 'true');
   await expect(about.locator('#accuracy-verification-content')).toBeVisible();
+  await expect(about.locator('#accuracy-benchmark-tab')).toHaveCSS('opacity', '1');
   await expect(closeDisclosure).toBeFocused();
 
   const focusOutline = await closeDisclosure.evaluate(element => getComputedStyle(element).outlineStyle);
@@ -324,6 +325,7 @@ test('Accuracy comparison text meets WCAG AA contrast in light and dark themes',
     await about.getByRole('button', { name: 'Open comparison tools' }).click();
     const accuracy = about.locator('#accuracy-benchmark-tab');
     await expect(accuracy).toBeVisible();
+    await expect(accuracy).toHaveCSS('opacity', '1');
 
     const contrastResults = await accuracy.evaluate(root => {
       const parseColor = (value: string) => {
@@ -378,7 +380,10 @@ test('Accuracy comparison text meets WCAG AA contrast in light and dark themes',
         return {
           text: element.textContent?.trim().slice(0, 80) ?? '',
           foreground: style.color,
-          background: backgroundFor(element),
+          background: (() => {
+            const color = backgroundFor(element);
+            return `rgb(${Math.round(color.r)}, ${Math.round(color.g)}, ${Math.round(color.b)})`;
+          })(),
           ratio: Number(ratio.toFixed(2)),
           threshold,
         };

@@ -385,7 +385,8 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
             <button
               id="btn-apply-obs-settings"
               onClick={applyCaseToObserver}
-              className="text-[9px] font-mono bg-[var(--brass)] hover:opacity-90 text-[var(--on-primary)] px-2.5 py-1 rounded border border-[var(--brass-line)] cursor-pointer transition-all flex items-center gap-1"
+              className="text-[9px] font-mono bg-[var(--brass)] hover:opacity-90 px-2.5 py-1 rounded border border-[var(--brass-line)] cursor-pointer transition-all flex items-center gap-1"
+              style={{ color: 'var(--on-primary)' }}
             >
               <Compass className="w-3 h-3" /> Apply coordinates to App
             </button>
@@ -540,7 +541,8 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({ observer, onChangeObse
                 <button
                   id="btn-evaluate-custom"
                   onClick={handleUserCrossCheck}
-                  className="bg-[var(--brass)] hover:opacity-90 text-[var(--on-primary)] font-mono text-xs font-semibold px-4 py-2 rounded border border-[var(--brass-line)] cursor-pointer shadow-sm transition-all"
+                  className="bg-[var(--brass)] hover:opacity-90 font-mono text-xs font-semibold px-4 py-2 rounded border border-[var(--brass-line)] cursor-pointer shadow-sm transition-all"
+                  style={{ color: 'var(--on-primary)' }}
                 >
                   Evaluate
                 </button>

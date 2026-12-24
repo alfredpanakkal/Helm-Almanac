@@ -520,3 +520,9 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - Contrast assertions now inspect all visible direct text in the Accuracy component, composite ancestor opacity, and apply 4.5:1 for normal text / 3:1 for large text. Results are emitted to CI logs for both themes.
 - Calculated semantic token pair ratios from the source theme values (to be confirmed by the updated browser run): brass on paper-dim light 5.59:1 / dark 8.79:1; ink on card light 16.30:1 / dark 14.89:1; accent-red on paper-dim light 5.84:1 / dark 6.50:1; on-primary on brass light 6.29:1 / dark 10.13:1; ink-soft on paper-dim light 5.28:1 / dark 6.57:1; ink on paper-dim light 14.47:1 / dark 13.84:1.
 - Phase 2–3 remain Partial pending fresh CI and preview verification on the updated PR head.
+
+
+### Phase 2–3 — Verification refinement (2026-12-24)
+- The second CI run (51577136335) confirmed the initial theme-navigation selector was fixed, but exposed two test-measurement details: AccuracyTab's `animate-fadeIn` was still in progress when contrast was sampled, and the generated `text-[var(--on-primary)]` utility did not produce the intended computed foreground on the two brass buttons.
+- The contrast test now waits for the component's computed opacity to reach 1 before scanning and reports the actual nearest opaque background as an RGB string.
+- Both brass buttons now set their foreground directly from the existing `--on-primary` semantic token using a local style property. This is limited to those two controls and preserves the existing light/dark token values.
