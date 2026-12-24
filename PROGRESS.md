@@ -545,3 +545,33 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - Local install/tests could not run because this runtime cannot resolve GitHub; GitHub Actions is the execution evidence.
 - No connected browser, subagent, `/code-review`, or `/security-review` command is available. Parallel's independent attempt could not retrieve the PR diff/repository, so it is not counted as a clean independent review. GitHub security-alert endpoints were not exposed by the connected GitHub tool; no claim is made that Dependabot/secret-scanning alerts are clear.
 - `main` remains untouched. PR #110 is not merged pending owner visual QA.
+
+
+## 2026-12-24 — Phase 2–3 merge and final release handoff
+
+- PR #110 merged into `build/integration` at `b9190da5eaf1136cc7aa029845f1d279a1f5a7f9`. This supersedes earlier entries that described PR #110 as open.
+- Exact PR head `9a122c5cb274aff750b2edccb0969cd1f6324c3d` passed GitHub Actions run #886 (workflow run ID `51581198498`): dependency installation, 580 unit tests, TypeScript check, production build, Playwright offline/constrained-network suite, Lighthouse mobile audit and report upload all succeeded.
+- Cloudflare Workers Build deployed the exact PR head. Preview URL: `https://588793d7-helm-almanac.alfredpanakkal.workers.dev`. This proves a successful preview deployment, not manual visual acceptance.
+- Phase 2 (Accuracy contrast remediation) and Phase 3 (expanded axe/contrast coverage and keyboard-scroll accessibility) are complete and merged. IND-108-002, IND-108-003 and IND-108-007 are fixed.
+- Phase 5 (CI shell hardening) remains complete via PR #111; Phase 6 (stable semantic Playwright selectors) remains complete via PR #112.
+- Phase 4 is **Partial**: exact Cloudflare preview deployment is confirmed, but desktop/mobile and light/dark manual visual inspection is not verified. The connected browser requires its originating browser context; Firecrawl screenshot verification was unavailable because the connected account had insufficient credits. No manual visual QA is claimed.
+- Step 0 current branch comparison: `build/integration` is 25 commits ahead of `main`, 0 behind; the merge base is `209856aa3730be1b25bcb3a9d48d3cc01fc5a0f0`. The main branch remains untouched.
+- Local dependency installation and local test/lint/build commands remain unavailable because this runtime cannot resolve GitHub DNS. CI run #886 is the fresh executable verification evidence.
+- No independent subagent/reviewer, `/code-review`, or `/security-review` command is exposed. The available reviewer attempt could not retrieve repository source; it is not counted as independent review. GitHub security-alert endpoints are unavailable, so Dependabot and secret-scanning status remains unverified.
+- Next: complete the final whole-codebase review as a documented author self-review, open the integration-to-main PR, collect its CI and Cloudflare preview results, and keep the final PR open while the manual visual and independent-review gates remain unresolved. Do not claim production has these changes.
+
+
+## 2026-12-24 — Final PR tracking
+
+- Documentation status PR #113: https://github.com/alfredpanakkal/Helm-Almanac/pull/113. Cloudflare preview deployed for head `4099dbd` at `https://81820aa4-helm-almanac.alfredpanakkal.workers.dev` (build `9f1ba03d-cb47-49f3-86e8-b50c99e5de80`, success). CI run #887 passed unit tests, TypeScript, production build and Playwright; Lighthouse was still running at this update.
+- Final integration-to-main PR #114 opened: https://github.com/alfredpanakkal/Helm-Almanac/pull/114. Initial exact head `b9190da5` has CI run #888 in progress and a deployed Cloudflare preview at `https://e75a824a-helm-almanac.alfredpanakkal.workers.dev`.
+- Final PR is intentionally not merged until a fresh independent whole-codebase review and manual preview visual QA can be completed. `main` remains untouched.
+
+
+## 2026-12-24 — Phase 4 visual artifact stabilization
+
+- Finding `VIS-001` (Minor) discovered during author review of CI screenshot artifacts: the desktop About screenshot was captured during the 220 ms `animate-fadeIn` transition, producing a transient low-opacity image. The test waited for visibility but not the end of the animation.
+- Fix added to the Phase 4 PR: wait for the About root's computed opacity to reach `1` before before/after captures and before theme-specific checks; capture expanded Accuracy states in both light and dark themes at 390 px.
+- About screenshot capture was found to occur before the 220 ms fade-in completed. The 1440 px CI screenshot artifacts showed transiently reduced opacity even though the live layout and contrast checks passed.
+- Phase 4 follow-up: stabilize screenshot capture by waiting for the About root opacity to reach 1, and add expanded Accuracy screenshots in light and dark themes. This is a test-artifact reliability change; no app runtime behavior changes.
+- Verification pending on the updated PR head. Do not mark Phase 4 Done until the new screenshots are reviewed and CI/Lighthouse/Cloudflare preview pass.
