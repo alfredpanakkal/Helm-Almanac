@@ -224,3 +224,14 @@ The `main` merge remains owner-gated: confirm the Cloudflare preview (IND-108-00
 | RV-001 | Minor (process gate) | Whole repository | No fresh-context independent reviewer, subagent, /code-review or /security-review capability is available in this runtime. | Open — independent reviewer required |
 | RV-002 | Minor (manual QA) | Cloudflare preview | Screenshot artifacts have been inspected, but the connected Browser tool cannot open a new preview because it requires the originating browser context. | Open — interactive desktop/mobile browser walkthrough |
 | RV-003 | Minor (security visibility) | GitHub security alerts | Dependabot and secret-scanning alert endpoints are not exposed by the connected GitHub tool. | Unverified — cannot claim alert status |
+
+
+## 2026-12-24 — Final integration PR #114 verification
+
+- PR #114 exact head cbe037552d5198a5fb90c948127f407b4b1dbf91 passed CI run #894 (51626860104): 580 unit tests, TypeScript, production build, 41 Playwright tests, Lighthouse and artifact upload.
+- Lighthouse: Performance 99, Accessibility 100, Best Practices 100, SEO 100; LCP 2.04 s, TBT 22 ms, CLS 0.
+- Cloudflare preview for the exact PR #114 head: https://596920ea-helm-almanac.alfredpanakkal.workers.dev.
+- Reviewed before/after About screenshot artifacts at 390 px, plus after at 1440 px and expanded Accuracy at 390 px in light/dark. The before/after comparison confirms the intended content hierarchy and removal of the previous card-heavy presentation; no obvious overflow or clipped text appears in the captures.
+- The screenshot evidence does not constitute an interactive real-device walkthrough. RV-002 remains open for that reason.
+- Author self-review of the final PR diff found no Critical or Major application-code issue. No calculation, data-storage, service-worker, network-policy or deployment-configuration code is changed by the final remediation diff. This is not an independent whole-codebase review; RV-001 remains open.
+- RV-003 remains unverified because Dependabot and secret-scanning endpoints are not exposed through the connected GitHub tools.
