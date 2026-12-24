@@ -218,6 +218,7 @@ test('About follows the approved reading order and remains usable at every targe
 
   const about = page.locator('[data-about-root]');
   await expect(about).toBeVisible();
+  await expect(about).toHaveCSS('opacity', '1');
 
   for (const width of widths) {
     await page.setViewportSize({ width, height: width < 600 ? 844 : 900 });
@@ -273,6 +274,7 @@ test('About follows the approved reading order and remains usable at every targe
   const axeTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
   for (const theme of ['light', 'dark'] as const) {
     await setTheme(theme);
+    await expect(about).toHaveCSS('opacity', '1');
     const toggle = about.getByRole('button', { name: 'Open comparison tools' });
     await toggle.focus();
     await page.keyboard.press('Enter');
@@ -322,6 +324,7 @@ test('Accuracy comparison text meets WCAG AA contrast in light and dark themes',
 
   for (const theme of ['light', 'dark'] as const) {
     await setTheme(theme);
+    await expect(about).toHaveCSS('opacity', '1');
     await about.getByRole('button', { name: 'Open comparison tools' }).click();
     const accuracy = about.locator('#accuracy-benchmark-tab');
     await expect(accuracy).toBeVisible();
@@ -423,6 +426,9 @@ test('capture base-branch About baseline screenshots before the change', async (
     await page.goto(process.env.ABOUT_BASELINE_URL!, { waitUntil: 'domcontentloaded' });
     const workspace = page.getByRole('navigation', { name: width < 600 ? 'Mobile workspaces' : 'Main workspaces' });
     await workspace.getByRole('button', { name: 'Help', exact: true }).click();
+    const about = page.locator('[data-about-root]');
+    await expect(about).toBeVisible();
+    await expect(about).toHaveCSS('opacity', '1');
     await expect(page.getByRole('heading', { name: 'About Helm Almanac' })).toBeVisible();
     await page.screenshot({ path: 'test-results/about-before-' + width + '.png', fullPage: true });
     await page.close();
