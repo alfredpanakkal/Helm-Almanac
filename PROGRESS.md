@@ -499,3 +499,13 @@ The independent fresh-context review limitation recorded in `REVIEW_FINDINGS.md`
 - Ruling: No local tests can be run until a repository checkout is available; use PR CI as execution evidence and state this limitation — no success is inferred from the earlier PR #108 CI; cost if wrong: environment-specific failures are only discovered in CI.
 - Ruling: Keep contrast and expanded axe coverage in one PR, despite the per-phase PR preference, because the approved amendments explicitly make Phase 3 dependent on Phase 2 and forbid independent merge.
 - Ruling: Do not change Cloudflare Workers branch configuration. Use an existing matching preview when exact commit identity is proven; otherwise record preview unavailability and require owner manual QA.
+
+
+## 2026-12-24 — Phase 1 complete; contrast/accessibility TDD started
+
+- Phase 1 complete: PR #109 merged into `build/integration` at `161a431b386da7808301b2ee4fa055d31e7a6015`. Exact PR-head CI run #878 passed dependency installation, unit tests, TypeScript, production build, Playwright, Lighthouse and Cloudflare Workers Build.
+- `main` remains unchanged at `209856aa`.
+- Phase 2 and Phase 3 are being delivered together on `fix/about-audit-findings`, as required by the approved amendment. The first commit is test-only: expanded axe scans for disclosure-open and component-root states, plus computed WCAG contrast assertions for suspect Accuracy styles in both themes.
+- The source has no independent Accuracy workspace: `App.tsx` exposes Almanac, Navigation, My Helm and Help only; `AccuracyTab` is imported only by `AboutTab`. Therefore the additional Accuracy scan is scoped directly to `#accuracy-benchmark-tab` inside the disclosure rather than inventing a second route or duplicate UI.
+- Test-first verification will use the PR CI run to confirm the new contrast assertions fail on the current implementation before production styles are changed. Local execution remains unavailable due DNS failure recorded above.
+- Phase status: Phase 1 Done; Phases 2–3 Partial (test-first commit submitted; expected red CI pending); Phase 4 Partial (baseline About disclosure visually inspected on the existing Cloudflare preview; new-code visual QA still pending); Phases 5–6 Not started.

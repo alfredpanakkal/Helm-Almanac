@@ -278,13 +278,118 @@ test('About follows the approved reading order and remains usable at every targe
     const expanded = about.getByRole('button', { name: 'Close comparison tools' });
     await expect(expanded).toHaveAttribute('aria-expanded', 'true');
     expect(await expanded.evaluate(element => element.matches(':focus-visible'))).toBe(true);
+    const axeTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+    const expandedAboutAccessibility = await new AxeBuilder({ page })
+      .include('#accuracy-verification-content')
+      .withTags(axeTags)
+      .analyze();
+    expect(expandedAboutAccessibility.violations, 'Expanded About accessibility violations in ' + theme + ' theme').toEqual([]);
+
+    // AccuracyTab is currently mounted only inside About. Scan its component root separately.
+    const accuracyAccessibility = await new AxeBuilder({ page })
+      .include('#accuracy-benchmark-tab')
+      .withTags(axeTags)
+      .analyze();
+    expect(accuracyAccessibility.violations, 'Accuracy component accessibility violations in ' + theme + ' theme').toEqual([]);
+
     await page.keyboard.press('Space');
     await expect(about.getByRole('button', { name: 'Open comparison tools' })).toHaveAttribute('aria-expanded', 'false');
     const accessibility = await new AxeBuilder({ page })
       .include('[data-about-root]')
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .withTags(axeTags)
       .analyze();
-    expect(accessibility.violations, 'About accessibility violations in ' + theme + ' theme').toEqual([]);
+    expect(accessibility.violations, 'Collapsed About accessibility violations in ' + theme + ' theme').toEqual([]);
+  }
+});
+
+
+test('Accuracy comparison text meets WCAG AA contrast in light and dark themes', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Help', exact: true }).click();
+
+  const about = page.locator('[data-about-root]');
+  const setTheme = async (theme: 'light' | 'dark') => {
+    await page.getByRole('button', { name: 'Open My Helm' }).click();
+    await page.getByRole('button', { name: 'Preferences', exact: true }).click();
+    await page.getByLabel('Appearance theme').selectOption(theme);
+    await page.getByRole('button', { name: 'Help', exact: true }).click();
+  };
+
+  for (const theme of ['light', 'dark'] as const) {
+    await setTheme(theme);
+    await about.getByRole('button', { name: 'Open comparison tools' }).click();
+    const accuracy = about.locator('#accuracy-benchmark-tab');
+    await expect(accuracy).toBeVisible();
+
+    const contrastResults = await accuracy.evaluate(root => {
+      const parseColor = (value: string) => {
+        const values = value.match(/[\\d.]+/g)?.map(Number) ?? [];
+        return { r: values[0] ?? 0, g: values[1] ?? 0, b: values[2] ?? 0, a: values[3] ?? 1 };
+      };
+      const backgroundFor = (element: HTMLElement) => {
+        let current: HTMLElement | null = element;
+        while (current) {
+          const background = parseColor(getComputedStyle(current).backgroundColor);
+          if (background.a > 0.99) return background;
+          current = current.parentElement;
+        }
+        return parseColor(getComputedStyle(document.body).backgroundColor);
+      };
+      const linear = (value: number) => {
+        const channel = value / 255;
+        return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+      };
+      const luminance = (color: { r: number; g: number; b: number }) =>
+        0.2126 * linear(color.r) + 0.7152 * linear(color.g) + 0.0722 * linear(color.b);
+      const candidates = Array.from(root.querySelectorAll<HTMLElement>('*')).filter(element => {
+        const affectedClasses = [
+          'text-slate-700',
+          'text-[var(--accent-green)]',
+          'text-blue-700',
+          'text-amber-700',
+          'text-red-600',
+        ];
+        return (
+          (affectedClasses.some(className => element.classList.contains(className)) || element.classList.contains('opacity-60')) &&
+          Boolean(element.textContent?.trim())
+        );
+      });
+
+      return candidates.map(element => {
+        const foreground = parseColor(getComputedStyle(element).color);
+        const background = backgroundFor(element);
+        let opacity = 1;
+        let current: HTMLElement | null = element;
+        while (current) {
+          opacity *= Number.parseFloat(getComputedStyle(current).opacity);
+          current = current.parentElement;
+        }
+        const alpha = foreground.a * opacity;
+        const visibleForeground = {
+          r: foreground.r * alpha + background.r * (1 - alpha),
+          g: foreground.g * alpha + background.g * (1 - alpha),
+          b: foreground.b * alpha + background.b * (1 - alpha),
+        };
+        const first = luminance(visibleForeground);
+        const second = luminance(background);
+        const ratio = (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+        return {
+          text: element.textContent?.trim().slice(0, 80) ?? '',
+          foreground: getComputedStyle(element).color,
+          background: getComputedStyle(element).backgroundColor,
+          ratio: Number(ratio.toFixed(2)),
+        };
+      });
+    });
+
+    expect(contrastResults.length, 'Expected to inspect Accuracy text styles in ' + theme + ' theme').toBeGreaterThan(0);
+    for (const result of contrastResults) {
+      expect(
+        result.ratio,
+        theme + ': "' + result.text + '" (' + result.foreground + ' on ' + result.background + ')',
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+    await about.getByRole('button', { name: 'Close comparison tools' }).click();
   }
 });
 
