@@ -679,3 +679,13 @@ No plan implementation task remains in the sole repository plan. The remaining w
 - Ruling: treat the standalone transparent H/forward-mark PNG as the supplied master candidate and not the separate A/sextant logo — it matches the H-monogram branding presentation and avoids mixing two distinct marks. Cost if wrong: all derived assets would need replacement; preserve the source and keep generated derivatives traceable.
 - Local code execution is blocked by outbound DNS failure to GitHub. Continue with repository/API-based work where possible, and use exact-head CI as evidence; leave checks explicitly unverified if CI cannot cover them.
 - PR #117 remains the single delivery PR. No merge to `main` until every release gate in the approved plan passes.
+
+
+### Phase 0 follow-up — 2026-12-25
+
+- Progress ledger commit: `ba48c367f9574f0b658117df571c086c47f2031c` (`Phase 0: record branding takeover baseline`).
+- PR #117 updated to describe the approved branding work and the single-PR checklist.
+- CI run #901 for the plan-only commit was cancelled when the next commit superseded it; CI run #902 for the progress-ledger commit is in progress. Run #900 passed.
+- The transparent H/forward-mark PNG was visually inspected on white and its alpha bounds confirmed. A separate A/sextant emblem was rejected as a different mark. The source file is available in the conversation/library context but not in the Git working tree.
+- Phase 0 remains Partial: local dependency installation and commands cannot run because GitHub DNS resolution fails; run #902 has not completed; legacy branding branches have not yet been diffed against the integration branch.
+- No implementation source files or generated assets have been committed. No production deployment, data, hosting or environment changes have been made.
