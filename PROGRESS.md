@@ -689,3 +689,15 @@ No plan implementation task remains in the sole repository plan. The remaining w
 - The transparent H/forward-mark PNG was visually inspected on white and its alpha bounds confirmed. A separate A/sextant emblem was rejected as a different mark. The source file is available in the conversation/library context but not in the Git working tree.
 - Phase 0 remains Partial: local dependency installation and commands cannot run because GitHub DNS resolution fails; run #902 has not completed; legacy branding branches have not yet been diffed against the integration branch.
 - No implementation source files or generated assets have been committed. No production deployment, data, hosting or environment changes have been made.
+
+
+### Phase 0 / Phase 1 execution update — 2026-12-25
+
+- Phase 0 branch comparison completed. `feat/helm-branding` is 456 commits behind and contains an older README/favicon/logo change; `chore/new-helm-logo-dark-favicon` is 456 commits behind and contains an older favicon-only change. Neither branch carries the supplied H/forward-mark artwork. They were not merged because they are stale and their assets do not satisfy this plan's master-artwork requirement. Both branches remain untouched.
+- Added `tests/branding-assets.test.ts` first (commit `fc9eb08dc0ac68c834ce0ea22ffee9ed2eafb04e`). CI run #904 executed 583 tests: 580 passed and the 3 new branding contract tests failed as expected because the header, manifest and assets are not implemented yet. This is the required RED evidence, not an existing application regression.
+- Attempted a fresh local clone again; it still fails with `Could not resolve host: github.com`. Local test/lint/build/browser execution remains unavailable.
+- Generated a local proof-of-concept asset set from the transparent source: black and white transparent master variants plus 32/48/180/192/512 px square icons. Source canvas is 1343×1171 RGBA with alpha bounds (98,85)-(1317,1135). The derivative files are not committed.
+- **Phase 1 is blocked at repository asset transfer.** This GitHub integration can write UTF-8 files and create base64 blobs, but the current runtime cannot transfer the generated binary assets into the GitHub API call without a local checkout/accessible upload path. No substitute logo or approximated vector was committed. The generated local files remain available for a runtime with GitHub network access.
+- Current PR head is `fc9eb08dc0ac68c834ce0ea22ffee9ed2eafb04e`; run #904 is the deliberate RED test run. Cloudflare/Vercel preview bot comments seen on the earlier head do not verify this newer test commit.
+- No app code, favicon, manifest, service-worker behavior, calculations, stored data, production settings or environment settings have been changed.
+- Status: Phase 0 Partial (baseline commands blocked, though branch comparison and source verification are complete); Phase 1 Partial / blocked pending binary asset transfer; Phases 2–5 not started.
