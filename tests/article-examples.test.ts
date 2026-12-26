@@ -64,8 +64,8 @@ describe('editorial article examples', () => {
     assert.match(html, /258° 30\.0′/);
     const gha = normalise(decimal(100, 10) + decimal(258, 30));
     const lha = normalise(gha + 5);
-    assert.equal(gha, decimal(358, 40));
-    assert.equal(lha, decimal(3, 40));
+    assert.ok(Math.abs(gha - decimal(358, 40)) < 1e-9);
+    assert.ok(Math.abs(lha - decimal(3, 40)) < 1e-9);
   });
 
   it('checks the meridian-altitude latitude example', () => {
