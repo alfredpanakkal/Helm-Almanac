@@ -72,6 +72,7 @@ describe('USNO Air Almanac 2026 navigational-star catalogue', () => {
     assert.equal(NAV_STARS_REFERENCE.polarisCoordinatePrecisionArcminutes, 0.1);
     assert.match(NAV_STARS_REFERENCE.starTableUrl, /aira26_all\.pdf/);
     assert.match(NAV_STARS_REFERENCE.polarisTableUrl, /aira26_all\.pdf/);
+    assert.equal(NAV_STARS_REFERENCE.polarisTableReference, 'A157');
   });
 
   it('matches all 57 standard stars and the separately tabulated Polaris', () => {
