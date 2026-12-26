@@ -129,12 +129,12 @@ describe('meridian passage time', () => {
       dateUtc: '2026-06-21',
       longitudeDegrees: longitude,
       shaDegrees: sha,
-      shaSource: 'rounded-catalogue',
+      shaSource: 'annual-catalogue',
     });
     const ghaAries = getGHAAries(julianDateFromIso(transit.transitUtc));
     assert.ok(angleDistanceFromZero(ghaAries + sha + longitude) < 1e-4);
     assert.equal(transit.precision, 'approximate');
-    assert.ok(transit.warnings.some(w => w.code === 'ROUNDED_STAR_SHA'));
+    assert.ok(transit.warnings.some(w => w.code === 'ANNUAL_STAR_SHA'));
   });
 
   it('rejects invalid dates and longitudes', () => {
