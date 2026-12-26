@@ -184,7 +184,7 @@ describe('nautical almanac benchmarks', () => {
     assert.ok(arcminDelta(getGHAAries(venusDate), 113.790096) < 1.5);
   });
 
-  it('checks the rounded static Sirius catalogue against an independent USNO value', () => {
+  it('checks the USNO 2026 Sirius catalogue against an independent USNO position', () => {
     // USNO CelNav API v4.0.1, 2026-06-21 12:00 UT1 at 51.48° N, 0° E.
     // This is an approximate catalogue sanity check only, not a precision benchmark.
     const sirius = NAV_STARS.find(star => star.name === 'Sirius');
