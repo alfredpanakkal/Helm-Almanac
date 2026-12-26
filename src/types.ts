@@ -105,7 +105,18 @@ export interface UserPreferences {
   units: 'nautical' | 'metric' | 'imperial';
   timeFormat: '24h' | '12h';
   coordinateFormat: AngularDisplayFormat;
-  /**
+  /** Version 2 distinguishes the new DMS option from the legacy DDM-labelled `dms` value. */
+  coordinateFormatVersion?: 2;
+  defaultTab: string;
+  defaultPosition?: {
+    lat: number;
+    lon: number;
+    timezone: number;
+  };
+  updatedAt: string;
+}
+
+/**
  * Annual navigational-star reference coordinates from the USNO Air Almanac 2026.
  * The 57-star list is tabulated to the nearest arcminute; Polaris is taken from its
  * separate 2026 table (A157). These are static annual reference values, not a live
@@ -116,7 +127,8 @@ export const NAV_STARS_REFERENCE = Object.freeze({
   source: "U.S. Naval Observatory, The Air Almanac 2026",
   starTableUrl: "https://aa.usno.navy.mil/downloads/publications/aira26_all.pdf#page=738",
   polarisTableUrl: "https://aa.usno.navy.mil/downloads/publications/aira26_all.pdf#page=898",
-  coordinatePrecisionArcminutes: 1,\n  polarisCoordinatePrecisionArcminutes: 0.1,
+  coordinatePrecisionArcminutes: 1,
+  polarisCoordinatePrecisionArcminutes: 0.1,
   note: "USNO states that star SHA and declination vary slowly and may be treated as constant to about 1.5 arcminutes in SHA and 0.9 arcminutes in declination for the stated reference."
 });
 
