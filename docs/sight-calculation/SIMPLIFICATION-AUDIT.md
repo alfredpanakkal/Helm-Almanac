@@ -43,7 +43,7 @@ Reduce manual entry in Sight Calculation while preserving the existing US correc
 | Observation input | UI state / engine field | Current requirement and fallback |
 |---|---|---|
 | UTC date and time | `utcDate`, `utcTime` → ephemeris Julian date | Required for normal sight reduction; chronometer error is subtracted from the reading. |
-| Celestial body | `body` → body-specific ephemeris | Required. Stars use the built-in rounded catalogue unless both SHA and Dec overrides are entered. |
+| Celestial body | `body` → body-specific ephemeris | Required. Stars use the 2026 USNO annual catalogue unless both SHA and Dec overrides are entered. |
 | DR latitude/longitude | `observer.lat`, `observer.lon` | Required by the sight-reduction calculation; supplied by the shared observer controls, not this tab. |
 | Sextant altitude | `hsDegrees` → `hsDegrees` | Required for forward correction; current UI default is 30°. |
 | Index correction | `indexCorrectionMinutes` → `indexCorrectionMinutes` | Required; loaded from the saved local default, falling back to 0′. Signed correction is applied as entered. |
