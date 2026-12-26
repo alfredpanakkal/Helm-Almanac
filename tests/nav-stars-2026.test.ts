@@ -68,7 +68,7 @@ const degrees = (whole: number, minutes: number) => whole + minutes / 60;
 describe('USNO Air Almanac 2026 navigational-star catalogue', () => {
   it('records the annual source and coordinate precision', () => {
     assert.equal(NAV_STARS_REFERENCE.edition, 2026);
-    assert.equal(NAV_STARS_REFERENCE.coordinatePrecisionArcminutes, 1);
+    assert.equal(NAV_STARS_REFERENCE.coordinatePrecisionArcminutes, 1);\n    assert.equal(NAV_STARS_REFERENCE.polarisCoordinatePrecisionArcminutes, 0.1);
     assert.match(NAV_STARS_REFERENCE.starTableUrl, /aira26_all\.pdf/);
     assert.match(NAV_STARS_REFERENCE.polarisTableUrl, /aira26_all\.pdf/);
   });
