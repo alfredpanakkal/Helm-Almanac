@@ -21,7 +21,7 @@ Reverse calculations are a second mode, not a separate application or tab.
 - src/components/CompassTab.tsx owns compass error, amplitude and azimuth. Sight reduction must not be added to the compass-error workflow.
 - src/App.tsx lazy-loads several feature tabs. Sight Calculation should follow that pattern.
 - src/types.ts already includes 'sight' in CalculationType, so local calculation-history support is anticipated.
-- Bundled NAV_STARS entries contain rounded SHA and declination values but no epoch or proper-motion metadata. They are suitable for chart selection only, not precision sight reduction.
+- Bundled NAV_STARS entries now use the 2026 USNO Air Almanac star table plus its separate Polaris table. They are annual reference values, not date-propagated positions; use the applicable Nautical Almanac values or manual override for other years and date-specific precision.
 - The Sun coordinate helper currently reports equation of time as a placeholder (zero). It must not be used as a meridian-passage correction.
 - The date/time conversion helper expects UTC fields. Shared observer local time and UTC offset must not be mistaken for a chronometer reading.
 
@@ -149,7 +149,7 @@ The USNO Celestial Navigation Data service documents its output fields (GHA, dec
 |---|---|
 | Sun | Date/time GHA and declination; lower/upper limb; semidiameter; refraction; small parallax; correct transit time. |
 | Moon | Date/time GHA and declination; limb; horizontal parallax; parallax in altitude; augmented semidiameter; refraction; interpolation at exact UTC. |
-| Stars | Date-appropriate SHA/declination or apparent RA/Dec; no ordinary limb semidiameter; refraction. Existing rounded static catalogue is not accurate enough. |
+| Stars | Date-appropriate SHA/declination or apparent RA/Dec; no ordinary limb semidiameter; refraction. The 2026 USNO annual catalogue is suitable for that edition but is not date-propagated for other years. |
 | Planets | Date/time coordinates; body-specific apparent/phase corrections where relevant; semidiameter/parallax only where material and supported. |
 
 Do not claim equal accuracy across bodies until each body has its own independent validation set.
@@ -210,7 +210,7 @@ This approximation is a calculation aid, not a replacement for the correction va
 Implemented in src/utils/sightCalculations/meridianPassage.ts and exMeridian.ts.
 
 - Meridian latitude solves upper and lower transit branches with signed latitude/declination and north/south-of-zenith branch selection. The two branches remain visible when the input does not resolve them.
-- Body transit time uses Astronomy Engine's hour-angle search at the actual observer latitude and longitude. Star transit solves GHA Aries + SHA + east-positive longitude = 360°. Rounded static-catalogue SHA is marked approximate; Nautical Almanac SHA retains its input provenance.
+- Body transit time uses Astronomy Engine's hour-angle search at the actual observer latitude and longitude. Star transit solves GHA Aries + SHA + east-positive longitude = 360°. 2026 annual-catalogue SHA is marked as an annual reference; Nautical Almanac SHA retains its input provenance.
 - Ex-meridian reduction uses the upper/lower spherical haversine relationships and returns the signed correction, meridian altitude, latitude branch, azimuth and perpendicular position-line direction.
 - An exact Nautical Tables EML can be supplied. If absent, upper transit uses only the approximate Subramaniam rule; lower-transit limit is explicitly unverified and cannot be treated as within limit.
 - This is not a reproduction of the book's Table 24/25 altitude-factor interpolation. The numerical geometry is solved directly and the distinction is visible in the result.
@@ -258,7 +258,7 @@ Implemented in src/utils/sightCalculations/reverseCalculations.ts.
 - Reverse ex-meridian inverts the upper/lower haversine equation and returns corrected observed altitude Ho.
 - Reverse time scans a UTC day using the local astronomy engine, brackets all altitude crossings, refines them by bisection and checks local extrema for tangent or closely spaced rising/setting solutions.
 - All valid time solutions are returned. The solver does not silently choose morning or evening.
-- Star time solutions require SHA and declination. Rounded catalogue SHA produces an approximation warning.
+- Star time solutions require SHA and declination. 2026 annual-catalogue SHA produces an annual-reference warning.
 
 Reverse time accepts corrected altitude (Ho), not raw sextant altitude (Hs). Sextant corrections must be applied first using the shared correction engine.
 
@@ -273,7 +273,7 @@ The workspace is integrated as a lazy-loaded Sight Calculation tab in the main a
 - Moon limb sights use geocentric semidiameter input; the engine calculates topocentric augmentation automatically from HP and Ha.
 - DR latitude and longitude come from the existing observer controls.
 - Sun/Moon limb sights require user-supplied semidiameter. Moon sights require horizontal parallax. Parallax can also be supplied for Sun and planets.
-- Star SHA and declination can be entered from the Nautical Almanac. If both overrides are blank, the rounded built-in catalogue is used and the result is marked approximate.
+- Star SHA and declination can be entered from the Nautical Almanac. If both overrides are blank, the 2026 USNO annual catalogue is used and the result is marked as an annual reference.
 - Results expose the altitude correction ledger, calculation rows, warnings, a two-view PZX/position-line schematic and local save to the existing sight history.
 - The calculation engines perform no external network requests. The lazy-loaded interface code is cached by the existing service worker after the tab is visited.
 

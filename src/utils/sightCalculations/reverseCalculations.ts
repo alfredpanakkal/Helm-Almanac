@@ -183,7 +183,7 @@ export interface ReverseTimeInput {
   shaDegrees?: number;
   /** Required for stars. */
   declinationDegrees?: number;
-  shaSource?: 'nautical-almanac' | 'rounded-catalogue';
+  shaSource?: 'nautical-almanac' | 'annual-catalogue';
   scanStepMinutes?: number;
 }
 
@@ -218,7 +218,7 @@ export type ReverseMeridianPassageInput =
       dateUtc: string;
       longitudeDegrees: number;
       shaDegrees: number;
-      shaSource: 'nautical-almanac' | 'rounded-catalogue';
+      shaSource: 'nautical-almanac' | 'annual-catalogue';
     };
 
 export type ReverseMeridianPassageResult =
@@ -446,7 +446,7 @@ export function reverseObservationTimeFromAltitude(
   if (input.body === 'star') {
     validateAngularValue('Star SHA', input.shaDegrees ?? Number.NaN, 0, 360);
     validateAngularValue('Star declination', input.declinationDegrees ?? Number.NaN, -90, 90);
-    if (input.shaSource !== 'nautical-almanac' && input.shaSource !== 'rounded-catalogue') {
+    if (input.shaSource !== 'nautical-almanac' && input.shaSource !== 'annual-catalogue') {
       throw new RangeError('Star SHA source must be identified.');
     }
   }
@@ -593,7 +593,7 @@ export function reverseObservationTimeFromAltitude(
       message: 'More than one observation time satisfies the altitude. Use rising/setting geometry and the actual observation period to select the correct solution.',
     });
   }
-  if (input.body === 'star' && input.shaSource === 'rounded-catalogue') {
+  if (input.body === 'star' && input.shaSource === 'annual-catalogue') {
     warnings.push({
       code: 'REVERSE_STAR_SHA_APPROXIMATE',
       severity: 'warning',

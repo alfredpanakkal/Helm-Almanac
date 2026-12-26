@@ -46,7 +46,7 @@ interface BodyData {
   dec: number;
   distanceAu?: number;
   sha?: number;
-  shaSource?: 'rounded-catalogue' | 'nautical-almanac';
+  shaSource?: 'annual-catalogue' | 'nautical-almanac';
   sourceLabel: string;
 }
 
@@ -144,8 +144,8 @@ function getBodyData(body: CelestialChoice, starName: string, julianDate: number
     gha: norm360(getGHAAries(julianDate) + star.sha),
     dec: star.dec,
     sha: star.sha,
-    shaSource: star.approximate ? 'rounded-catalogue' : 'nautical-almanac',
-    sourceLabel: star.approximate ? 'Static rounded star catalogue' : 'User-supplied Nautical Almanac SHA and declination',
+    shaSource: star.approximate ? 'annual-catalogue' : 'nautical-almanac',
+    sourceLabel: star.approximate ? 'USNO Air Almanac 2026 star tables' : 'User-supplied Nautical Almanac SHA and declination',
   };
 }
 
@@ -495,7 +495,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition; restore
           );
         }
         const warnings: string[] = selectedStar?.approximate
-          ? ['Star SHA and declination use rounded static catalogue values. Enter date-specific Nautical Almanac values for precise work.']
+          ? ['Star SHA and declination use the 2026 USNO Air Almanac annual reference. Enter the applicable Nautical Almanac values for another year or for date-specific work.']
           : [];
         let rows = baseRows;
         let raw: Record<string, unknown>;
@@ -509,7 +509,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition; restore
             longitudeDegrees: observer.lon,
             shaDegrees: selectedStar?.sha,
             declinationDegrees: selectedStar?.dec,
-            shaSource: selectedStar?.approximate ? 'rounded-catalogue' : 'nautical-almanac',
+            shaSource: selectedStar?.approximate ? 'annual-catalogue' : 'nautical-almanac',
             scanStepMinutes: parseNumber('Time search interval', timeScanStepMinutes, 1, 15),
           });
           rows = rows.concat(value.solutions.map((solution, index) => ({
@@ -526,7 +526,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition; restore
                 dateUtc: utcDate,
                 longitudeDegrees: observer.lon,
                 shaDegrees: selectedStar!.sha,
-                shaSource: selectedStar!.approximate ? 'rounded-catalogue' : 'nautical-almanac',
+                shaSource: selectedStar!.approximate ? 'annual-catalogue' : 'nautical-almanac',
               }
             : {
                 kind: 'body',
@@ -624,7 +624,7 @@ export const SightCalculationTab: React.FC<{ observer: ObserverPosition; restore
         { label: 'Declination', value: formatDegrees(data.dec) },
       ];
       if (data.sha !== undefined) commonRows.push({ label: 'SHA', value: formatDegrees(data.sha) });
-      const starWarnings = data.shaSource === 'rounded-catalogue'
+      const starWarnings = data.shaSource === 'annual-catalogue'
         ? ['Star SHA and declination use rounded static catalogue values. Use date-specific Nautical Almanac data for precise work.']
         : [];
       const planetPhaseWarnings = body === 'venus' || body === 'mars'

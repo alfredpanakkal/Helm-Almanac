@@ -21,19 +21,19 @@
 <p>If you are new to these quantities, start with <a href="/guides/gha-sha-declination/">GHA, SHA and declination explained</a>, then follow the <a href="/guides/sight-reduction-intercept-method/">sight reduction walkthrough</a> to turn them into a position line.</p>
 
 <h2>Worked example: reading the daily page</h2>
-<p>Suppose the almanac shows the following values for your chosen date and time:</p>
+<p>This worked example uses the 2026 USNO Air Almanac star coordinates for Vega. The daily GHA and declination values shown are illustrative; use the applicable annual Nautical Almanac for the date of observation.</p>
 <table>
 <tr><th>Body</th><th>GHA</th><th>Declination</th></tr>
 <tr><td>Sun</td><td>64&deg; 01.0&prime;</td><td>22&deg; 51.5&prime; N</td></tr>
 <tr><td>Aries (GHA Aries)</td><td>320&deg; 32.1&prime;</td><td>&mdash;</td></tr>
-<tr><td>Vega (SHA 80&deg; 48.0&prime;)</td><td>&mdash;</td><td>38&deg; 48.0&prime; N</td></tr>
+<tr><td>Vega (SHA 80&deg; 32.0&prime;)</td><td>&mdash;</td><td>38&deg; 48.0&prime; N</td></tr>
 </table>
 <p>A star's GHA is not tabulated directly; you build it from Aries. For Vega:</p>
 <pre><code>GHA Vega = GHA Aries + SHA Vega
-         = 320&deg; 32.1&prime; + 80&deg; 48.0&prime;
-         = 401&deg; 20.1&prime; &minus; 360&deg;
-         = 41&deg; 20.1&prime;</code></pre>
-<p>With the observer at <strong>16&deg; 00.0&prime; E</strong>, the local hour angle is <code>LHA = GHA + longitude (E) = 41&deg; 20.1&prime; + 16&deg; 00.0&prime; = 57&deg; 20.1&prime;</code>. The Star Chart tab performs exactly this chain of additions for the star you select.</p>
+         = 320&deg; 32.1&prime; + 80&deg; 32.0&prime;
+         = 401&deg; 04.1&prime; &minus; 360&deg;
+         = 41&deg; 04.1&prime;</code></pre>
+<p>With the observer at <strong>16&deg; 00.0&prime; E</strong>, the local hour angle is <code>LHA = GHA + longitude (E) = 41&deg; 04.1&prime; + 16&deg; 00.0&prime; = 57&deg; 04.1&prime;</code>. The Star Chart tab performs exactly this chain of additions for the star you select.</p>
 
 <h2>Set the observer position and time</h2>
 <p>Enter latitude and longitude (or allow device location), pick the date, the local time and the UTC offset. The almanac computes against these inputs, so double-check the time basis: a one-minute error in time moves a Sun GHA by roughly a quarter of a degree. The application runs entirely in your browser &mdash; positions and sights you enter never leave your device.</p>

@@ -26,7 +26,7 @@ GHA = GHA Aries - right ascension
 
 The result is normalised to the range 0° inclusive to 360° exclusive. GHA Aries comes from `SiderealTime` multiplied by 15 degrees per hour.
 
-The Sun, Moon, Venus, Mars, Jupiter and Saturn use the astronomy library. Moon and planet magnitude/illumination values come from `Illumination`. Navigational stars use rounded, static SHA and declination entries in `NAV_STARS`. The entries have no stored source epoch or proper-motion metadata and are not propagated to the requested date. Treat them as approximate chart/selection values, not date-specific almanac coordinates or precision benchmarks.
+The Sun, Moon, Venus, Mars, Jupiter and Saturn use the astronomy library. Moon and planet magnitude/illumination values come from `Illumination`. Navigational stars use the 57-star list in the USNO *Air Almanac 2026*, plus the separately tabulated Polaris values from its 2026 Polaris table (A157). The 57-star list is stored in decimal degrees at the publication's nearest-arcminute precision; Polaris is stored to the nearest tenth of an arcminute from its separate table. `NAV_STARS_REFERENCE` records the edition and source URLs. USNO notes that stellar SHA and declination change slowly and can be treated as approximately constant within about 1.5′ in SHA and 0.9′ in declination for the reference. These are annual 2026 reference coordinates, not a date-propagated stellar ephemeris; use the applicable annual almanac for another year or the manual SHA/declination override when exact current values are required.
 
 The Sun helper currently returns `eqOfTime: 0`. This is a placeholder, not a calculated equation of time; do not use it as a navigational correction.
 
@@ -135,7 +135,7 @@ Both methods calculate compass error from true azimuth and observed compass bear
 
 The input helpers reject coordinates outside latitude ±90° and longitude ±180°, UTC offsets outside -14 to +14 hours, invalid calendar dates and invalid clock times. Compass inputs have method-specific bounds and reject undefined or impossible geometry before showing a result.
 
-The Accuracy view contains a small set of fixed comparison cases, including selected USNO Celestial Navigation API values. Automated tests also compare selected outputs with reference values and compare altitude/azimuth with `astronomy-engine`'s Horizon calculation. The static star catalogue is checked only as an approximate sanity check because its epoch and proper motions are not stored. These checks cover tested cases; they do not establish a universal error bound for every date, body or observation.
+The Accuracy view contains a small set of fixed comparison cases, including selected USNO Celestial Navigation API values. Automated tests also compare selected outputs with reference values and compare altitude/azimuth with `astronomy-engine`'s Horizon calculation. The 2026 star catalogue is checked against the published USNO annual table; it is not propagated to other years and does not include proper-motion data. These checks cover tested cases; they do not establish a universal error bound for every date, body or observation.
 
 ## Audited worked examples
 

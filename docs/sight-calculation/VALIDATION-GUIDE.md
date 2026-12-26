@@ -47,7 +47,7 @@ The UK workflow reports its Ha-to-Ho main correction separately from index error
 - The computed refraction is an empirical approximation. Its atmospheric scaling tests do not make it equivalent to a tabular correction.
 - The spherical geometry tests establish the implementation for the tested domain and inputs, not universal accuracy for every observation.
 - Planetary phase and centre-of-light corrections are not inferred automatically.
-- Static rounded star catalogue values remain approximate unless replaced with date-specific values.
+- The 2026 USNO annual star table is a valid annual reference for that edition, but it is not date-propagated; use the applicable annual almanac or manual values for another year.
 - The Moon worked example exercises the application's geometric HP/SD path. It does not validate every date-specific lunar correction method.
 - A successful automated workflow establishes only that the checked software contracts pass. It does not certify an operational sight or replace a watchkeeper's independent verification.
 
