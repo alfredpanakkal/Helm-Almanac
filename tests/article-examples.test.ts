@@ -146,8 +146,8 @@ describe('editorial article examples', () => {
 
   it('keeps the Aldebaran example internally consistent with the 2026 USNO reference', () => {
     const html = knowledge('gha-sha-declination');
-    assert.match(html, /SHA Aldebaran 290&deg;38&prime;/);
-    assert.match(html, /211&deg;05\.4&prime;/);
+    assert.match(html, /Aldebaran SHA 290&deg;38'/);
+    assert.match(html, /211&deg;05\.4'/);
     const gha = normalise(decimal(280, 27.4) + decimal(290, 38));
     const lha = normalise(gha - 70);
     assert.ok(Math.abs(gha - decimal(211, 5.4)) < 1e-9);
