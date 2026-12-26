@@ -156,7 +156,7 @@ export default function App() {
         {/* UPPER SHIP HEADER */}
         <header className="bg-[var(--paper-dim)] border-b border-[var(--line)] px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <img src="/branding/monogram-black.svg" alt="" aria-hidden="true" className="brand-monogram brand-monogram--light h-6 w-auto shrink-0 block" /><img src="/branding/monogram-white.svg" alt="" aria-hidden="true" className="brand-monogram brand-monogram--dark h-6 w-auto shrink-0" />
+            <img src="/branding/monogram-black.svg" alt="" aria-hidden="true" className="brand-monogram brand-monogram--light h-9 w-auto shrink-0 block" /><img src="/branding/monogram-white.svg" alt="" aria-hidden="true" className="brand-monogram brand-monogram--dark h-9 w-auto shrink-0" />
             <div>
               <h1 className="hidden sm:block font-sans font-semibold text-lg sm:text-xl text-[var(--ink)] tracking-wide">
                 HELM.ALMANAC
