@@ -27,7 +27,7 @@
 <pre><code>GHA Vega = 320&deg; 32.1&prime; + 80&deg; 32.0&prime;
          = 401&deg; 04.1&prime; &minus; 360&deg;
          = 41&deg; 04.1&prime;</code></pre>
-<p>Vega's GP therefore lies at longitude 41&deg; 20.1&prime; W, latitude 38&deg; 48.0&prime; N. For an observer at 016&deg; 00.0&prime; E, the local hour angle is <code>LHA = GHA + east longitude = 41&deg; 04.1&prime; + 16&deg; = 57&deg; 04.1&prime;</code>. From a west longitude you subtract instead, then normalise the result into 000&deg;–360&deg;: <code>LHA = normalise(GHA &minus; W longitude)</code>. For example, GHA 010&deg; and longitude 020&deg; W gives LHA 350&deg;, not −010&deg;.</p>
+<p>Vega's GP therefore lies at longitude 41&deg; 04.1&prime; W, latitude 38&deg; 48.0&prime; N. For an observer at 016&deg; 00.0&prime; E, the local hour angle is <code>LHA = GHA + east longitude = 41&deg; 04.1&prime; + 16&deg; = 57&deg; 04.1&prime;</code>. From a west longitude you subtract instead, then normalise the result into 000&deg;–360&deg;: <code>LHA = normalise(GHA &minus; W longitude)</code>. For example, GHA 010&deg; and longitude 020&deg; W gives LHA 350&deg;, not −010&deg;.</p>
 
 <h2>LHA and meridian passage</h2>
 <p>LHA is measured westward from <em>your</em> meridian. When LHA = 0&deg; the body is on your meridian &mdash; meridian passage, the moment for a noon sight or a latitude by meridian altitude. When LHA = 180&deg; the body is at lower transit. The Almanac tab in <a href="/">Helm Almanac</a> displays GHA, declination and meridian passage so you can watch these quantities change through the day, and the <a href="/star-chart/">star chart</a> applies the SHA chain above for any star you select.</p>
