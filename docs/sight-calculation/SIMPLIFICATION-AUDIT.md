@@ -15,7 +15,7 @@ Reduce manual entry in Sight Calculation while preserving the existing US correc
 - `getGeoCoords()` obtains a geocentric vector internally. Phase 2 now exposes its vector magnitude as `distanceAu` from Sun, Moon and planet coordinate functions.
 - Astronomy Engine documents geocentric vector components in astronomical units (AU). The vector is generated with light-time correction and aberration enabled (`GeoVector(..., true)`); rotation from J2000 to equator-of-date preserves its magnitude. This is geocentric centre-to-centre distance, not a topocentric observer-to-body range.
 - Distance is carried as an optional `BodyData.distanceAu` field for solar-system bodies; stars have no distance value. The sight UI displays it and Phase 3 uses it for geocentric SD/HP.
-- Star SHA/declination are selected from a rounded static catalogue unless both date-specific Nautical Almanac values are entered.
+- Star SHA/declination are selected from the 2026 USNO Air Almanac annual reference unless both date-specific Nautical Almanac values are entered.
 - `SightCalculationTab.tsx` derives corrected UTC and uses it to populate GHA and declination.
 
 ### Altitude corrections
