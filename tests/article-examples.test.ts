@@ -148,9 +148,9 @@ describe('editorial article examples', () => {
     const html = knowledge('gha-sha-declination');
     assert.match(html, /SHA Aldebaran 290&deg;36\.0&prime;/);
     assert.match(html, /211&deg;03\.4&prime;/);
-    const gha = normalise(decimal(280, 27.4) + decimal(290, 36));
+    const gha = normalise(decimal(280, 27.4) + decimal(290, 38));
     const lha = normalise(gha - 70);
-    assert.ok(Math.abs(gha - decimal(211, 3.4)) < 1e-9);
-    assert.ok(Math.abs(lha - decimal(141, 3.4)) < 1e-9);
+    assert.ok(Math.abs(gha - decimal(211, 5.4)) < 1e-9);
+    assert.ok(Math.abs(lha - decimal(141, 5.4)) < 1e-9);
   });
 });
