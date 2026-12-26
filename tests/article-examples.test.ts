@@ -77,7 +77,7 @@ describe('editorial article examples', () => {
 
   it('checks the Sun correction total and observed altitude', () => {
     const html = guide('sun-sights');
-    for (const value of ['+2.0', '−5.3', '−1.0', '+0.1', '+15.8', '45&deg; 24.2&prime;']) {
+    for (const value of ['+2.0&prime;', '&minus;5.3&prime;', '&minus;1.0&prime;', '+0.1&prime;', '+15.8&prime;', '45&deg; 24.2&prime;']) {
       assert.ok(html.includes(value), `Sun-sight example is missing ${value}`);
     }
     const total = 2 - 5.3 - 1 + 0.1 + 15.8;
@@ -107,7 +107,7 @@ describe('editorial article examples', () => {
       estimatedLatitudeDegrees: 40,
       estimatedLongitudeDegrees: 16,
     });
-    assert.ok(Math.abs(result.computedAltitudeDegrees - decimal(21, 50.6)) < 0.02);
+    assert.ok(Math.abs(result.computedAltitudeDegrees - decimal(21, 50.6)) < 0.02 / 60);
     assert.ok(Math.abs((result.azimuthDegrees ?? 0) - 282.1) < 0.1);
     assert.ok(Math.abs(result.interceptNm + 8.1) < 0.1);
     assert.equal(result.interceptDirection, 'away');
@@ -123,7 +123,7 @@ describe('editorial article examples', () => {
       estimatedLatitudeDegrees: 40,
       estimatedLongitudeDegrees: -50,
     });
-    assert.ok(Math.abs(result.computedAltitudeDegrees - decimal(24, 48)) < 0.02);
+    assert.ok(Math.abs(result.computedAltitudeDegrees - decimal(24, 48)) < 0.02 / 60);
     assert.ok(Math.abs((result.azimuthDegrees ?? 0) - 269.1) < 0.1);
     assert.ok(Math.abs(result.interceptNm + 18) < 0.1);
     assert.equal(result.interceptDirection, 'away');
