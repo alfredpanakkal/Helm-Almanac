@@ -153,4 +153,33 @@ describe('editorial article examples', () => {
     assert.ok(Math.abs(gha - decimal(211, 5.4)) < 1e-9);
     assert.ok(Math.abs(lha - decimal(141, 5.4)) < 1e-9);
   });
+  it('links each knowledge article to its practical guide exercise', () => {
+    const links: Array<[string, string[]]> = [
+      ['compass-corrections', ['/guides/compass-error-calculations/#try-it-yourself']],
+      ['gha-sha-declination', ['/guides/gha-sha-declination/#try-it-yourself']],
+      ['latitude-longitude', ['/guides/latitude-longitude-celestial-navigation/#try-it-yourself']],
+      ['sight-reduction', ['/guides/sight-reduction-intercept-method/#try-it-yourself']],
+      ['sun-and-star-sights', ['/guides/sun-sights/#try-it-yourself', '/guides/star-sight-planning/#try-it-yourself']],
+      ['twilight-planning', ['/guides/twilight-calculations/#try-it-yourself']],
+    ];
+    for (const [slug, destinations] of links) {
+      const html = knowledge(slug);
+      for (const destination of destinations) {
+        assert.ok(html.includes(`href="${destination}"`), `${slug} is missing ${destination}`);
+      }
+    }
+  });
+
+  it('uses the 2026 Vega reference consistently in the star guides and tool pages', () => {
+    const guideHtml = guide('gha-sha-declination');
+    const planningHtml = guide('star-sight-planning');
+    const almanacHtml = read('public/nautical-almanac/index.html');
+    const chartHtml = read('public/star-chart/index.html');
+    for (const html of [guideHtml, planningHtml, almanacHtml, chartHtml]) {
+      assert.ok(html.includes('80&deg; 32'), 'Vega SHA should use the 2026 USNO value');
+      assert.ok(html.includes('41&deg; 04.1'), 'Vega GHA should match the 2026 USNO example');
+    }
+    assert.ok(chartHtml.includes('287.6&deg;'), 'Vega azimuth should use the corrected LHA quadrant');
+  });
+
 });
