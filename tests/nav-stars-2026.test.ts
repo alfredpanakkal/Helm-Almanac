@@ -58,7 +58,7 @@ const expected: Array<[string, number, number, 1 | -1, number, number]> = [
   ['Peacock', 53, 4, -1, 56, 39],
   ['Deneb', 49, 25, 1, 45, 22],
   ['Enif', 33, 38, 1, 10, 0],
-  ['Al Na'ir', 27, 31, -1, 46, 50],
+  ["Al Na'ir", 27, 31, -1, 46, 50],
   ['Fomalhaut', 15, 13, -1, 29, 29],
   ['Markab', 13, 29, 1, 15, 21],
 ];
