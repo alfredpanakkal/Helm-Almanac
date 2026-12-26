@@ -144,10 +144,10 @@ describe('editorial article examples', () => {
     assert.equal(5 * 60 + 16 - 5 * 60, 16);
   });
 
-  it('keeps the corrected Aldebaran example internally consistent with the bundled rounded catalogue', () => {
+  it('keeps the Aldebaran example internally consistent with the 2026 USNO reference', () => {
     const html = knowledge('gha-sha-declination');
-    assert.match(html, /SHA Aldebaran 290&deg;36\.0&prime;/);
-    assert.match(html, /211&deg;03\.4&prime;/);
+    assert.match(html, /SHA Aldebaran 290&deg;38&prime;/);
+    assert.match(html, /211&deg;05\.4&prime;/);
     const gha = normalise(decimal(280, 27.4) + decimal(290, 38));
     const lha = normalise(gha - 70);
     assert.ok(Math.abs(gha - decimal(211, 5.4)) < 1e-9);
