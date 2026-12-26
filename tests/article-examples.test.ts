@@ -175,11 +175,14 @@ describe('editorial article examples', () => {
     const planningHtml = guide('star-sight-planning');
     const almanacHtml = read('public/nautical-almanac/index.html');
     const chartHtml = read('public/star-chart/index.html');
-    for (const html of [guideHtml, planningHtml, almanacHtml, chartHtml]) {
+    for (const html of [guideHtml, almanacHtml, chartHtml]) {
       assert.ok(html.includes('80&deg; 32'), 'Vega SHA should use the 2026 USNO value');
       assert.ok(html.includes('41&deg; 04.1'), 'Vega GHA should match the 2026 USNO example');
     }
-    assert.ok(chartHtml.includes('287.6&deg;'), 'Vega azimuth should use the corrected LHA quadrant');
+    assert.ok(planningHtml.includes('80&deg; 32'), 'Star planning should identify the 2026 Vega SHA');
+    assert.ok(planningHtml.includes('46&deg; 39.8'), 'Vega altitude should match the updated coordinates');
+    assert.ok(planningHtml.includes('287.6&deg;'), 'Vega azimuth should use the corrected LHA quadrant');
+    assert.ok(chartHtml.includes('287.6&deg;'), 'Star chart page should use the corrected LHA quadrant');
   });
 
 });
