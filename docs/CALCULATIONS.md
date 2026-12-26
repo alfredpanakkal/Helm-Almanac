@@ -135,7 +135,7 @@ Both methods calculate compass error from true azimuth and observed compass bear
 
 The input helpers reject coordinates outside latitude ±90° and longitude ±180°, UTC offsets outside -14 to +14 hours, invalid calendar dates and invalid clock times. Compass inputs have method-specific bounds and reject undefined or impossible geometry before showing a result.
 
-The Accuracy view contains a small set of fixed comparison cases, including selected USNO Celestial Navigation API values. Automated tests also compare selected outputs with reference values and compare altitude/azimuth with `astronomy-engine`'s Horizon calculation. The static star catalogue is checked only as an approximate sanity check because its epoch and proper motions are not stored. These checks cover tested cases; they do not establish a universal error bound for every date, body or observation.
+The Accuracy view contains a small set of fixed comparison cases, including selected USNO Celestial Navigation API values. Automated tests also compare selected outputs with reference values and compare altitude/azimuth with `astronomy-engine`'s Horizon calculation. The 2026 star catalogue is checked against the published USNO annual table; it is not propagated to other years and does not include proper-motion data. These checks cover tested cases; they do not establish a universal error bound for every date, body or observation.
 
 ## Audited worked examples
 
