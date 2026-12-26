@@ -131,7 +131,7 @@ describe('editorial article examples', () => {
 
   it('checks compass-course correction signs', () => {
     const html = guide('compass-error-calculations');
-    assert.match(html, /209&deg; C/);
+    assert.match(html, /209° C/);
     const magnetic = 210 - 3;
     const compass = magnetic + 2;
     assert.equal(compass, 209);
