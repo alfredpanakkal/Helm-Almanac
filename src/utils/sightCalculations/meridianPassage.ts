@@ -50,7 +50,7 @@ export interface StarTransitTimeInput {
   dateUtc: string;
   longitudeDegrees: number;
   shaDegrees: number;
-  shaSource: 'nautical-almanac' | 'rounded-catalogue';
+  shaSource: 'nautical-almanac' | 'annual-catalogue';
 }
 
 export interface StarTransitTimeResult {
@@ -301,8 +301,8 @@ export function findStarMeridianPassageUtc(input: StarTransitTimeInput): StarTra
   if (!Number.isFinite(input.shaDegrees) || input.shaDegrees < 0 || input.shaDegrees > 360) {
     throw new RangeError('SHA must be between 0° and 360°.');
   }
-  if (input.shaSource !== 'nautical-almanac' && input.shaSource !== 'rounded-catalogue') {
-    throw new RangeError('SHA source must be Nautical Almanac or rounded catalogue.');
+  if (input.shaSource !== 'nautical-almanac' && input.shaSource !== 'annual-catalogue') {
+    throw new RangeError('SHA source must be Nautical Almanac or annual USNO catalogue.');
   }
 
   const targetGhaAries = norm360(360 - input.longitudeDegrees - input.shaDegrees);
@@ -326,11 +326,11 @@ export function findStarMeridianPassageUtc(input: StarTransitTimeInput): StarTra
   const fallsOnRequestedUtcDate = transitUtc.slice(0, 10) === input.dateUtc;
   const warnings: MeridianCalculationWarning[] = [];
 
-  if (input.shaSource === 'rounded-catalogue') {
+  if (input.shaSource === 'annual-catalogue') {
     warnings.push({
-      code: 'ROUNDED_STAR_SHA',
+      code: 'ANNUAL_STAR_SHA',
       severity: 'warning',
-      message: 'Transit time uses rounded static star SHA. Use the Nautical Almanac SHA for a navigationally precise time.',
+      message: 'Transit time uses the 2026 USNO annual star reference. Use the applicable Nautical Almanac SHA for another year or when a date-specific value is required.',
     });
   }
   if (!fallsOnRequestedUtcDate) {
