@@ -116,7 +116,7 @@ export const NAV_STARS_REFERENCE = Object.freeze({
   source: "U.S. Naval Observatory, The Air Almanac 2026",
   starTableUrl: "https://aa.usno.navy.mil/downloads/publications/aira26_all.pdf#page=738",
   polarisTableUrl: "https://aa.usno.navy.mil/downloads/publications/aira26_all.pdf#page=898",
-  coordinatePrecisionArcminutes: 1,
+  coordinatePrecisionArcminutes: 1,\n  polarisCoordinatePrecisionArcminutes: 0.1,
   note: "USNO states that star SHA and declination vary slowly and may be treated as constant to about 1.5 arcminutes in SHA and 0.9 arcminutes in declination for the stated reference."
 });
 
