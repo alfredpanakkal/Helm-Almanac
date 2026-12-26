@@ -60,8 +60,8 @@ describe('editorial article examples', () => {
 
   it('checks the GHA/SHA exercise arithmetic', () => {
     const html = guide('gha-sha-declination');
-    assert.match(html, /100&deg; 10\.0&prime;/);
-    assert.match(html, /258&deg; 30\.0&prime;/);
+    assert.match(html, /100° 10\.0′/);
+    assert.match(html, /258° 30\.0′/);
     const gha = normalise(decimal(100, 10) + decimal(258, 30));
     const lha = normalise(gha + 5);
     assert.equal(gha, decimal(358, 40));
