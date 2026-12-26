@@ -145,7 +145,7 @@ function getBodyData(body: CelestialChoice, starName: string, julianDate: number
     dec: star.dec,
     sha: star.sha,
     shaSource: star.approximate ? 'rounded-catalogue' : 'nautical-almanac',
-    sourceLabel: star.approximate ? 'Static rounded star catalogue' : 'User-supplied Nautical Almanac SHA and declination',
+    sourceLabel: star.approximate ? 'USNO Air Almanac 2026 star table (nearest arcminute)' : 'User-supplied Nautical Almanac SHA and declination',
   };
 }
 
