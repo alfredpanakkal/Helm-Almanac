@@ -26,7 +26,7 @@ GHA = GHA Aries - right ascension
 
 The result is normalised to the range 0° inclusive to 360° exclusive. GHA Aries comes from `SiderealTime` multiplied by 15 degrees per hour.
 
-The Sun, Moon, Venus, Mars, Jupiter and Saturn use the astronomy library. Moon and planet magnitude/illumination values come from `Illumination`. Navigational stars use rounded, static SHA and declination entries in `NAV_STARS`. The entries have no stored source epoch or proper-motion metadata and are not propagated to the requested date. Treat them as approximate chart/selection values, not date-specific almanac coordinates or precision benchmarks.
+The Sun, Moon, Venus, Mars, Jupiter and Saturn use the astronomy library. Moon and planet magnitude/illumination values come from `Illumination`. Navigational stars use the 57-star list in the USNO *Air Almanac 2026*, plus the separately tabulated Polaris values from its 2026 Polaris table (A157). The SHA and declination are stored in decimal degrees at the publication's nearest-arcminute precision. `NAV_STARS_REFERENCE` records the edition and source URLs. USNO notes that stellar SHA and declination change slowly and can be treated as approximately constant within about 1.5′ in SHA and 0.9′ in declination for the reference. These are annual 2026 reference coordinates, not a date-propagated stellar ephemeris; use the applicable annual almanac for another year or the manual SHA/declination override when exact current values are required.
 
 The Sun helper currently returns `eqOfTime: 0`. This is a placeholder, not a calculated equation of time; do not use it as a navigational correction.
 
