@@ -644,60 +644,14 @@ No plan implementation task remains in the sole repository plan. The remaining w
 - After PR #116 merges, PR #114 must run once more against the final updated integration head. Do not merge to main until the independent reviewer gate is resolved.
 
 
-## 2026-12-25 — Unified monogram branding takeover (plan-authoritative)
+## 2026-12-26 — Unified monogram branding implementation
 
-### Step 0 — repository baseline
-
-- Plan authority: `docs/superpowers/plans/2026-12-25-unified-monogram-branding.md`. Older mobile/release plans and their phase tables above are historical context only and do not define work for this task.
-- Repository: `alfredpanakkal/Helm-Almanac`; execution branch: `build/integration`.
-- `main` baseline: `9ebdc688c6c475b0c02befca344dcb2ddd04ec16`.
-- Integration head at takeover: `e041c7b153077a8977a0fe946093d955998602c9`, exactly 1 commit ahead and 0 behind `main`; the sole diff is the approved 134-line branding plan.
-- Existing open PR: #117, `build/integration` → `main`; reused, no duplicate PR created. It is open and currently not a draft (GitHub reports `draft: false`).
-- Related legacy branches `feat/helm-branding` and `chore/new-helm-logo-dark-favicon` still exist. Their contents have not yet been compared or merged; do not delete either branch.
-- `README.md`, `AGENTS.md`, plan, current `PROGRESS.md`, `REVIEW_FINDINGS.md`, `package.json`, `src/App.tsx`, `index.html`, `public/favicon.svg`, `public/sw.js` and CI workflow were inspected. `CLAUDE.md` is absent.
-- CI already runs on pull requests and pushes to `main`; no trigger change is needed.
-- Package scripts: `bun run test`, `bun run lint` (TypeScript check), `bun run build` (SEO check + TypeScript + Vite build), `bun run test:e2e`, `bun run perf:lighthouse`. Runtime dependencies do not include an image-processing library.
-- Baseline CI on plan commit: run #900 completed successfully. Run #901 was still in progress at the time of this record. The successful run is documentation-only and is not a substitute for branding regression checks.
-- Local clone attempt: `git clone --depth 1 --branch build/integration https://github.com/alfredpanakkal/Helm-Almanac.git /tmp/helm-almanac` failed with `Could not resolve host: github.com`. Therefore dependency installation and local test/lint/type-check/build/Playwright execution are unavailable in this runtime. Do not claim they ran.
-- Source-artwork candidates located in the conversation/library: transparent black monogram PNG `a_clean_vector_style_black_monogram_logo_on_a_tran.png` (1343×1171 RGBA; visible bounds x=98..1316, y=85..1134) and library image `Almanac Sextant A Emblem.png` (1254×1254 RGB, white background). The transparent H/forward-mark artwork is the standalone mark matching the recent H-monogram branding presentation; the A/sextant emblem is a different design and is not being substituted. Source provenance should be recorded in asset documentation before derivative generation.
-- Existing app header uses a large inline SVG in `src/App.tsx`, followed by the existing `HELM.ALMANAC` wordmark. `index.html` currently references `/favicon.svg`. The service worker reads `/manifest.json` as the Vite build manifest; do not repurpose that path for a PWA manifest.
-- No source files, runtime code, user data, service-worker behavior or production configuration changed in this baseline step.
-
-### Phase status against the approved branding plan
-
-| Phase | Status | Evidence / remaining work |
-|---|---|---|
-| 0 — Repository baseline and source-asset verification | Partial | Repository instructions, source paths, current header/favicon/service-worker and CI trigger inspected; standalone transparent monogram located and dimensions recorded. Await run #901; local dependency install and commands blocked by DNS. Legacy branding branches still need comparison. |
-| 1 — Master brand asset set | Not started | Need create faithful black/white assets and square icon canvases; inspect native-size outputs. |
-| 2 — Application header identity | Not started | Replace only inline header mark; retain wordmark and existing layout/theme behavior. |
-| 3 — Browser and installable identity | Not started | Inspect PWA support and metadata; preserve Vite `/manifest.json` and service-worker cache lifecycle. |
-| 4 — Focused automated and visual verification | Not started | Add regression coverage; run CI and inspect desktop/mobile, light/dark, offline and saved-data flows. |
-| 5 — Whole-codebase review and one-PR delivery | Not started | Review full diff, record findings, verify exact PR preview and final gates. |
-
-### Current decisions and blockers
-
-- Ruling: treat the standalone transparent H/forward-mark PNG as the supplied master candidate and not the separate A/sextant logo — it matches the H-monogram branding presentation and avoids mixing two distinct marks. Cost if wrong: all derived assets would need replacement; preserve the source and keep generated derivatives traceable.
-- Local code execution is blocked by outbound DNS failure to GitHub. Continue with repository/API-based work where possible, and use exact-head CI as evidence; leave checks explicitly unverified if CI cannot cover them.
-- PR #117 remains the single delivery PR. No merge to `main` until every release gate in the approved plan passes.
-
-
-### Phase 0 follow-up — 2026-12-25
-
-- Progress ledger commit: `ba48c367f9574f0b658117df571c086c47f2031c` (`Phase 0: record branding takeover baseline`).
-- PR #117 updated to describe the approved branding work and the single-PR checklist.
-- CI run #901 for the plan-only commit was cancelled when the next commit superseded it; CI run #902 for the progress-ledger commit is in progress. Run #900 passed.
-- The transparent H/forward-mark PNG was visually inspected on white and its alpha bounds confirmed. A separate A/sextant emblem was rejected as a different mark. The source file is available in the conversation/library context but not in the Git working tree.
-- Phase 0 remains Partial: local dependency installation and commands cannot run because GitHub DNS resolution fails; run #902 has not completed; legacy branding branches have not yet been diffed against the integration branch.
-- No implementation source files or generated assets have been committed. No production deployment, data, hosting or environment changes have been made.
-
-
-### Phase 0 / Phase 1 execution update — 2026-12-25
-
-- Phase 0 branch comparison completed. `feat/helm-branding` is 456 commits behind and contains an older README/favicon/logo change; `chore/new-helm-logo-dark-favicon` is 456 commits behind and contains an older favicon-only change. Neither branch carries the supplied H/forward-mark artwork. They were not merged because they are stale and their assets do not satisfy this plan's master-artwork requirement. Both branches remain untouched.
-- Added `tests/branding-assets.test.ts` first (commit `fc9eb08dc0ac68c834ce0ea22ffee9ed2eafb04e`). CI run #904 executed 583 tests: 580 passed and the 3 new branding contract tests failed as expected because the header, manifest and assets are not implemented yet. This is the required RED evidence, not an existing application regression.
-- Attempted a fresh local clone again; it still fails with `Could not resolve host: github.com`. Local test/lint/build/browser execution remains unavailable.
-- Generated a local proof-of-concept asset set from the transparent source: black and white transparent master variants plus 32/48/180/192/512 px square icons. Source canvas is 1343×1171 RGBA with alpha bounds (98,85)-(1317,1135). The derivative files are not committed.
-- **Phase 1 is blocked at repository asset transfer.** This GitHub integration can write UTF-8 files and create base64 blobs, but the current runtime cannot transfer the generated binary assets into the GitHub API call without a local checkout/accessible upload path. No substitute logo or approximated vector was committed. The generated local files remain available for a runtime with GitHub network access.
-- Current PR head is `fc9eb08dc0ac68c834ce0ea22ffee9ed2eafb04e`; run #904 is the deliberate RED test run. Cloudflare/Vercel preview bot comments seen on the earlier head do not verify this newer test commit.
-- No app code, favicon, manifest, service-worker behavior, calculations, stored data, production settings or environment settings have been changed.
-- Status: Phase 0 Partial (baseline commands blocked, though branch comparison and source verification are complete); Phase 1 Partial / blocked pending binary asset transfer; Phases 2–5 not started.
+- User uploaded the approved asset package directly to `main` in commit `aa43e34b4c045a6548b6c247f11fd126f125b3b3`. Black/white master PNG/SVG variants are present in `public/branding/`; browser/install icons are in `public/icons/`.
+- Confirmed no existing PWA manifest. Added distinct `public/site.webmanifest`; left Vite `/manifest.json` and service-worker caching untouched.
+- Integrated the current main branch into the existing single PR branch with a two-parent merge commit, preserving both histories.
+- Header selects supplied black/white SVG based on existing `data-theme`; `HELM.ALMANAC` remains unchanged.
+- Browser favicon, Apple touch icon and PWA references use the actual uploaded asset paths.
+- Tests now validate the real `/branding/` and `/icons/` paths, manifest, theme selector and asset existence.
+- Two 2-byte placeholders (`public/branding/a.txt`, `public/icons/A`) were found and left untouched; neither is referenced.
+- No calculation, saved-data, storage, backup/restore, service-worker, hosting or environment behavior was changed.
+- CI, visual theme inspection, offline verification and exact-head Cloudflare preview checks remain pending.
