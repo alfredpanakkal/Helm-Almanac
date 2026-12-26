@@ -385,3 +385,9 @@ button:not(:disabled):active {
     min-height: 44px;
   }
 }
+
+
+/* Theme-aware monogram uses the supplied black/white master variants. */
+.brand-monogram--dark { display: none; }
+:root[data-theme="dark"] .brand-monogram--light { display: none; }
+:root[data-theme="dark"] .brand-monogram--dark { display: block; }

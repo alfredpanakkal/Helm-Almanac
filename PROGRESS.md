@@ -642,3 +642,16 @@ No plan implementation task remains in the sole repository plan. The remaining w
 - This is screenshot artifact inspection, not a real-device or interactive browser walkthrough. The connected Browser tool still requires the originating browser context.
 - PR #116 CI run #895 passed on its current docs head; its Cloudflare preview deployed at https://fd702e59-helm-almanac.alfredpanakkal.workers.dev.
 - After PR #116 merges, PR #114 must run once more against the final updated integration head. Do not merge to main until the independent reviewer gate is resolved.
+
+
+## 2026-12-26 — Unified monogram branding implementation
+
+- User uploaded the approved asset package directly to `main` in commit `aa43e34b4c045a6548b6c247f11fd126f125b3b3`. Black/white master PNG/SVG variants are present in `public/branding/`; browser/install icons are in `public/icons/`.
+- Confirmed no existing PWA manifest. Added distinct `public/site.webmanifest`; left Vite `/manifest.json` and service-worker caching untouched.
+- Integrated the current main branch into the existing single PR branch with a two-parent merge commit, preserving both histories.
+- Header selects supplied black/white SVG based on existing `data-theme`; `HELM.ALMANAC` remains unchanged.
+- Browser favicon, Apple touch icon and PWA references use the actual uploaded asset paths.
+- Tests now validate the real `/branding/` and `/icons/` paths, manifest, theme selector and asset existence.
+- Two 2-byte placeholders (`public/branding/a.txt`, `public/icons/A`) were found and left untouched; neither is referenced.
+- No calculation, saved-data, storage, backup/restore, service-worker, hosting or environment behavior was changed.
+- CI, visual theme inspection, offline verification and exact-head Cloudflare preview checks remain pending.
