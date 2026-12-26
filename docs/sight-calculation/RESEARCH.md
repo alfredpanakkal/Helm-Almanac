@@ -21,7 +21,7 @@ Reverse calculations are a second mode, not a separate application or tab.
 - src/components/CompassTab.tsx owns compass error, amplitude and azimuth. Sight reduction must not be added to the compass-error workflow.
 - src/App.tsx lazy-loads several feature tabs. Sight Calculation should follow that pattern.
 - src/types.ts already includes 'sight' in CalculationType, so local calculation-history support is anticipated.
-- Bundled NAV_STARS entries contain rounded SHA and declination values but no epoch or proper-motion metadata. They are suitable for chart selection only, not precision sight reduction.
+- Bundled NAV_STARS entries now use the 2026 USNO Air Almanac star table plus its separate Polaris table. They are annual reference values, not date-propagated positions; use the applicable Nautical Almanac values or manual override for other years and date-specific precision.
 - The Sun coordinate helper currently reports equation of time as a placeholder (zero). It must not be used as a meridian-passage correction.
 - The date/time conversion helper expects UTC fields. Shared observer local time and UTC offset must not be mistaken for a chronometer reading.
 
