@@ -23,17 +23,17 @@
 <pre><code>GHA star = GHA Aries + SHA star   (subtract 360&deg; if the sum exceeds it)</code></pre>
 
 <h2>Worked example: Vega</h2>
-<p>For this worked example, use the app catalogue's rounded Vega values: SHA 80&deg; 48.0&prime; and declination 38&deg; 48.0&prime; N. These are illustrative chart values, not a date-specific entry from the current annual Nautical Almanac. Take GHA Aries 320&deg; 32.1&prime;:</p>
-<pre><code>GHA Vega = 320&deg; 32.1&prime; + 80&deg; 48.0&prime;
-         = 401&deg; 20.1&prime; &minus; 360&deg;
-         = 41&deg; 20.1&prime;</code></pre>
-<p>Vega's GP therefore lies at longitude 41&deg; 20.1&prime; W, latitude 38&deg; 48.0&prime; N. For an observer at 016&deg; 00.0&prime; E, the local hour angle is <code>LHA = GHA + east longitude = 41&deg; 20.1&prime; + 16&deg; = 57&deg; 20.1&prime;</code>. From a west longitude you subtract instead, then normalise the result into 000&deg;–360&deg;: <code>LHA = normalise(GHA &minus; W longitude)</code>. For example, GHA 010&deg; and longitude 020&deg; W gives LHA 350&deg;, not −010&deg;.</p>
+<p>The 2026 U.S. Naval Observatory Air Almanac lists Vega at SHA 80&deg; 32&prime; and declination 38&deg; 48&prime; N. Using GHA Aries 320&deg; 32.1&prime;:</p>
+<pre><code>GHA Vega = 320&deg; 32.1&prime; + 80&deg; 32.0&prime;
+         = 401&deg; 04.1&prime; &minus; 360&deg;
+         = 41&deg; 04.1&prime;</code></pre>
+<p>Vega's GP therefore lies at longitude 41&deg; 20.1&prime; W, latitude 38&deg; 48.0&prime; N. For an observer at 016&deg; 00.0&prime; E, the local hour angle is <code>LHA = GHA + east longitude = 41&deg; 04.1&prime; + 16&deg; = 57&deg; 04.1&prime;</code>. From a west longitude you subtract instead, then normalise the result into 000&deg;–360&deg;: <code>LHA = normalise(GHA &minus; W longitude)</code>. For example, GHA 010&deg; and longitude 020&deg; W gives LHA 350&deg;, not −010&deg;.</p>
 
 <h2>LHA and meridian passage</h2>
 <p>LHA is measured westward from <em>your</em> meridian. When LHA = 0&deg; the body is on your meridian &mdash; meridian passage, the moment for a noon sight or a latitude by meridian altitude. When LHA = 180&deg; the body is at lower transit. The Almanac tab in <a href="/">Helm Almanac</a> displays GHA, declination and meridian passage so you can watch these quantities change through the day, and the <a href="/star-chart/">star chart</a> applies the SHA chain above for any star you select.</p>
 
 <h2>Reference data</h2>
-<p>The <a href="https://aa.usno.navy.mil/data/celnav" target="_blank" rel="noopener noreferrer">U.S. Naval Observatory celestial-navigation service</a> provides GHA and declination for the Sun, Moon, planets and navigational stars, including GHA Aries. Its <a href="https://aa.usno.navy.mil/data/api.html" target="_blank" rel="noopener noreferrer">API documentation</a> explains the output fields and time inputs. For a star, compare GHA Aries plus SHA using the same epoch and almanac convention. The bundled app catalogue is rounded and has no recorded epoch/proper-motion metadata, so it is suitable for approximate star selection, not precision date-specific comparison.</p>
+<p>The <a href="https://aa.usno.navy.mil/data/celnav" target="_blank" rel="noopener noreferrer">U.S. Naval Observatory celestial-navigation service</a> provides GHA and declination for the Sun, Moon, planets and navigational stars, including GHA Aries. Its <a href="https://aa.usno.navy.mil/data/api.html" target="_blank" rel="noopener noreferrer">API documentation</a> explains the output fields and time inputs. For a star, compare GHA Aries plus SHA using the same epoch and almanac convention. The bundled star catalogue now uses the 2026 USNO Air Almanac values to the nearest arcminute. These are annual reference coordinates, not date-propagated stellar positions; use the applicable edition for the year of observation.</p>
 
 <h2>Practice</h2>
 <p>Open the almanac, note the Sun's GHA at a given moment and convert it to a GP longitude as above. Then do the same for a star via Aries, and carry the LHA into the <a href="/guides/sight-reduction-intercept-method/">intercept method</a> or the <a href="/guides/latitude-longitude-celestial-navigation/">latitude and longitude guide</a>.</p>
