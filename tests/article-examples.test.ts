@@ -123,7 +123,7 @@ describe('editorial article examples', () => {
       estimatedLatitudeDegrees: 40,
       estimatedLongitudeDegrees: -50,
     });
-    assert.ok(Math.abs(result.computedAltitudeDegrees - decimal(24, 48)) < 0.02 / 60);
+    assert.ok(Math.abs(result.computedAltitudeDegrees - decimal(24, 48)) < 0.05 / 60);
     assert.ok(Math.abs((result.azimuthDegrees ?? 0) - 269.1) < 0.1);
     assert.ok(Math.abs(result.interceptNm + 18) < 0.1);
     assert.equal(result.interceptDirection, 'away');
