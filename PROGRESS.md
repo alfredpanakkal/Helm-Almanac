@@ -710,7 +710,7 @@ No plan implementation task remains in the sole repository plan. The remaining w
 - No application source, user data, production deployment, domain, hosting setting, environment variable, or secret was changed during Phase 0.
 
 
-## Phase 1 — Calculation-core boundary and regression lock (in progress)
+## Phase 1 — Calculation-core boundary and regression lock (complete)
 
 ### Steps and verification
 1. Map calculation modules and imports; verify they do not depend on UI, storage, DOM, browser navigation, or Capacitor.
@@ -727,3 +727,16 @@ No plan implementation task remains in the sole repository plan. The remaining w
 - The calculation modules are already separated from UI and browser storage. The `deviceTime.ts` helpers re-exported from `astronomy.ts` use only JavaScript `Date` and `Intl`; they do not access browser globals and are safe to retain as compatibility exports.
 - No formula, result contract or import has been changed.
 - The architecture guard is a regression assertion for an already-satisfied boundary, not a fix for an existing failure. Its first CI result will confirm whether the modules load in the browser-free Node process.
+
+
+### Phase 1 completion — calculation-core boundary
+
+- Added `tests/calculation-core-boundary.test.ts`. It starts a fresh Node/tsx process, removes browser globals (`window`, `document`, `localStorage`, `navigator`), then imports the astronomy, all calculation modules under `sightCalculations/`, compass, celestial-navigation geometry and input-validation modules.
+- RED/GREEN decision: no production-code defect was found, so no formula or import change was justified. The new test is a boundary guard for behaviour already satisfied by the current code; it passed on its first CI execution.
+- Existing numerical reference coverage was reviewed and retained: J2000/USNO astronomy references, sight worked examples and reverse/round-trip tests, compass sign/wrap-around tests, and independent celestial-geometry comparisons.
+- `deviceTime.ts` uses only JavaScript `Date` and `Intl`; its compatibility re-export from `astronomy.ts` is not browser coupling and remains unchanged.
+- Exact-head CI #52062652703 passed: 599 unit tests (599 passed, 0 failed), TypeScript, SEO/production build, 41 Playwright tests, Lighthouse assertions and artifact upload.
+- Vercel preview reported Ready. Cloudflare deployed the exact commit at `https://3efa636c-helm-almanac.alfredpanakkal.workers.dev`.
+- Interactive manual browser preview was not possible because the connected Browser tool requires the originating browser context. The direct web fetch also could not access the Cloudflare preview URL. Do not report manual browser verification as passed.
+- No formulas, result contracts, storage, backup, service worker, web deployment or runtime behaviour changed.
+- **Phase 1 complete.** Next: Phase 2 — platform services and data compatibility.

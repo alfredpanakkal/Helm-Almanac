@@ -1,6 +1,6 @@
 # Android implementation plan — Helm Almanac
 
-**Status:** Phase 0 complete; implementation not started  
+**Status:** Phases 0–1 complete; Phase 2 next  
 **Target:** Android application alongside the existing web application  
 **Repository:** `alfredpanakkal/Helm-Almanac`  
 **Baseline:** `main` at `0f26e9d40f1eb3425fec20a2767f611c0641994a`  
@@ -259,7 +259,7 @@ This estimate excludes Play Store review time, account setup, and any unexpected
 ## 9. Phase tracking
 
 - [x] Phase 0 — Baseline and repository reconnaissance
-- [ ] Phase 1 — Calculation-core boundary and regression lock
+- [x] Phase 1 — Calculation-core boundary and regression lock
 - [ ] Phase 2 — Platform services and data compatibility
 - [ ] Phase 3 — Mobile web and accessibility
 - [ ] Phase 4 — Offline and lifecycle reliability
@@ -269,3 +269,15 @@ This estimate excludes Play Store review time, account setup, and any unexpected
 - [ ] Phase 8 — Release engineering
 
 **Overall completion rule:** The programme is complete only when all phase acceptance criteria and CI gates pass, the Android release AAB is verified, web deployment remains healthy, and the owner approves release.
+
+
+## Phase 1 completion evidence
+
+- Added `tests/calculation-core-boundary.test.ts`, which launches a fresh Node/tsx process with `window`, `document`, `localStorage` and `navigator` unavailable and imports the astronomy, sight-calculation, compass, celestial-geometry and input-validation modules.
+- The boundary test passed in CI. No calculation module required browser globals at import time.
+- Existing known-answer coverage was retained: USNO/J2000 astronomy vectors; worked sight-reduction/intercept and reverse/round-trip examples; compass sign/wrap-around examples; and independent spherical geometry cross-checks.
+- The `deviceTime.ts` re-export from `astronomy.ts` was retained: its implementation uses JavaScript `Date` and `Intl` only and has no browser-global dependency. Removing the compatibility export would add churn without improving the boundary.
+- No calculation formulas, result contracts, or production calculation imports were changed.
+- Exact-head CI: run #52062652703 passed 599 unit tests, TypeScript, production build/SEO, all 41 Playwright tests, Lighthouse configured assertions, and report upload.
+- Vercel preview reported Ready; Cloudflare preview deployed exact commit `4d502e701bdcf595af024d11a90a067990f77be4` at `https://3efa636c-helm-almanac.alfredpanakkal.workers.dev`. Interactive manual preview was unavailable in this runtime; automated browser tests passed.
+- Outcome: Phase 1 complete. Proceed to Phase 2.
