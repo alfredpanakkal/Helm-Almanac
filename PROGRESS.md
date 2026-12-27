@@ -708,3 +708,22 @@ No plan implementation task remains in the sole repository plan. The remaining w
 - Phase 0 is complete based on repository inspection and exact-head CI evidence.
 - Resume at Phase 1.
 - No application source, user data, production deployment, domain, hosting setting, environment variable, or secret was changed during Phase 0.
+
+
+## Phase 1 — Calculation-core boundary and regression lock (in progress)
+
+### Steps and verification
+1. Map calculation modules and imports; verify they do not depend on UI, storage, DOM, browser navigation, or Capacitor.
+2. Review existing known-answer coverage before changing any import:
+   - Astronomy: `tests/astronomy.test.ts` (J2000 and USNO reference values, coordinate conversions, invalid dates, polar cases).
+   - Sight reduction: `tests/sight-intercept-method.test.ts`, correction/meridian/reverse/round-trip test files (worked values, signs, edge cases and inverse consistency).
+   - Compass: `tests/compass-error.test.ts` (bridge example, signed variation, wrap-around and validation).
+   - Celestial geometry: `tests/celestial-navigation.test.ts` (independent spherical geometry cross-checks and singularities).
+3. Add a Node subprocess regression guard that imports the pure calculation modules with `window`, `document`, `localStorage` and `navigator` unavailable.
+4. Run the complete CI verification: frozen Bun install, unit tests, TypeScript, production build/SEO, Playwright offline/constrained-network tests and Lighthouse.
+5. Remove a platform dependency only if the import audit demonstrates a real dependency; preserve public compatibility exports.
+
+### Initial findings
+- The calculation modules are already separated from UI and browser storage. The `deviceTime.ts` helpers re-exported from `astronomy.ts` use only JavaScript `Date` and `Intl`; they do not access browser globals and are safe to retain as compatibility exports.
+- No formula, result contract or import has been changed.
+- The architecture guard is a regression assertion for an already-satisfied boundary, not a fix for an existing failure. Its first CI result will confirm whether the modules load in the browser-free Node process.
