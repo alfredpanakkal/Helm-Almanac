@@ -1,6 +1,6 @@
 # Android implementation plan — Helm Almanac
 
-**Status:** Phases 0–2 complete; Phase 3 next  
+**Status:** Phases 0–3 complete; Phase 4 next  
 **Target:** Android application alongside the existing web application  
 **Repository:** `alfredpanakkal/Helm-Almanac`  
 **Baseline:** `main` at `0f26e9d40f1eb3425fec20a2767f611c0641994a`  
@@ -261,7 +261,7 @@ This estimate excludes Play Store review time, account setup, and any unexpected
 - [x] Phase 0 — Baseline and repository reconnaissance
 - [x] Phase 1 — Calculation-core boundary and regression lock
 - [x] Phase 2 — Platform services and data compatibility
-- [ ] Phase 3 — Mobile web and accessibility
+- [x] Phase 3 — Mobile web and accessibility
 - [ ] Phase 4 — Offline and lifecycle reliability
 - [ ] Phase 5 — Capacitor and Android project
 - [ ] Phase 6 — Native Android integration
@@ -295,3 +295,15 @@ This estimate excludes Play Store review time, account setup, and any unexpected
 - Exact-head CI #52064353258 passed: 606 unit tests (606 passed, 0 failed), TypeScript, SEO/production build, 41 Playwright tests, Lighthouse assertions and report upload.
 - No calculations, service-worker code, Cloudflare configuration, backup formats or storage schemas were changed.
 - Outcome: Phase 2 complete. Proceed to Phase 3.
+
+
+## Phase 3 completion evidence
+
+- Audited the existing responsive shell, observer editor, mobile navigation, My Helm actions, calculator controls, almanac table overflow, safe-area padding, keyboard focus behaviour, reduced-motion rules and light/dark themes.
+- Existing Playwright coverage verifies 320, 390, 768, 1024 and 1440 px widths; no horizontal document overflow; visible mobile/desktop navigation; form and touch target heights of at least 44 px; table horizontal scrolling on narrow screens; light/dark rendering; and reduced-motion preferences.
+- Additional E2E coverage verifies 44 px My Helm backup/section actions, navigation selectors, keyboard focus trapping, Escape handling and observer editor access.
+- Exact-head CI #52064933380 passed 606 unit tests, TypeScript, SEO/production build, all 41 Playwright tests and Lighthouse configured assertions.
+- Vercel preview reported Ready. Cloudflare preview deployed exact Phase 2 commit at `https://5ec8d2da-helm-almanac.alfredpanakkal.workers.dev`.
+- No reproducible mobile/accessibility defect was found in the audited flows, so no UI/CSS changes were justified. This avoids unrelated redesign and preserves the existing design system.
+- Manual interactive preview testing remains unavailable in this runtime; automated Playwright and Lighthouse verification passed.
+- Outcome: Phase 3 complete. Proceed to Phase 4.

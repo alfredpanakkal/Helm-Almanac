@@ -782,3 +782,19 @@ No plan implementation task remains in the sole repository plan. The remaining w
 - Exact-head CI #52064353258 passed: 606 unit tests, TypeScript, SEO and Vite production build, all 41 Playwright tests, Lighthouse configured assertions and report upload.
 - Phase diff reviewed: no formula, service-worker, backup schema, storage key, Cloudflare or Vite build-contract changes.
 - **Phase 2 complete.** Next: Phase 3 — mobile web and accessibility.
+
+
+## Phase 3 — Mobile web and accessibility (complete)
+
+### Steps and verification
+1. Reviewed the existing mobile shell, observer summary/editor, navigation, My Helm actions, calculator controls, tables, viewport metadata, safe-area handling, reduced motion and theme behaviour.
+2. Used existing Playwright checks at 320, 390, 768, 1024 and 1440 px. They assert no document horizontal overflow, correct mobile/desktop navigation visibility, 44 px minimum form/touch targets, narrow-screen almanac table scrolling, and reduced-motion behaviour.
+3. Reviewed focused E2E checks for My Helm controls, navigation selectors, focus trapping, Escape handling, observer editor accessibility, and light/dark contrast.
+4. Ran the complete CI suite and Lighthouse mobile assertions.
+
+### Result
+- No reproducible mobile or accessibility defect was found; no CSS or component changes were warranted.
+- Exact-head CI #52064933380 passed: 606 unit tests, TypeScript, SEO/production build, 41 Playwright tests, Lighthouse assertions and report upload.
+- Vercel preview reported Ready. Cloudflare preview deployed the exact verified code at `https://5ec8d2da-helm-almanac.alfredpanakkal.workers.dev`.
+- Manual interactive preview was not available in the current runtime. Automated browser verification passed.
+- **Phase 3 complete.** Next: Phase 4 — offline and lifecycle reliability.
