@@ -2,6 +2,7 @@ import {
   SavedPosition, SavedCalculation, RecentHistoryItem, VesselProfile, UserPreferences, PositionSource
 } from '../types';
 import { isValidObserverCoordinates, isValidUtcOffset } from './inputValidation';
+import { getPlatformServices } from '../platform';
 
 export const STORAGE_KEYS = {
   OBSERVER: 'helm_observer_cache',
@@ -26,7 +27,7 @@ export function notifyLocalDataChange(collectionName: string) {
   });
 }
 
-function readArray<T>(key: string, storage: Pick<Storage, 'getItem'> = localStorage): T[] {
+function readArray<T>(key: string, storage: Pick<Storage, 'getItem'> = getPlatformServices().storage): T[] {
   try {
     const raw = storage.getItem(key);
     if (!raw) return [];
@@ -35,7 +36,7 @@ function readArray<T>(key: string, storage: Pick<Storage, 'getItem'> = localStor
   } catch { return []; }
 }
 
-function writeValue(key: string, value: unknown, collectionName: string, notify = true, storage: Pick<Storage, 'setItem'> = localStorage) {
+function writeValue(key: string, value: unknown, collectionName: string, notify = true, storage: Pick<Storage, 'setItem'> = getPlatformServices().storage) {
   try {
     const serialized = JSON.stringify(value);
     if (serialized === undefined) throw new Error('Unsupported local storage value.');
@@ -61,7 +62,7 @@ const DEFAULT_SIGHT_CALCULATION_DEFAULTS: SightCalculationDefaults = {
 };
 
 export function loadSightCalculationDefaults(
-  storage: Pick<Storage, 'getItem'> = localStorage,
+  storage: Pick<Storage, 'getItem'> = getPlatformServices().storage,
 ): SightCalculationDefaults {
   try {
     const raw = storage.getItem(STORAGE_KEYS.SIGHT_CALCULATION_DEFAULTS);
@@ -84,7 +85,7 @@ export function loadSightCalculationDefaults(
 
 export function saveSightCalculationDefaults(
   defaults: SightCalculationDefaults,
-  storage: Pick<Storage, 'setItem'> = localStorage,
+  storage: Pick<Storage, 'setItem'> = getPlatformServices().storage,
 ): void {
   if (!defaults || !Number.isFinite(defaults.heightOfEyeMeters) || defaults.heightOfEyeMeters < 0 || defaults.heightOfEyeMeters > 200) {
     throw new RangeError('Height of eye must be between 0 and 200 metres.');
@@ -100,7 +101,7 @@ export function subscribeToDataChanges(listener: DataChangeListener): () => void
   return () => dataChangeListeners.delete(listener);
 }
 
-export function loadSavedPositions(storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage): SavedPosition[] {
+export function loadSavedPositions(storage: Pick<Storage, 'getItem' | 'setItem'> = getPlatformServices().storage): SavedPosition[] {
   let positions = readArray<SavedPosition>(STORAGE_KEYS.POSITIONS, storage).filter(position =>
     position && typeof position.id === 'string' &&
     Number.isFinite(position.latitude) && position.latitude >= -90 && position.latitude <= 90 &&
@@ -186,7 +187,7 @@ export function addRecentHistory(title: string, type: 'almanac' | 'compass' | 's
   writeValue(STORAGE_KEYS.HISTORY, [item, ...loadRecentHistory().filter(entry => entry.title !== title || entry.summary !== summary)].slice(0, 15), 'history');
 }
 export function clearRecentHistory() {
-  try { localStorage.removeItem(STORAGE_KEYS.HISTORY); notifyLocalDataChange('history'); }
+  try { getPlatformServices().storage.removeItem(STORAGE_KEYS.HISTORY); notifyLocalDataChange('history'); }
   catch (error) { console.warn('[LocalStore] Could not clear history:', error); }
 }
 
@@ -216,7 +217,7 @@ export function deleteVessel(id: string): void { saveVessels(loadVessels().filte
 const DEFAULT_PREFERENCES: UserPreferences = { theme: 'system', units: 'nautical', timeFormat: '24h', coordinateFormat: 'ddm', coordinateFormatVersion: 2, defaultTab: 'almanac', updatedAt: new Date().toISOString() };
 export function loadUserPreferences(): UserPreferences {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.PREFERENCES);
+    const raw = getPlatformServices().storage.getItem(STORAGE_KEYS.PREFERENCES);
     if (!raw) return { ...DEFAULT_PREFERENCES };
     const parsed = JSON.parse(raw);
     const theme = ['system', 'light', 'dark'].includes(parsed?.theme) ? parsed.theme : 'system';
@@ -252,7 +253,7 @@ export interface SavedDeviationCard {
   updatedAt: string;
 }
 
-export function loadDeviationCards(storage: Pick<Storage, 'getItem'> = localStorage): SavedDeviationCard[] {
+export function loadDeviationCards(storage: Pick<Storage, 'getItem'> = getPlatformServices().storage): SavedDeviationCard[] {
   return readArray<SavedDeviationCard>(STORAGE_KEYS.DEVIATION_CARDS, storage).filter(card =>
     card && typeof card.id === 'string' && typeof card.name === 'string' &&
     Array.isArray(card.points) && card.points.length >= 2 &&
@@ -296,14 +297,14 @@ export function deleteDeviationCard(id: string): void {
 }
 
 
-export function loadActiveDeviationCardId(storage: Pick<Storage, 'getItem'> = localStorage): string {
+export function loadActiveDeviationCardId(storage: Pick<Storage, 'getItem'> = getPlatformServices().storage): string {
   try {
     const id = storage.getItem(STORAGE_KEYS.ACTIVE_DEVIATION_CARD) || '';
     return id && loadDeviationCards(storage).some(card => card.id === id) ? id : '';
   } catch { return ''; }
 }
 
-export function saveActiveDeviationCardId(id: string, storage: Pick<Storage, 'setItem'> = localStorage): void {
+export function saveActiveDeviationCardId(id: string, storage: Pick<Storage, 'setItem'> = getPlatformServices().storage): void {
   if (id) storage.setItem(STORAGE_KEYS.ACTIVE_DEVIATION_CARD, id);
   else if ('removeItem' in storage) (storage as Pick<Storage, 'removeItem'>).removeItem(STORAGE_KEYS.ACTIVE_DEVIATION_CARD);
   notifyLocalDataChange('deviation-cards');

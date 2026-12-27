@@ -1,6 +1,7 @@
 import { STORAGE_KEYS, notifyLocalDataChange, loadSavedPositions, loadSavedCalculations, loadRecentHistory, loadVessels, loadUserPreferences, loadDeviationCards, loadActiveDeviationCardId, loadSightCalculationDefaults } from './localStore';
 import { loadCachedObserver } from './storage';
 import { isValidObserverCoordinates, isValidUtcOffset, isValidDateString, isValidTimeString } from './inputValidation';
+import { getPlatformServices } from '../platform';
 
 export const LOCAL_BACKUP_VERSION = 3;
 const LEGACY_BACKUP_KEYS = [STORAGE_KEYS.OBSERVER, STORAGE_KEYS.LEGACY_WAYPOINTS, STORAGE_KEYS.POSITIONS, STORAGE_KEYS.CALCULATIONS, STORAGE_KEYS.HISTORY, STORAGE_KEYS.VESSELS, STORAGE_KEYS.PREFERENCES] as const;
@@ -86,7 +87,7 @@ export function createLocalBackup(): string {
   const observer = loadCachedObserver();
   if (observer) data[STORAGE_KEYS.OBSERVER] = observer;
   try {
-    const legacyRaw = localStorage.getItem(STORAGE_KEYS.LEGACY_WAYPOINTS);
+    const legacyRaw = getPlatformServices().storage.getItem(STORAGE_KEYS.LEGACY_WAYPOINTS);
     if (legacyRaw) {
       const legacy: unknown = JSON.parse(legacyRaw);
       if (Array.isArray(legacy)) data[STORAGE_KEYS.LEGACY_WAYPOINTS] = legacy.filter(isRecord);
@@ -96,7 +97,7 @@ export function createLocalBackup(): string {
   }
   return JSON.stringify({ version: LOCAL_BACKUP_VERSION, exportedAt: new Date().toISOString(), data }, null, 2);
 }
-export function restoreLocalBackup(serialized: string, storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> = localStorage): number {
+export function restoreLocalBackup(serialized: string, storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> = getPlatformServices().storage): number {
   let parsed: unknown;
   try { parsed = JSON.parse(serialized); } catch { throw new Error('The selected file is not valid JSON.'); }
   if (!validateLocalBackup(parsed)) throw new Error('This backup is invalid or uses an unsupported version.');

@@ -35,6 +35,7 @@ import { createLocalBackup, restoreLocalBackup } from '../utils/backup';
 import { loadCachedObserver } from '../utils/storage';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import { useOfflineStatus } from '../hooks/useOfflineStatus';
+import { getPlatformServices } from '../platform';
 import { DeviationCardChart } from './DeviationCardChart';
 import { 
   Anchor, 
@@ -215,38 +216,28 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
   // -------------------------------------------------------------
   // Position Handlers
   // -------------------------------------------------------------
-  const handleExportBackup = () => {
+  const handleExportBackup = async () => {
     try {
-      const blob = new Blob([createLocalBackup()], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `helm-almanac-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const fileName = `helm-almanac-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      await getPlatformServices().backupFiles.exportBackup(fileName, createLocalBackup());
       setLocalFeedback('Local backup exported');
-    } catch {
-      setLocalFeedback('Could not export local backup');
+    } catch (error) {
+      setLocalFeedback(error instanceof Error ? error.message : 'Could not export local backup');
     }
   };
 
-  const handleImportBackup = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
+  const handleImportBackup = async () => {
     try {
-      if (file.size > 5 * 1024 * 1024) throw new Error('Backup files must be 5 MB or smaller.');
+      const serialized = await getPlatformServices().backupFiles.pickBackup();
+      if (serialized === null) return;
       if (!window.confirm('Restore this backup? The saved local data in this browser will be replaced.')) return;
-      restoreLocalBackup(await file.text());
+      restoreLocalBackup(serialized);
       const restoredObserver = loadCachedObserver();
       if (restoredObserver) onChangeObserver(restoredObserver);
       refreshAllData();
       setLocalFeedback('Local backup restored');
     } catch (error) {
       setLocalFeedback(error instanceof Error ? error.message : 'Could not restore local backup');
-    } finally {
-      event.target.value = '';
     }
   };
 
@@ -369,10 +360,13 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
             >
               <Download className="w-3.5 h-3.5" /> Export backup
             </button>
-            <label className="min-h-11 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] text-xs font-mono text-[var(--ink)] hover:border-[var(--brass)] cursor-pointer">
+            <button
+              type="button"
+              onClick={handleImportBackup}
+              className="min-h-11 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] text-xs font-mono text-[var(--ink)] hover:border-[var(--brass)] cursor-pointer"
+            >
               <Upload className="w-3.5 h-3.5" /> Import backup
-              <input type="file" accept="application/json,.json" className="sr-only" onChange={handleImportBackup} />
-            </label>
+            </button>
           </div>
         </div>
 
