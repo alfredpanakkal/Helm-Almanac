@@ -1,6 +1,6 @@
 # Android implementation plan — Helm Almanac
 
-**Status:** Phases 0–1 complete; Phase 2 next  
+**Status:** Phases 0–2 complete; Phase 3 next  
 **Target:** Android application alongside the existing web application  
 **Repository:** `alfredpanakkal/Helm-Almanac`  
 **Baseline:** `main` at `0f26e9d40f1eb3425fec20a2767f611c0641994a`  
@@ -260,7 +260,7 @@ This estimate excludes Play Store review time, account setup, and any unexpected
 
 - [x] Phase 0 — Baseline and repository reconnaissance
 - [x] Phase 1 — Calculation-core boundary and regression lock
-- [ ] Phase 2 — Platform services and data compatibility
+- [x] Phase 2 — Platform services and data compatibility
 - [ ] Phase 3 — Mobile web and accessibility
 - [ ] Phase 4 — Offline and lifecycle reliability
 - [ ] Phase 5 — Capacitor and Android project
@@ -281,3 +281,17 @@ This estimate excludes Play Store review time, account setup, and any unexpected
 - Exact-head CI: run #52062652703 passed 599 unit tests, TypeScript, production build/SEO, all 41 Playwright tests, Lighthouse configured assertions, and report upload.
 - Vercel preview reported Ready; Cloudflare preview deployed exact commit `4d502e701bdcf595af024d11a90a067990f77be4` at `https://3efa636c-helm-almanac.alfredpanakkal.workers.dev`. Interactive manual preview was unavailable in this runtime; automated browser tests passed.
 - Outcome: Phase 1 complete. Proceed to Phase 2.
+
+
+## Phase 2 completion evidence
+
+- Added typed platform contracts in `src/platform/types.ts` and a replaceable service registry in `src/platform/index.ts`.
+- Added the default browser adapter in `src/platform/web.ts`: synchronous localStorage, existing device-time helper, Promise-based geolocation, backup File reading/download, Web Share API, and browser visibility lifecycle events.
+- Routed `localStore.ts`, `storage.ts`, `backup.ts`, `HeaderControls.tsx` and `MyHelmTab.tsx` through the platform service boundary. Existing synchronous storage call signatures and the original My Helm file-input UI are preserved.
+- Preserved backup v1/v2/v3 validation, restore key sets, rollback behaviour, legacy waypoint retention and the 5 MB import limit. Existing backup/storage tests passed; no backup schema or storage key changed.
+- Added `tests/platform-services.test.ts` for synchronous storage, geolocation success/unavailable behaviour, backup read/size/export, Web Share delegation and app visibility events.
+- No new dependencies were added. Native service registration is reserved for Android bootstrap in Phase 6; no Capacitor imports are present in the web runtime.
+- Initial CI run #52064012726 exposed one existing Playwright selector regression caused by changing the import label to a button. The original label and hidden file input were restored; the test was not weakened.
+- Exact-head CI #52064353258 passed: 606 unit tests (606 passed, 0 failed), TypeScript, SEO/production build, 41 Playwright tests, Lighthouse assertions and report upload.
+- No calculations, service-worker code, Cloudflare configuration, backup formats or storage schemas were changed.
+- Outcome: Phase 2 complete. Proceed to Phase 3.

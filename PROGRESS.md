@@ -742,7 +742,7 @@ No plan implementation task remains in the sole repository plan. The remaining w
 - **Phase 1 complete.** Next: Phase 2 — platform services and data compatibility.
 
 
-## Phase 2 — Platform services and data compatibility (in progress)
+## Phase 2 — Platform services and data compatibility (complete)
 
 ### Steps and verification
 1. Define typed, narrow platform ports for synchronous key/value storage, device time, geolocation, backup file selection/export, sharing, and app lifecycle.
@@ -764,3 +764,21 @@ No plan implementation task remains in the sole repository plan. The remaining w
 
 - The first implementation CI run (#52064012726) passed unit tests, TypeScript and production build but failed one existing Playwright test: `My Helm backup and section controls meet 44px mobile touch targets`. The test locates the Import Backup control as a `label`; replacing the original file-input label with a button changed that expected markup.
 - This was a compatibility regression in the UI adaptation, not a platform-service failure. The implementation is being corrected to preserve the original label and hidden file input, while routing the selected `File` through the new `readBackupFile` adapter. No test will be weakened or changed to accept the altered markup.
+
+
+### Phase 2 completion — platform services and data compatibility
+
+- Added platform contracts and a default web service adapter:
+  - `src/platform/types.ts`: synchronous storage, device time, geolocation, backup files, sharing and app lifecycle interfaces.
+  - `src/platform/web.ts`: browser implementations.
+  - `src/platform/index.ts`: default web registry and native adapter registration point.
+- Routed existing local storage access through the synchronous `StoragePort` in `localStore.ts`, `storage.ts` and `backup.ts`. No async storage conversion or native Preferences dependency was introduced.
+- Routed device time and geolocation through the platform service in `HeaderControls.tsx`. The web adapter still uses the existing `Date`/`Intl` helper and browser Geolocation API.
+- Routed My Helm backup read/export through the adapter while retaining the existing label + hidden file input UI. File size remains capped at 5 MB; backup restore still uses the existing validation/rollback path.
+- Backup compatibility remains unchanged: v1, v2 and v3 are accepted; v1 restore retains later-version local data according to the existing restore-key rules. No storage key or record shape changed.
+- Added `tests/platform-services.test.ts` covering synchronous storage, geolocation success/unavailable, backup file read/size/export, Web Share delegation and app visibility events.
+- No dependencies added. Native adapters are registered in the later Android bootstrap phase; this phase introduces no Capacitor imports into the web bundle.
+- CI #52064012726 first failed one existing E2E test because the import control markup had changed from a label to a button. Restored the original markup and kept the test unchanged.
+- Exact-head CI #52064353258 passed: 606 unit tests, TypeScript, SEO and Vite production build, all 41 Playwright tests, Lighthouse configured assertions and report upload.
+- Phase diff reviewed: no formula, service-worker, backup schema, storage key, Cloudflare or Vite build-contract changes.
+- **Phase 2 complete.** Next: Phase 3 — mobile web and accessibility.
