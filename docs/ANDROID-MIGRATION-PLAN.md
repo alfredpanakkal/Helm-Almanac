@@ -1,6 +1,6 @@
 # Android implementation plan — Helm Almanac
 
-**Status:** Plan added; implementation not started  
+**Status:** Phase 0 complete; implementation not started  
 **Target:** Android application alongside the existing web application  
 **Repository:** `alfredpanakkal/Helm-Almanac`  
 **Baseline:** `main` at `0f26e9d40f1eb3425fec20a2767f611c0641994a`  
@@ -258,7 +258,7 @@ This estimate excludes Play Store review time, account setup, and any unexpected
 
 ## 9. Phase tracking
 
-- [ ] Phase 0 — Baseline and repository reconnaissance
+- [x] Phase 0 — Baseline and repository reconnaissance
 - [ ] Phase 1 — Calculation-core boundary and regression lock
 - [ ] Phase 2 — Platform services and data compatibility
 - [ ] Phase 3 — Mobile web and accessibility

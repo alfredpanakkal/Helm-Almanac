@@ -655,3 +655,56 @@ No plan implementation task remains in the sole repository plan. The remaining w
 - Two 2-byte placeholders (`public/branding/a.txt`, `public/icons/A`) were found and left untouched; neither is referenced.
 - No calculation, saved-data, storage, backup/restore, service-worker, hosting or environment behavior was changed.
 - CI, visual theme inspection, offline verification and exact-head Cloudflare preview checks remain pending.
+
+
+## 2026-12-27 — Android migration takeover (authoritative plan)
+
+### Plan authority and document reconciliation
+- Execution source: `docs/ANDROID-MIGRATION-PLAN.md`. It is the sole source of implementation scope for this programme.
+- Older sections in this file record earlier mobile-web, offline, content-discovery and branding work. They are retained as historical evidence; they are not additional Android phases.
+- `AGENTS.md`, `README.md`, `docs/ARCHITECTURE.md` and `docs/DATA-AND-STORAGE.md` describe the current product as browser-only. This conflicts with the approved Android target in the Android plan. Per plan authority, the Android plan governs this work. Preserve the existing local-first/no-backend constraints and keep Cloudflare web deployment independent.
+- `docs/DATA-AND-STORAGE.md` and `docs/STORAGE-MAP.md` document backup v3 as current, with v1 and v2 import support. The Android plan requires v1 compatibility; preserve all three existing formats and their documented semantics. No backup-version change is in scope.
+- `CLAUDE.md` is absent. `AGENTS.md` is present and was read.
+
+### Repository and PR baseline
+- Repository: `alfredpanakkal/Helm-Almanac`; production baseline: `main` at `0f26e9d40f1eb3425fec20a2767f611c0641994a`.
+- Existing `build/integration` was at `396bdb3311b8c2a8a167b98073deb0fc71551cf9`, 111 commits behind `main`, with zero commits ahead and no unique changed files. It was fast-forwarded to `main` without force or history rewriting.
+- The existing Android plan branch was merged into integration with a two-parent merge commit: `f3e56b2309346995b7758b0780bb4b368474e3c9`.
+- PR #120 remains the only open PR. Its head branch is mirrored to the integration head after integration commits so all implementation commits are authored on `build/integration` while the existing PR is reused. No duplicate PR or implementation branch was created.
+- The CI workflow already triggers on all pull requests, pushes to `main`, and manual dispatch. No workflow trigger change is needed.
+- Recent main history and branch refs were inspected; no unmerged unique commits on the old integration branch were discarded.
+
+### Baseline commands and evidence
+- Package manager: Bun 1.4.4; CI uses Node 22.
+- Existing scripts: `bun install --frozen-lockfile`, `bun run test`, `bun run lint` (TypeScript `tsc --noEmit`), `bun run build` (SEO check, TypeScript, Vite), `bun run test:e2e`, and `bun run perf:lighthouse`. There is no separate ESLint script.
+- GitHub Actions run #52060926683 on the initial plan commit completed successfully, including frozen dependency installation, unit tests, type-check, production build, Chromium setup, offline/constrained-network Playwright tests, Lighthouse and report upload.
+- After the integration fast-forward/merge, CI run #52061528799 completed successfully on exact commit `f3e56b2309346995b7758b0780bb4b368474e3c9`; all workflow steps passed.
+- Vercel preview for the exact integration commit was reported Ready. Cloudflare Workers preview was reported Deployed at `https://f07894d9-helm-almanac.alfredpanakkal.workers.dev`.
+- Local `bun install` and local test/lint/build commands were not run: this runtime has no repository checkout/local shell. CI is the available reproducible execution evidence; no local pass is claimed.
+- Interactive browser preview verification was not run. The connected Browser tool reports that the originating browser context is required. CI Playwright browser tests did run and pass.
+
+### Architecture inventory
+- Repository is React 19 + TypeScript + Vite, with static `dist/` output served by Cloudflare Workers Static Assets.
+- No Capacitor dependency, Capacitor configuration, or `android/` project exists at baseline.
+- Calculation surfaces include `src/utils/astronomy.ts`, `src/utils/sightCalculations/`, `src/utils/compassError.ts`, `src/utils/celestialNavigation.ts`, and `src/utils/inputValidation.ts`. Existing tests cover astronomy, sight calculations and corrections, compass calculations, celestial navigation, and related restoration paths.
+- `src/utils/astronomy.ts` re-exports helpers from `deviceTime.ts`; that module uses JavaScript `Date` and `Intl` only, not `window`, `navigator`, DOM or storage APIs. Keep the compatibility export unless a later phase demonstrates a real platform dependency.
+- Browser-only integration is concentrated in UI/bootstrap and storage boundaries: `src/main.tsx` (DOM mount and service-worker registration), `src/App.tsx` (theme/media query and local persistence), `src/components/HeaderControls.tsx` (browser geolocation and online/offline events), `src/utils/storage.ts`, `src/utils/localStore.ts`, `src/utils/backup.ts`, `public/sw.js`, and `src/hooks/useOfflineStatus.ts`.
+- Existing storage keys, legacy waypoint migration, backup v1/v2/v3 semantics, and service-worker shell/lazy-feature caching were inspected. Preserve them as specified in the Android plan.
+
+### Phase status at takeover
+| Phase | Status | Evidence / remaining work |
+|---|---|---|
+| Phase 0 — Baseline and repository reconnaissance | Done | Repository instructions/docs, package scripts, Vite/Wrangler, app entry, storage/backup, service worker, branch history, open PRs and CI baseline inspected. CI #52061528799 passed on exact integration commit. |
+| Phase 1 — Calculation-core boundary and regression lock | Not started | Add an import-boundary regression test and verify existing known-answer coverage; only isolate actual browser coupling if found. |
+| Phase 2 — Platform services and data compatibility | Not started | Define minimal web/native adapters; preserve synchronous web storage and backup v1/v2/v3. |
+| Phase 3 — Mobile web and accessibility | Not started | Audit and fix only reproducible issues. |
+| Phase 4 — Offline and lifecycle reliability | Not started | Add lifecycle/update/recovery coverage without regressing existing service-worker behaviour. |
+| Phase 5 — Capacitor and Android project | Not started | Add compatible Capacitor toolchain and local bundled Android project; keep Wrangler independent. |
+| Phase 6 — Native Android integration | Not started | Add only necessary official plugins and native backup/share/back/system UI support. |
+| Phase 7 — Device verification | Not started | Physical device/emulator evidence remains required; availability not yet established. |
+| Phase 8 — Release engineering | Not started | Signed AAB requires a release signing key/credentials; none have been supplied. Follow the plan and do not invent or expose signing secrets. |
+
+### Phase 0 outcome
+- Phase 0 is complete based on repository inspection and exact-head CI evidence.
+- Resume at Phase 1.
+- No application source, user data, production deployment, domain, hosting setting, environment variable, or secret was changed during Phase 0.
