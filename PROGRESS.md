@@ -758,3 +758,9 @@ No plan implementation task remains in the sole repository plan. The remaining w
 - The existing device-time helper uses standard `Date`/`Intl`; expose it through the platform port without introducing a clock dependency.
 - No new dependency is planned for Phase 2.
 - The RED test commit below intentionally defines the platform-service contract before implementation.
+
+
+### Phase 2 verification note — initial UI regression
+
+- The first implementation CI run (#52064012726) passed unit tests, TypeScript and production build but failed one existing Playwright test: `My Helm backup and section controls meet 44px mobile touch targets`. The test locates the Import Backup control as a `label`; replacing the original file-input label with a button changed that expected markup.
+- This was a compatibility regression in the UI adaptation, not a platform-service failure. The implementation is being corrected to preserve the original label and hidden file input, while routing the selected `File` through the new `readBackupFile` adapter. No test will be weakened or changed to accept the altered markup.

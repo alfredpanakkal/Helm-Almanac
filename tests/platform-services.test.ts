@@ -81,22 +81,13 @@ describe('web platform services', () => {
 
   it('reads a selected JSON backup and enforces the 5 MB limit', async () => {
     const file = { size: 12, text: async () => '{"version":1}' };
-    const input: any = {
-      type: '',
-      accept: '',
-      files: [file],
-      onchange: null,
-      addEventListener() {},
-      click() { this.onchange?.(); },
-    };
-    setGlobal('document', { createElement: () => input });
+    assert.equal(await getPlatformServices().backupFiles.readBackupFile(file), '{"version":1}');
 
-    assert.equal(await getPlatformServices().backupFiles.pickBackup(), '{"version":1}');
-    assert.equal(input.type, 'file');
-    assert.equal(input.accept, 'application/json,.json');
-
-    input.files = [{ size: 5 * 1024 * 1024 + 1, text: async () => 'too large' }];
-    await assert.rejects(getPlatformServices().backupFiles.pickBackup(), /5 MB or smaller/);
+    const oversized = { size: 5 * 1024 * 1024 + 1, text: async () => 'too large' };
+    await assert.rejects(
+      getPlatformServices().backupFiles.readBackupFile(oversized),
+      /5 MB or smaller/,
+    );
   });
 
   it('downloads an exported backup and revokes its temporary object URL', async () => {

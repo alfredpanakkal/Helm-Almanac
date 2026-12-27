@@ -49,31 +49,11 @@ const geolocation: GeolocationPort = {
 };
 
 const backupFiles: BackupFilePort = {
-  pickBackup() {
-    return new Promise((resolve, reject) => {
-      const input = document.createElement('input');
-      input.type = 'file';
-      input.accept = 'application/json,.json';
-      input.addEventListener('cancel', () => resolve(null), { once: true });
-      input.onchange = () => {
-        const file = input.files?.[0];
-        if (!file) {
-          resolve(null);
-          return;
-        }
-        if (file.size > MAX_BACKUP_BYTES) {
-          reject(new Error('Backup files must be 5 MB or smaller.'));
-          return;
-        }
-        void file.text().then(resolve, reject);
-      };
-
-      try {
-        input.click();
-      } catch (error) {
-        reject(error);
-      }
-    });
+  async readBackupFile(file) {
+    if (file.size > MAX_BACKUP_BYTES) {
+      throw new Error('Backup files must be 5 MB or smaller.');
+    }
+    return file.text();
   },
 
   async exportBackup(fileName, serialized) {

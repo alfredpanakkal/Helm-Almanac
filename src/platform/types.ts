@@ -32,7 +32,7 @@ export interface GeolocationPort {
 }
 
 export interface BackupFilePort {
-  pickBackup(): Promise<string | null>;
+  readBackupFile(file: Pick<File, 'size' | 'text'>): Promise<string>;
   exportBackup(fileName: string, serialized: string): Promise<void>;
 }
 

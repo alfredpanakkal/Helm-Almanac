@@ -226,10 +226,11 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
     }
   };
 
-  const handleImportBackup = async () => {
+  const handleImportBackup = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
     try {
-      const serialized = await getPlatformServices().backupFiles.pickBackup();
-      if (serialized === null) return;
+      const serialized = await getPlatformServices().backupFiles.readBackupFile(file);
       if (!window.confirm('Restore this backup? The saved local data in this browser will be replaced.')) return;
       restoreLocalBackup(serialized);
       const restoredObserver = loadCachedObserver();
@@ -238,6 +239,8 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
       setLocalFeedback('Local backup restored');
     } catch (error) {
       setLocalFeedback(error instanceof Error ? error.message : 'Could not restore local backup');
+    } finally {
+      event.target.value = '';
     }
   };
 
@@ -360,13 +363,10 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
             >
               <Download className="w-3.5 h-3.5" /> Export backup
             </button>
-            <button
-              type="button"
-              onClick={handleImportBackup}
-              className="min-h-11 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] text-xs font-mono text-[var(--ink)] hover:border-[var(--brass)] cursor-pointer"
-            >
+            <label className="min-h-11 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper-dim)] text-xs font-mono text-[var(--ink)] hover:border-[var(--brass)] cursor-pointer">
               <Upload className="w-3.5 h-3.5" /> Import backup
-            </button>
+              <input type="file" accept="application/json,.json" className="sr-only" onChange={handleImportBackup} />
+            </label>
           </div>
         </div>
 
