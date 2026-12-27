@@ -740,3 +740,21 @@ No plan implementation task remains in the sole repository plan. The remaining w
 - Interactive manual browser preview was not possible because the connected Browser tool requires the originating browser context. The direct web fetch also could not access the Cloudflare preview URL. Do not report manual browser verification as passed.
 - No formulas, result contracts, storage, backup, service worker, web deployment or runtime behaviour changed.
 - **Phase 1 complete.** Next: Phase 2 — platform services and data compatibility.
+
+
+## Phase 2 — Platform services and data compatibility (in progress)
+
+### Steps and verification
+1. Define typed, narrow platform ports for synchronous key/value storage, device time, geolocation, backup file selection/export, sharing, and app lifecycle.
+2. Implement a browser adapter as the default. Keep `localStorage` synchronous and use it unchanged inside Capacitor WebView; do not add Preferences or migrate stored data.
+3. Route existing storage, backup, device-time and geolocation call sites through the adapter while preserving current UI behaviour.
+4. Preserve backup v1/v2/v3 validation, replacement rules, rollback behaviour, the 5 MB import limit, and every storage key/record shape.
+5. Add tests for storage sync semantics, geolocation success/unavailable cases, backup selection/size/export, share delegation and lifecycle events.
+6. Run the full CI suite and inspect the phase diff for unintended changes.
+
+### Initial decisions
+- Native adapters will be registered during Android bootstrap in a later phase; this phase supplies the contracts and working web defaults.
+- Browser `localStorage` remains the canonical synchronous store on both platforms. No native storage plugin is required.
+- The existing device-time helper uses standard `Date`/`Intl`; expose it through the platform port without introducing a clock dependency.
+- No new dependency is planned for Phase 2.
+- The RED test commit below intentionally defines the platform-service contract before implementation.
