@@ -111,7 +111,7 @@ test('downloads lazy workspaces and opens them after a full offline restart', as
   await expect(page.getByRole('heading', { name: 'Offline Status' })).toBeVisible();
 });
 
-test('My Helm saves a deviation card and Compass Error uses it as the reference', async ({ page }) => {
+test('My Helm saves a deviation card and Compass Error uses it as the reference', async ({ page, context }) => {
   await openFreshApp(page);
   await openMyHelm(page);
   await page.getByRole('button', { name: /Deviation Cards/ }).click();
@@ -129,6 +129,13 @@ test('My Helm saves a deviation card and Compass Error uses it as the reference'
   ].join('\n'));
   await page.getByRole('button', { name: 'Save card' }).click();
 
+  // A force-close/relaunch must not lose local user data. Re-open the saved
+  // card from the cached app shell while the browser context is offline.
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByText('Sky View (Stereographic Polar Projection)')).toBeVisible();
+  await openMyHelm(page);
+  await page.getByRole('button', { name: /Deviation Cards/ }).click();
   await expect(page.getByRole('img', { name: 'Deviation curve for MV Test' }).first()).toBeVisible();
   const activeCard = page.locator('select[aria-label="Active ship deviation card"]');
   await expect(activeCard).toHaveValue(/.+/);
