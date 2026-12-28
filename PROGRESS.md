@@ -1,8 +1,8 @@
 # Helm Almanac — Build Progress
 
-Last updated: 2026-12-17 (UTC+8)
+Last updated: 2026-12-28 (UTC+8)
 Repository: https://github.com/alfredpanakkal/Helm-Almanac
-Integration branch: `build/integration` (created from `main` at `9d7079f8a587d56c84ee27d349e7432c5e33d51f`)
+Integration branch: `build/integration` (mirrored to the existing Android PR branch)
 
 ## Plan source and constraints
 
@@ -798,3 +798,15 @@ No plan implementation task remains in the sole repository plan. The remaining w
 - Vercel preview reported Ready. Cloudflare preview deployed the exact verified code at `https://5ec8d2da-helm-almanac.alfredpanakkal.workers.dev`.
 - Manual interactive preview was not available in the current runtime. Automated browser verification passed.
 - **Phase 3 complete.** Next: Phase 4 — offline and lifecycle reliability.
+
+
+## 2026-12-28 — Android migration Phase 4: offline relaunch verification
+
+- Continued the existing single PR #120; no new PR or production/main change.
+- Added an end-to-end regression check in `e2e/offline.spec.ts`: save a deviation card, switch the browser context offline, reload the application, confirm the app navigation returns, and verify the saved card remains available and usable by Compass Error.
+- First exact-head CI run #52320605904 passed unit tests, TypeScript and production build; Playwright reported 40 passed and 1 failed. The failure was the new test expecting the Almanac tab heading after reload even though My Helm was the active/persisted workspace. The assertion was too specific; the evidence did not establish an application-shell or storage defect.
+- Corrected the test to assert that either the mobile or desktop workspace navigation returns after offline reload, then verify the saved deviation card. No production application or service-worker code was changed.
+- Correction commit: `dce961ff2709200f72ae235768c0b666fb7343f4`. The existing PR branch was advanced to this commit without force-push.
+- Exact-head CI run #52350674111 is queued/running. At the latest check, unit tests, TypeScript and production build had passed; browser-tool installation/Chromium setup was still in progress. Do not mark Phase 4 complete until offline/constrained-network browser tests and Lighthouse complete successfully.
+- Next: finish exact-head CI; then add/verify remaining lifecycle and service-worker recovery cases only where coverage gaps are demonstrated. Proceed to Phase 5 only after Phase 4 acceptance passes.
+- Constraints remain: local shell/checkout unavailable; no native Android project or installable APK/AAB exists yet. Physical device verification and signed release still require the relevant environment/device and owner-controlled signing credentials.
