@@ -133,7 +133,12 @@ test('My Helm saves a deviation card and Compass Error uses it as the reference'
   // card from the cached app shell while the browser context is offline.
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByText('Sky View (Stereographic Polar Projection)')).toBeVisible();
+  // My Helm is the persisted workspace in this test. Verify the cached app
+  // shell has relaunched, without assuming the default Almanac tab is active.
+  await expect.poll(async () => (
+    await page.getByRole('navigation', { name: 'Mobile workspaces' }).isVisible()
+    || await page.getByRole('navigation', { name: 'Main workspaces' }).isVisible()
+  )).toBe(true);
   await openMyHelm(page);
   await page.getByRole('button', { name: /Deviation Cards/ }).click();
   await expect(page.getByRole('img', { name: 'Deviation curve for MV Test' }).first()).toBeVisible();
