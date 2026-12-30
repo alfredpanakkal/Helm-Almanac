@@ -141,9 +141,9 @@ Use official Capacitor plugins only where they solve a concrete platform require
 
 **Expected plugin set**
 - `@capacitor/app`: lifecycle and system back handling.
-- `@capacitor/filesystem`: backup file read/write.
+- `@capacitor/filesystem`: cache-backed backup export file writes; preserve the existing HTML file input for import so Android WebView opens the native file chooser.
 - `@capacitor/share`: native share sheet.
-- `@capacitor/status-bar`: status bar styling.
+- `@capacitor/core` SystemBars API: status/navigation bar styling (built into Capacitor 9; do not add the legacy separate `@capacitor/status-bar` package).
 - `@capacitor/splash-screen`: launch screen.
 - `@capacitor/keyboard`: only if WebView keyboard behaviour needs it.
 - `@capacitor/geolocation`: only if existing geolocation needs a native adapter.
@@ -263,7 +263,7 @@ This estimate excludes Play Store review time, account setup, and any unexpected
 - [x] Phase 2 — Platform services and data compatibility
 - [x] Phase 3 — Mobile web and accessibility
 - [ ] Phase 4 — Offline and lifecycle reliability
-- [ ] Phase 5 — Capacitor and Android project
+- [x] Phase 5 — Capacitor and Android project
 - [ ] Phase 6 — Native Android integration
 - [ ] Phase 7 — Device verification
 - [ ] Phase 8 — Release engineering
@@ -307,3 +307,16 @@ This estimate excludes Play Store review time, account setup, and any unexpected
 - No reproducible mobile/accessibility defect was found in the audited flows, so no UI/CSS changes were justified. This avoids unrelated redesign and preserves the existing design system.
 - Manual interactive preview testing remains unavailable in this runtime; automated Playwright and Lighthouse verification passed.
 - Outcome: Phase 3 complete. Proceed to Phase 4.
+
+
+## Phase 5 completion evidence
+
+- Capacitor core, CLI and Android platform are pinned to 9.2.1. Android uses Node 24, JDK 21, Gradle 9.8.2, AGP 9.4.1, min SDK 26, and stable compile/target SDK 36.
+- AndroidX Core is pinned to 1.17.0 because Core 1.19.1 requires compile SDK 37, which is not available in the runner's stable SDK repository. The API 36-compatible pin is deliberate; no validation was weakened.
+- The native shell uses the local Vite dist bundle; no production website URL or remote server.url is configured.
+- bun.lock and Capacitor-generated Gradle integration files are committed. Clean-checkout CI uses bun install --frozen-lockfile.
+- Exact-head CI run #971 passed 609 unit tests, TypeScript, production build, 41 Playwright tests, Lighthouse assertions and Android debug APK compilation.
+- The APK uses the repository-owned transparent Helm monogram PNG. No external icon/image licence dependency was introduced.
+- Provisional application ID: com.helmology.almanac; owner confirmation is required before public release.
+- Android OS backup is disabled; existing user-controlled backup/import remains unchanged.
+- No signing key or release credential is committed. No production deploy or hosting configuration was changed.

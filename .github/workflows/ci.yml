@@ -71,7 +71,7 @@ jobs:
           bun run perf:lighthouse
       - name: Upload browser and Lighthouse reports
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: sight-calculation-validation-reports
           path: |
@@ -126,7 +126,7 @@ jobs:
       - name: Build local web bundle and Android debug APK
         run: bun run android:debug
       - name: Upload Android debug APK
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: helm-almanac-android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
