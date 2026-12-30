@@ -35,6 +35,7 @@ import { createLocalBackup, restoreLocalBackup } from '../utils/backup';
 import { loadCachedObserver } from '../utils/storage';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import { useOfflineStatus } from '../hooks/useOfflineStatus';
+import { getPlatformServices } from '../platform';
 import { DeviationCardChart } from './DeviationCardChart';
 import { 
   Anchor, 
@@ -215,20 +216,13 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
   // -------------------------------------------------------------
   // Position Handlers
   // -------------------------------------------------------------
-  const handleExportBackup = () => {
+  const handleExportBackup = async () => {
     try {
-      const blob = new Blob([createLocalBackup()], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `helm-almanac-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const fileName = `helm-almanac-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      await getPlatformServices().backupFiles.exportBackup(fileName, createLocalBackup());
       setLocalFeedback('Local backup exported');
-    } catch {
-      setLocalFeedback('Could not export local backup');
+    } catch (error) {
+      setLocalFeedback(error instanceof Error ? error.message : 'Could not export local backup');
     }
   };
 
@@ -236,9 +230,9 @@ export const MyHelmTab: React.FC<MyHelmTabProps> = ({
     const file = event.target.files?.[0];
     if (!file) return;
     try {
-      if (file.size > 5 * 1024 * 1024) throw new Error('Backup files must be 5 MB or smaller.');
+      const serialized = await getPlatformServices().backupFiles.readBackupFile(file);
       if (!window.confirm('Restore this backup? The saved local data in this browser will be replaced.')) return;
-      restoreLocalBackup(await file.text());
+      restoreLocalBackup(serialized);
       const restoredObserver = loadCachedObserver();
       if (restoredObserver) onChangeObserver(restoredObserver);
       refreshAllData();

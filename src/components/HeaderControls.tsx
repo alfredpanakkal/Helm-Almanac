@@ -19,9 +19,9 @@ import {
   Bookmark
 } from 'lucide-react';
 import { formatNautical } from '../utils/formatNautical';
+import { getPlatformServices } from '../platform';
 import { formatObserverTimeLabel } from '../utils/observerDisplay';
 import {
-  getDeviceTimeAndOffset,
   getExpectedTimezoneOffsetFromCoords,
   formatUTCOffset
 } from '../utils/deviceTime';
@@ -142,7 +142,7 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
   };
 
   const handleReSyncDeviceClock = () => {
-    const { dateStr, timeStr, offsetHours } = getDeviceTimeAndOffset();
+    const { dateStr, timeStr, offsetHours } = getPlatformServices().deviceTime.getDeviceTimeAndOffset();
     onChange({
       ...observer,
       date: dateStr,
@@ -162,18 +162,17 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
   const latDMS = getDMS(observer.lat);
   const lonDMS = getDMS(observer.lon);
 
-  const getGeoLocation = (event: React.MouseEvent<HTMLButtonElement>) => {
+  const getGeoLocation = async (event: React.MouseEvent<HTMLButtonElement>) => {
     mismatchRestoreFocusRef.current = event.currentTarget;
     setIsLocating(true);
 
     const processPosition = (lat: number, lon: number) => {
       setLocationSource('GPS');
-      const { dateStr, timeStr, offsetHours, timeZoneName } = getDeviceTimeAndOffset();
+      const { dateStr, timeStr, offsetHours, timeZoneName } = getPlatformServices().deviceTime.getDeviceTimeAndOffset();
       const expectedOffset = getExpectedTimezoneOffsetFromCoords(lat, lon);
       const diff = Math.abs(offsetHours - expectedOffset);
 
       if (diff > 0.5) {
-        // Discrepancy detected between device timezone and GPS location
         setMismatchModal({
           isOpen: true,
           lat,
@@ -184,46 +183,31 @@ export const HeaderControls = React.memo<HeaderControlsProps>(({ observer, onCha
           locationOffset: expectedOffset,
           deviceTzName: timeZoneName,
         });
-
-        // Pre-populate with GPS coords, device clock, and device offset first
-        onChange({
-          ...observer,
-          lat,
-          lon,
-          date: dateStr,
-          time: timeStr,
-          timezone: offsetHours,
-        });
-        setIsAutoSynced(true);
-      } else {
-        // Normal matching timezone
-        onChange({
-          ...observer,
-          lat,
-          lon,
-          date: dateStr,
-          time: timeStr,
-          timezone: offsetHours,
-        });
-        setIsAutoSynced(true);
       }
+
+      onChange({
+        ...observer,
+        lat,
+        lon,
+        date: dateStr,
+        time: timeStr,
+        timezone: offsetHours,
+      });
+      setIsAutoSynced(true);
     };
 
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          setIsLocating(false);
-          processPosition(pos.coords.latitude, pos.coords.longitude);
-        },
-        () => {
-          setIsLocating(false);
-          alert("GPS location is unavailable or permission was denied. Enter coordinates manually.");
-        },
-        { timeout: 10000, enableHighAccuracy: true }
-      );
-    } else {
+    try {
+      const position = await getPlatformServices().geolocation.getCurrentPosition({
+        timeout: 10000,
+        enableHighAccuracy: true,
+      });
       setIsLocating(false);
-      alert("Geolocation is not supported by this browser.");
+      processPosition(position.latitude, position.longitude);
+    } catch (error) {
+      setIsLocating(false);
+      alert(error instanceof Error
+        ? error.message
+        : 'GPS location is unavailable or permission was denied. Enter coordinates manually.');
     }
   };
 

@@ -111,7 +111,7 @@ test('downloads lazy workspaces and opens them after a full offline restart', as
   await expect(page.getByRole('heading', { name: 'Offline Status' })).toBeVisible();
 });
 
-test('My Helm saves a deviation card and Compass Error uses it as the reference', async ({ page }) => {
+test('My Helm saves a deviation card and Compass Error uses it as the reference', async ({ page, context }) => {
   await openFreshApp(page);
   await openMyHelm(page);
   await page.getByRole('button', { name: /Deviation Cards/ }).click();
@@ -129,6 +129,24 @@ test('My Helm saves a deviation card and Compass Error uses it as the reference'
   ].join('\n'));
   await page.getByRole('button', { name: 'Save card' }).click();
 
+  // Compass is a lazy workspace. Load it once while online so this test checks
+  // offline use of an already-cached feature, rather than an uncached first visit.
+  await openNavigationTool(page, 'Compass Error');
+  await expect(page.getByRole('heading', { name: 'Quick Compass Error' })).toBeVisible();
+  await openMyHelm(page);
+
+  // A force-close/relaunch must not lose local user data. Re-open the saved
+  // card from the cached app shell while the browser context is offline.
+  await context.setOffline(true);
+  await page.reload();
+  // My Helm is the persisted workspace in this test. Verify the cached app
+  // shell has relaunched, without assuming the default Almanac tab is active.
+  await expect.poll(async () => (
+    await page.getByRole('navigation', { name: 'Mobile workspaces' }).isVisible()
+    || await page.getByRole('navigation', { name: 'Main workspaces' }).isVisible()
+  )).toBe(true);
+  await openMyHelm(page);
+  await page.getByRole('button', { name: /Deviation Cards/ }).click();
   await expect(page.getByRole('img', { name: 'Deviation curve for MV Test' }).first()).toBeVisible();
   const activeCard = page.locator('select[aria-label="Active ship deviation card"]');
   await expect(activeCard).toHaveValue(/.+/);

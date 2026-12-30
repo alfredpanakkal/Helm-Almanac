@@ -1,5 +1,6 @@
 import { ObserverPosition, PositionSource } from '../types';
 import { isValidObserverCoordinates, isValidUtcOffset, isValidDateString, isValidTimeString } from './inputValidation';
+import { getPlatformServices } from '../platform';
 import { loadSavedPositions, savePosition, deletePosition } from './localStore';
 
 export interface SavedWaypoint {
@@ -21,7 +22,7 @@ const STORAGE_KEYS = {
 
 export const loadCachedObserver = (): ObserverPosition | null => {
   try {
-    const data = localStorage.getItem(STORAGE_KEYS.OBSERVER);
+    const data = getPlatformServices().storage.getItem(STORAGE_KEYS.OBSERVER);
     if (!data) return null;
     const parsed = JSON.parse(data);
     if (isValidObserverCoordinates(parsed.lat, parsed.lon) && isValidUtcOffset(parsed.timezone) &&
@@ -36,7 +37,7 @@ export const loadCachedObserver = (): ObserverPosition | null => {
 
 export const saveCachedObserver = (observer: ObserverPosition): void => {
   try {
-    localStorage.setItem(STORAGE_KEYS.OBSERVER, JSON.stringify(observer));
+    getPlatformServices().storage.setItem(STORAGE_KEYS.OBSERVER, JSON.stringify(observer));
   } catch (e) {
     console.warn('Failed to save observer position to localStorage:', e);
   }
@@ -58,7 +59,7 @@ export const loadCachedWaypoints = (): SavedWaypoint[] => {
       }));
     }
 
-    const data = localStorage.getItem(STORAGE_KEYS.WAYPOINTS);
+    const data = getPlatformServices().storage.getItem(STORAGE_KEYS.WAYPOINTS);
     if (!data) return [];
     const waypoints = JSON.parse(data) as SavedWaypoint[];
     return Array.isArray(waypoints) ? waypoints.filter(wp =>
@@ -101,7 +102,7 @@ export const deleteWaypointFromCache = (id: string): SavedWaypoint[] => {
 
 export const loadCachedTab = (): string | null => {
   try {
-    return localStorage.getItem(STORAGE_KEYS.ACTIVE_TAB);
+    return getPlatformServices().storage.getItem(STORAGE_KEYS.ACTIVE_TAB);
   } catch (e) {
     return null;
   }
@@ -109,7 +110,7 @@ export const loadCachedTab = (): string | null => {
 
 export const saveCachedTab = (tab: string): void => {
   try {
-    localStorage.setItem(STORAGE_KEYS.ACTIVE_TAB, tab);
+    getPlatformServices().storage.setItem(STORAGE_KEYS.ACTIVE_TAB, tab);
   } catch (e) {
     // Ignore
   }

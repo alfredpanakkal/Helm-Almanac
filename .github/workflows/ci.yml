@@ -20,13 +20,13 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.4
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: Install project dependencies
@@ -71,7 +71,7 @@ jobs:
           bun run perf:lighthouse
       - name: Upload browser and Lighthouse reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: sight-calculation-validation-reports
           path: |
@@ -80,3 +80,72 @@ jobs:
             lighthouse-report/
           if-no-files-found: ignore
           retention-days: 14
+
+  android:
+    name: Android debug build
+    runs-on: ubuntu-24.04
+    needs: verify
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Set up Android SDK 37
+        shell: bash
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          else
+            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          fi
+          test -x "$SDKMANAGER"
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          set -o pipefail
+          AVAILABLE_PACKAGES="$("$SDKMANAGER" --list --channel=3)"
+          printf '%s\n' "$AVAILABLE_PACKAGES" | grep -E 'platforms;android-37' || true
+          PLATFORM_PACKAGE="$(printf '%s\n' "$AVAILABLE_PACKAGES" | awk -F'|' '$1 ~ /platforms;android-37/ { gsub(/^[[:space:]]+|[[:space:]]+$/, "", $1); print $1 }' | sort -V | tail -n 1)"
+          if [ -z "$PLATFORM_PACKAGE" ]; then
+            echo "Android API 37 preview package not found in SDK Manager channel 3."
+            exit 1
+          fi
+          echo "Installing $PLATFORM_PACKAGE"
+          "$SDKMANAGER" --install --channel=3 "$PLATFORM_PACKAGE"
+      - name: Install project dependencies
+        run: bun install --frozen-lockfile
+      - name: Build local web bundle and Android debug APK
+        run: bun run android:debug
+      - name: Run Android emulator smoke tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: cd android && ./gradlew :app:connectedDebugAndroidTest --no-daemon
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: helm-almanac-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7

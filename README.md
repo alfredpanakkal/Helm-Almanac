@@ -81,3 +81,7 @@ Helm Almanac is a calculation aid and learning reference. It is not a certified 
 ## Portfolio
 
 [Alfred Panakkal Jose](https://alfred.helmology.com)
+
+## Android development
+
+The Android project uses Capacitor and embeds the local Vite build. See [the Android build guide](docs/android/README.md) for the required toolchain and debug APK commands.

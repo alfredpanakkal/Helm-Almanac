@@ -15,6 +15,8 @@ import {
 } from './utils/storage';
 import { loadUserPreferences, subscribeToDataChanges } from './utils/localStore';
 import { restoreObserverFromCalculation } from './utils/calculationRestoration';
+import { getPlatformServices } from './platform';
+import { handleNativeBack } from './platform/backButton';
 
 const AlmanacTab = lazy(() =>
   import('./components/AlmanacTab').then(({ AlmanacTab }) => ({ default: AlmanacTab }))
@@ -118,6 +120,9 @@ export default function App() {
       const resolvedTheme = preference === 'system' ? (media.matches ? 'dark' : 'light') : preference;
       document.documentElement.dataset.theme = resolvedTheme;
       document.documentElement.style.colorScheme = resolvedTheme;
+      void getPlatformServices().systemBars.setStyle(resolvedTheme).catch(error => {
+        console.warn('[Platform] System bar theme could not be updated:', error);
+      });
     };
     applyTheme();
     media.addEventListener('change', applyTheme);
@@ -132,6 +137,40 @@ export default function App() {
       unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    void getPlatformServices().splashScreen.hide().catch(error => {
+      console.warn('[Platform] Splash screen could not be hidden:', error);
+    });
+  }, []);
+
+  useEffect(() => {
+    let disposed = false;
+    let unsubscribe = () => {};
+    void getPlatformServices().lifecycle.onBackButton(canGoBack => {
+      const activeElement = document.activeElement as HTMLElement | null;
+      return handleNativeBack(canGoBack, {
+        dialogOpen: Boolean(document.querySelector('[role="dialog"][aria-modal="true"]')),
+        activeElementTag: activeElement?.tagName,
+        closeDialog: () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
+        blurActiveElement: () => activeElement?.blur(),
+        goBack: () => window.history.back(),
+      });
+    }).then(removeListener => {
+      if (disposed) removeListener();
+      else unsubscribe = removeListener;
+    }).catch(error => console.warn('[Platform] Android Back handler could not be registered:', error));
+    return () => { disposed = true; unsubscribe(); };
+  }, []);
+
+  useEffect(() => getPlatformServices().lifecycle.onAppStateChange(active => {
+    if (!active) return;
+    window.dispatchEvent(new Event(navigator.onLine ? 'online' : 'offline'));
+    const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+    void getPlatformServices().systemBars.setStyle(theme).catch(error => {
+      console.warn('[Platform] System bars could not be refreshed on resume:', error);
+    });
+  }), []);
 
   const handleRestoreCalculation = (calculation: SavedCalculation) => {
     const inputs = calculation.inputParameters || {};
