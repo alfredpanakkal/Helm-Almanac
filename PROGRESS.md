@@ -911,3 +911,7 @@ No plan implementation task remains in the sole repository plan. The remaining w
 ### Phase 5 bootstrap attempt 3
 - The Android SDK manager and licence step now ran correctly, but the SDK repository reported `platforms;android-37` as unavailable. The Android 17/API 37 platform is not available in the runner's stable SDK repository.
 - Use Android 16/API 36 (stable) for this project: `compileSdkVersion=36`, `targetSdkVersion=36`, platform 36 and Build Tools 36.0.0. This avoids depending on an unavailable preview platform while retaining the Capacitor 9.2.1 toolchain. Revisit API 37 only when it is published as a stable SDK and required by the release policy.
+
+### Phase 5 launcher resource correction
+- Review of the generated adaptive-icon XML found it still referenced the template's omitted `@mipmap/ic_launcher_foreground` PNG. Repointed both adaptive and round icons to the project-owned vector `@drawable/ic_launcher_foreground`; the foreground now uses the existing Helm monogram SVG path and the background uses the local dark brand colour.
+- The Android debug build is the verification for resource resolution and AAPT compilation.
