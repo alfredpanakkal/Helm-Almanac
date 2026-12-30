@@ -120,7 +120,7 @@ jobs:
           set +o pipefail
           yes | "$SDKMANAGER" --licenses >/dev/null
           set -o pipefail
-          "$SDKMANAGER" --install "platforms;android-37"
+          "$SDKMANAGER" --install --channel=3 "platforms;android-37" "build-tools;37.0.0"
       - name: Install project dependencies
         run: bun install --frozen-lockfile
       - name: Build local web bundle and Android debug APK
