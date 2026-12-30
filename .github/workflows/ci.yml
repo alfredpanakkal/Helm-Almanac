@@ -85,7 +85,7 @@ jobs:
     name: Android debug build
     runs-on: ubuntu-24.04
     needs: verify
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -133,6 +133,15 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Build local web bundle and Android debug APK
         run: bun run android:debug
+      - name: Run Android emulator smoke tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: cd android && ./gradlew :app:connectedDebugAndroidTest --no-daemon
       - name: Upload Android debug APK
         uses: actions/upload-artifact@v6
         with:
