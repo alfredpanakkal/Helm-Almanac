@@ -89,7 +89,10 @@ describe('Capacitor native platform services', () => {
     const state = createDependencies({
       geolocation: {
         checkPermissions: async () => ({ location: 'denied', coarseLocation: 'prompt' }),
-        requestPermissions: async () => ({ location: 'denied', coarseLocation: 'granted' }),
+        requestPermissions: async () => {
+          state.calls.permissionRequests += 1;
+          return { location: 'denied', coarseLocation: 'granted' };
+        },
         getCurrentPosition: async (options: unknown) => {
           state.calls.positionCalls += 1;
           state.calls.positionOptions = options;
