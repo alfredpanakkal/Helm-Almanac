@@ -810,3 +810,48 @@ No plan implementation task remains in the sole repository plan. The remaining w
 - Exact-head CI run #52350674111 is queued/running. At the latest check, unit tests, TypeScript and production build had passed; browser-tool installation/Chromium setup was still in progress. Do not mark Phase 4 complete until offline/constrained-network browser tests and Lighthouse complete successfully.
 - Next: finish exact-head CI; then add/verify remaining lifecycle and service-worker recovery cases only where coverage gaps are demonstrated. Proceed to Phase 5 only after Phase 4 acceptance passes.
 - Constraints remain: local shell/checkout unavailable; no native Android project or installable APK/AAB exists yet. Physical device verification and signed release still require the relevant environment/device and owner-controlled signing credentials.
+
+## 2026-12-30 — Android migration takeover: Step 0 refresh
+
+### Plan authority
+- Execution plan: `docs/ANDROID-MIGRATION-PLAN.md` on `build/integration`.
+- This is the Android migration programme already tracked by draft PR #120 and is consistent with the existing single-PR delivery workflow.
+- `plan.md` on PR #121 is a separate sight-calculation plan. It is not part of this Android migration scope and is not being combined into this PR.
+- Preserve the plan's constraints: no calculation formula changes, no storage-key/schema changes, no backend or cloud sync, and no production/hosting changes.
+
+### Repository, branch and PR baseline
+- Repository: `alfredpanakkal/Helm-Almanac`; default branch: `main`.
+- `main`: `0f26e9d40f1eb3425fec20a2767f611c0641994a`.
+- `build/integration`: `7f1a797f308a60d417bc2691f62eecf925ac8453`, 14 commits ahead of `main`, 0 behind.
+- Existing PR #120 is the Android implementation PR, open and draft. Its head branch `build/android-capacitor-plan` is identical to `build/integration` at the baseline SHA. Reuse PR #120; do not create another implementation PR.
+- PR #121 is a separate documentation-only sight-calculation planning PR. Leave it untouched.
+- The CI workflow `.github/workflows/ci.yml` already runs on `pull_request`; no trigger change is needed.
+- Repository guidance: `AGENTS.md` and `README.md` read; `CLAUDE.md` is absent. Architecture, storage, Android plan, package scripts and CI workflow inspected.
+
+### Baseline checks
+- Package manager: Bun 1.4.4; CI Node.js 22.
+- Scripts: `bun run test`, `bun run lint` (TypeScript `tsc --noEmit`), `bun run build` (SEO check, TypeScript and Vite), `bun run test:e2e`, and `bun run perf:lighthouse`. There is no separate ESLint script.
+- Main CI run #946 on `0f26e9d`: dependency installation, unit tests, type-check, production build, offline/constrained-network Playwright and Lighthouse all passed.
+- Latest PR #120 CI run #959 on `7f1a797f`: dependency installation, unit tests, type-check and production build passed; Playwright failed 1 test (40 passed, 1 failed); Lighthouse was skipped because Playwright failed.
+- Failure: `e2e/offline.spec.ts`, “My Helm saves a deviation card and Compass Error uses it as the reference”. After switching offline and reloading, the test timed out waiting for the Compass Error button.
+- Initial diagnosis: the test loads My Helm, but does not visit the lazy-loaded Compass workspace before going offline. The service worker precaches the app shell and Almanac on first visit; other lazy features are deferred until visited or explicitly downloaded. This appears to be a test setup/coverage mismatch, not yet a confirmed production defect. Phase 4 must verify the feature is cached before asserting it works offline.
+- Local clone, dependency installation and local test/lint/build commands were not run because this runtime has no repository checkout/local shell. CI is the executable verification source; no local pass is claimed.
+- PR #121 CI #961 was still running during this audit; it is unrelated to the Android implementation baseline.
+
+### Phase status at refreshed takeover
+| Phase | Status | Evidence / remaining work |
+|---|---|---|
+| 0 — Baseline and repository reconnaissance | Done | This refreshed audit records the exact current branches, PRs, plan, scripts, CI workflow and baseline results. |
+| 1 — Calculation-core boundary and regression lock | Done | `tests/calculation-core-boundary.test.ts`; exact-head CI #52062652703 passed. No formulas changed. |
+| 2 — Platform services and data compatibility | Done | Web platform ports/adapters and backup/storage compatibility tests; exact-head CI #52064353258 passed. |
+| 3 — Mobile web and accessibility | Done | Responsive/theme/accessibility audit; exact-head CI #52064933380 passed. |
+| 4 — Offline and lifecycle reliability | Partial | CI #959 has one E2E failure described above. Verify cached lazy-feature offline behaviour, update activation, failed installation/recovery and saved-data preservation; Android packaged-bundle checks remain dependent on Phase 5. |
+| 5 — Capacitor and Android project | Not started | No Capacitor packages/configuration or `android/` project exists at baseline. |
+| 6 — Native Android integration | Not started | Native adapters/plugins and app lifecycle/back/file/share integration remain. |
+| 7 — Device verification | Not started | Emulator/physical-device evidence remains required. |
+| 8 — Release engineering | Not started | Release AAB/signature verification remains; no signing credentials are available in this runtime. |
+
+### Step 0 outcome
+- Step 0 is complete. Resume at Phase 4, the first phase not marked Done.
+- No application source, user data, production deployment, hosting setting, domain, environment variable or secret was changed during this refreshed audit.
+- Next action: make the existing offline regression test establish that Compass Error has been loaded/cached while online before testing its use after offline relaunch. Keep the test's offline persistence assertions intact.
