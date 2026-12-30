@@ -264,7 +264,7 @@ This estimate excludes Play Store review time, account setup, and any unexpected
 - [x] Phase 3 — Mobile web and accessibility
 - [ ] Phase 4 — Offline and lifecycle reliability
 - [x] Phase 5 — Capacitor and Android project
-- [ ] Phase 6 — Native Android integration
+- [x] Phase 6 — Native Android integration
 - [ ] Phase 7 — Device verification
 - [ ] Phase 8 — Release engineering
 
@@ -320,3 +320,15 @@ This estimate excludes Play Store review time, account setup, and any unexpected
 - Provisional application ID: com.helmology.almanac; owner confirmation is required before public release.
 - Android OS backup is disabled; existing user-controlled backup/import remains unchanged.
 - No signing key or release credential is committed. No production deploy or hosting configuration was changed.
+
+
+## Phase 6 completion evidence
+
+- Implemented the Capacitor-native adapter in `src/platform/capacitor.ts` and the native plugin binding in `src/platform/native.ts`. Native services are registered only when `Capacitor.isNativePlatform()` is true; browser services remain the default.
+- Geolocation requests permission only when the user invokes Get GPS. Both precise and approximate grants are accepted; denial returns a clear manual-coordinate fallback and does not block other app features.
+- Backup import continues to use the existing HTML file input and the shared backup validation/restore path. On Android, the native file chooser supplies the file; backup export writes the existing serialized backup to the app cache and opens the native share sheet. No backup format or storage key changed.
+- Native sharing uses the official Share plugin. SystemBars maps the resolved app theme to the appropriate icon contrast, and the splash screen is hidden after React mounts.
+- Android Back priority is: blur an active form control, close an open modal dialog, navigate WebView history, then minimize the app at the root. App foreground/background events are wired to the existing lifecycle port, with listener cleanup on unmount.
+- Added `tests/capacitor-platform.test.ts` covering approximate/precise/denied location permissions, position options, backup cache write and share handoff, native sharing, SystemBars theme mapping, splash dismissal, back-button routing, app-state listener cleanup and back priority.
+- Exact-head CI #983 on `c9be052adf60b6c01390b63a79486afdb45d91d7` passed: 622 unit tests, TypeScript, production/SEO build, all 41 Playwright offline/constrained-network tests, Lighthouse assertions and Android debug APK build. Cloudflare preview build also passed for the same head.
+- Outcome: Phase 6 implementation and automated verification complete. Phase 7 must still verify these flows on an emulator and physical Android device; automated adapter tests are not a substitute for device testing.
