@@ -110,3 +110,8 @@ Phase 4's remaining Android offline relaunch check is deferred until the emulato
 - Physical Android device verification is not available in this runtime. Provide the debug APK for owner testing and use an emulator CI job if supported.
 - Confirm the provisional application ID before public release.
 - Release signing and Play Store publishing require owner-provided credentials/approval. No release signing or publishing will be attempted without them.
+
+
+### Phase 6 — native adapter test-first checkpoint
+- Added the native adapter contract tests before implementation. They specify foreground/approximate location permission handling, backup cache export and native sharing, back-button/minimize behavior, app-state listener cleanup, SystemBars theme mapping and splash dismissal.
+- This is the intentional red-test checkpoint: the adapter module does not exist yet, so the CI unit-test import is expected to fail until the next implementation commit. No production code has been changed in this checkpoint.
