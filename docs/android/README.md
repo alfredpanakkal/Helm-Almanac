@@ -5,7 +5,7 @@
 - Node.js 24 or newer (required by Capacitor 9).
 - Bun 1.4.4.
 - JDK 21.
-- Android SDK Platform 37 and Build Tools 37.0.0.
+- Android SDK Platform 36 and Build Tools 36.0.0.
 - Android Studio 2026.1.4 or newer.
 
 ## Build a debug APK
@@ -41,7 +41,7 @@ Always run `android:sync` after changing web dependencies, Capacitor plugins, or
 - Display name: **Helm Almanac**.
 - Provisional application ID: `com.helmology.almanac`. Confirm this before a public release; changing it after publication creates a different Android application.
 - Minimum Android SDK: 26.
-- Compile/target SDK: 37.
+- Compile/target SDK: 36.
 - Orientation is not locked; portrait and landscape are supported.
 - Android system auto-backup is disabled. Use the app's own backup export/import workflow for user-controlled backups.
 

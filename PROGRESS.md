@@ -883,7 +883,7 @@ No plan implementation task remains in the sole repository plan. The remaining w
 
 ### Toolchain decision
 - Selected Capacitor **9.2.1**, matching the official `ionic-team/capacitor` tag `9.2.1`.
-- Capacitor 9 requires Node.js 24+; Android template uses JDK 21, Gradle 9.8.2, Android Gradle Plugin 9.4.1, compile/target SDK 37, and min SDK 26.
+- Capacitor 9 requires Node.js 24+; Android template uses JDK 21, Gradle 9.8.2, Android Gradle Plugin 9.4.1, compile/target SDK 36, and min SDK 26.
 - Android CI uses Node 24 and Java 21. Existing web verification remains on Node 22 to isolate the toolchain change.
 - References: https://capacitorjs.com/docs/updating/9-0 and https://capacitorjs.com/docs/android.
 - Provisional Android application ID: `com.helmology.almanac`, derived from the project's owned `helmology.com` domain. This must be confirmed before a public release; no Play Store release will be performed in this PR.
@@ -907,3 +907,7 @@ No plan implementation task remains in the sole repository plan. The remaining w
 - The Android SDK setup action was removed, but the replacement licence-acceptance pipeline failed: the runner uses `set -o pipefail`, and `yes` receives SIGPIPE after `sdkmanager --licenses` has accepted the available licences and closes stdin. The shell treated that expected broken pipe as a failure; SDK package installation and Android compilation did not run.
 - The same commit's Cloudflare Workers build also failed at `bun install --frozen-lockfile`, exactly because `package.json` now includes Capacitor packages while `bun.lock` is intentionally awaiting regeneration. Cloudflare logs confirm the lock mismatch; no Worker deployment was created.
 - Corrective action: disable `pipefail` only around the licence-acceptance pipeline, restore it immediately afterward, and upgrade the Android workflow actions to their Node 24-compatible v5 releases. Keep the frozen lockfile check in the final CI unchanged.
+
+### Phase 5 bootstrap attempt 3
+- The Android SDK manager and licence step now ran correctly, but the SDK repository reported `platforms;android-37` as unavailable. The Android 17/API 37 platform is not available in the runner's stable SDK repository.
+- Use Android 16/API 36 (stable) for this project: `compileSdkVersion=36`, `targetSdkVersion=36`, platform 36 and Build Tools 36.0.0. This avoids depending on an unavailable preview platform while retaining the Capacitor 9.2.1 toolchain. Revisit API 37 only when it is published as a stable SDK and required by the release policy.
