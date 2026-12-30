@@ -332,3 +332,10 @@ This estimate excludes Play Store review time, account setup, and any unexpected
 - Added `tests/capacitor-platform.test.ts` covering approximate/precise/denied location permissions, position options, backup cache write and share handoff, native sharing, SystemBars theme mapping, splash dismissal, back-button routing, app-state listener cleanup and back priority.
 - Exact-head CI #983 on `c9be052adf60b6c01390b63a79486afdb45d91d7` passed: 622 unit tests, TypeScript, production/SEO build, all 41 Playwright offline/constrained-network tests, Lighthouse assertions and Android debug APK build. Cloudflare preview build also passed for the same head.
 - Outcome: Phase 6 implementation and automated verification complete. Phase 7 must still verify these flows on an emulator and physical Android device; automated adapter tests are not a substitute for device testing.
+
+
+## Phase 7 — emulator smoke-test preparation
+
+- Replaced the generated placeholder Android instrumentation test, which asserted the unrelated package ID `com.getcapacitor.app`, with project-specific checks for `com.helmology.almanac` and successful mounting of the packaged React application inside the Capacitor WebView.
+- Added an Android emulator CI step using an API 36 Google APIs x86_64 emulator to run `:app:connectedDebugAndroidTest` after the debug APK build. The Android compile SDK remains API 37; the runtime emulator uses API 36.
+- This is automation preparation only. Phase 7 remains incomplete until the emulator instrumentation job passes and a physical Android device test report is recorded.
