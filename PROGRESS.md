@@ -921,3 +921,8 @@ No plan implementation task remains in the sole repository plan. The remaining w
 - The build failed because the Capacitor 9.2.1 template pins `androidx.core:core:1.19.1`, whose AAR metadata requires compile SDK 37. The available stable runner SDK is API 36.
 - The official AndroidX Core release notes identify Core 1.17.0 as compatible with compile SDK 36. Pin `androidxCoreVersion` to 1.17.0 while retaining the rest of the Capacitor 9.2.1 toolchain. This is a compatibility pin, not a test or validation reduction.
 - Bun 1.4.4 successfully generated the updated `bun.lock`. Capacitor sync also generated `android/capacitor.settings.gradle` and `android/app/capacitor.build.gradle`; these are being committed so a clean checkout has the native Gradle integration files.
+
+### Phase 5 Android icon verification and correction
+- The Android debug build succeeded on API 36, but AAPT2 emitted `string too large to encode using UTF-8` while compiling the 60 KB SVG path embedded as a VectorDrawable. The APK build alone therefore did not prove that the launcher foreground was preserved.
+- Replaced the oversized VectorDrawable with the repository-owned transparent `public/branding/monogram-white.png` (512×512 RGBA) in `mipmap-xxxhdpi`. Adaptive and round launcher icons and the splash layer now reference this bitmap resource.
+- Removed the oversized vector resource to eliminate the AAPT2 warning. Rebuild and inspect the final Android package after this change.
