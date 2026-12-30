@@ -855,3 +855,18 @@ No plan implementation task remains in the sole repository plan. The remaining w
 - Step 0 is complete. Resume at Phase 4, the first phase not marked Done.
 - No application source, user data, production deployment, hosting setting, domain, environment variable or secret was changed during this refreshed audit.
 - Next action: make the existing offline regression test establish that Compass Error has been loaded/cached while online before testing its use after offline relaunch. Keep the test's offline persistence assertions intact.
+
+## 2026-12-30 — Phase 4 browser offline/lifecycle verification
+
+- Phase 4 browser-side implementation checkpoint: complete; overall Phase 4 remains **Partial** until Android packaged-bundle and native lifecycle checks become possible in Phases 5 and 6.
+- Changed `e2e/offline.spec.ts` so the deviation-card persistence test opens Compass Error while online before switching offline. This makes the test's precondition explicit: it verifies an already-cached lazy feature offline, rather than assuming an unvisited lazy chunk is available.
+- This is a test setup correction supported by the service-worker design: first visit precaches the app shell and Almanac; other lazy chunks are cached when visited or explicitly downloaded.
+- The test continues to reload offline, reopen My Helm, verify the saved deviation card, and verify Compass Error uses the persisted card.
+- Existing service-worker unit tests cover shell/Almanac precache, deferred lazy assets, explicit full-feature prefetch, pause/resume, failed-download retry, failed shell/required-asset installation retaining the prior cache, explicit update activation, first-request runtime caching, and exclusion of JSON/API/navigation documents.
+- Existing offline-status tests cover service-worker controller changes and reload after an update.
+- Commit: `fdd1c5bade54ff2ddc2e5d8c2adb2019dcd2a7ca` (`Phase 4: cache Compass before offline persistence check`).
+- Exact-head CI run #963: passed. Unit tests passed; TypeScript type-check passed; production build passed; Playwright passed **41/41**; Lighthouse mobile audit and configured assertions passed; reports uploaded as artifact `sight-calculation-validation-reports`.
+- Vercel preview for the exact commit was `READY`: `helmalmanac-git-build-android-capacitor-plan-helm-alpha.vercel.app`. Interactive Firecrawl browser session timed out before page interaction; this is not counted as manual preview verification. CI Playwright remains the browser evidence.
+- Cloudflare preview status comment still referenced the prior commit `7f1a797`; no current Cloudflare preview for `fdd1c5b` was confirmed at this checkpoint.
+- No service-worker source, calculation formula, storage key, backup schema, or production setting changed.
+- Next: proceed to Phase 5 (Capacitor/Android project). Revisit the Android-specific Phase 4 checks after the packaged project and native lifecycle integration exist.
