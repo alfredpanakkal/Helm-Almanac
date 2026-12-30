@@ -915,3 +915,9 @@ No plan implementation task remains in the sole repository plan. The remaining w
 ### Phase 5 launcher resource correction
 - Review of the generated adaptive-icon XML found it still referenced the template's omitted `@mipmap/ic_launcher_foreground` PNG. Repointed both adaptive and round icons to the project-owned vector `@drawable/ic_launcher_foreground`; the foreground now uses the existing Helm monogram SVG path and the background uses the local dark brand colour.
 - The Android debug build is the verification for resource resolution and AAPT compilation.
+
+### Phase 5 bootstrap attempt 4 — local bundle verified; dependency metadata issue isolated
+- The API 36 bootstrap reached dependency installation, Vite production build, `cap sync android`, the local-bundle verification script, Android resource processing and Gradle dependency metadata checks.
+- The build failed because the Capacitor 9.2.1 template pins `androidx.core:core:1.19.1`, whose AAR metadata requires compile SDK 37. The available stable runner SDK is API 36.
+- The official AndroidX Core release notes identify Core 1.17.0 as compatible with compile SDK 36. Pin `androidxCoreVersion` to 1.17.0 while retaining the rest of the Capacitor 9.2.1 toolchain. This is a compatibility pin, not a test or validation reduction.
+- Bun 1.4.4 successfully generated the updated `bun.lock`. Capacitor sync also generated `android/capacitor.settings.gradle` and `android/app/capacitor.build.gradle`; these are being committed so a clean checkout has the native Gradle integration files.
