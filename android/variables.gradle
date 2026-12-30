@@ -1,3 +1,4 @@
+// Capacitor 9 and its AndroidX dependencies require Android 17 (API 37).
 ext {
     minSdkVersion = 26
     compileSdkVersion = 37
