@@ -1,36 +1,44 @@
 # Helm Almanac — Sight Calculation Accuracy and Clarity Plan
 
-**Status:** Proposed implementation plan  
-**Delivery:** One implementation branch and one pull request  
-**Target:** `main`  
-**Scope:** Existing celestial sight-calculation workflows, their calculation foundations, validation and user-facing working.
+**Status:** Revised proposal; implementation has not started  
+**Planning PR:** #121  
+**Delivery:** Three independently reviewable implementation PRs, in sequence  
+**Target branch:** `main`  
+**Primary constraint:** Correctness and independent verification take priority over presentation.
 
 ## 1. Objective
 
-Improve the reliability, traceability and educational clarity of existing Helm Almanac sight calculations without introducing unnecessary architectural changes.
+Correct known sight-calculation defects, establish broader independent verification, and then improve the explanation of verified calculations.
 
 The work must:
 
-1. Verify calculations against independent reference data and methods.
-2. Correct only demonstrated mathematical, numerical or data-handling defects.
-3. Improve astronomical coordinate and time handling where validation identifies a limitation.
-4. Explain each calculation step, formula, unit, sign and correction.
-5. Make uncertainty, ambiguity and data limitations visible.
-6. Preserve the local-first, offline-capable architecture and existing user data.
-7. Deliver all implementation work through this single PR.
+1. Reproduce and fix the already reported defects rather than treating them as hypothetical audit targets.
+2. Add regression tests that fail against the current implementation before each correction.
+3. Compare results against genuinely independent references, not tests that merely repeat current application outputs.
+4. Calculate date-appropriate stellar positions, including proper motion, for the observation date.
+5. Verify the complete compass-error workflow, including amplitude, azimuth error and deviation.
+6. Preserve the existing astronomy engine, local-first architecture, offline operation and saved user data.
+7. Separate fixes, wider verification and explanatory UI into three PRs so each change can be reviewed, tested, reverted and released independently.
 
 This is not a general redesign or a replacement of the astronomy engine.
 
 ## 2. Repository baseline and existing foundations
 
-Before implementation, re-confirm the latest `main` commit and rerun the baseline checks. The plan should build on the existing implementation rather than duplicate it.
+Before each PR:
 
-Existing foundations include:
+- Reconfirm the latest `main` SHA and the target PR head.
+- Inspect the actual current source, tests and relevant documentation.
+- Run the relevant baseline tests and record their results.
+- Reconcile existing contracts and earlier audits with current code.
+- Identify the smallest code path responsible for each finding.
+
+Existing foundations to inspect include:
 
 - Shared sight-correction types and correction engine under `src/utils/sightCalculations/`.
 - US and UK correction workflows.
 - Intercept, longitude-by-chronometer, meridian-passage, ex-meridian and reverse calculation modules.
 - Existing correction, atmospheric, reference and round-trip validation tests.
+- Existing astronomy utilities and star catalogue.
 - Sight-calculation documentation under `docs/sight-calculation/`.
 
 Relevant existing documents include:
@@ -41,134 +49,147 @@ Relevant existing documents include:
 - `docs/sight-calculation/VALIDATION-GUIDE.md`
 - `docs/sight-calculation/WORKED-EXAMPLES.md`
 
-Review these files during F0 and reconcile them with the actual current code. Do not treat an older audit as proof that a current code path is correct.
+Do not assume an existing test or audit is correct merely because it passes. Check the source and the independence of its expected values.
 
-## 3. Scope
+## 3. Delivery strategy — three PRs
 
-### Included
+Do not combine all work into one implementation PR. Each PR has its own scope, acceptance gate and rollback boundary.
 
-- Independent validation of supported existing sight calculations.
-- Celestial coordinate, ephemeris and time-conversion accuracy review.
-- Sextant altitude corrections and US/UK convention verification.
-- Forward and reverse calculation consistency.
-- Precision, rounding, units, signs, boundary and ambiguity handling.
-- Calculation worksheets with formulas and substituted values.
-- Plain-language explanations and lightweight educational diagrams.
-- Provenance, limitations and calculation-quality warnings.
-- Automated regression tests and documentation updates.
-- Mobile, accessibility, theme, persistence and offline regression checks.
+### PR 1 — Fix known calculation defects
 
-### Excluded
+**Suggested branch:** `fix/known-sight-calculation-defects`  
+**Suggested title:** `Fix known star, lunar and time calculation defects`
 
-- New Great Circle Sailing or Composite Sailing calculators.
-- A full historical Nautical Almanac database.
-- Replacing the current astronomy engine.
-- Major navigation-app redesign.
-- Mandatory network services or cloud calculation dependencies.
-- Unrelated calculator, SEO, branding or content changes.
-- Broad saved-data migrations.
+This PR is deliberately narrow. It fixes the already reported defects and adds a regression test for each one.
 
-If a new data source or algorithm is considered, first demonstrate why the current implementation cannot meet the required accuracy. Verify licensing and redistribution rights before adding datasets.
+#### 1.1 Fixed 2026 star data and date-dependent stellar positions
 
-## 4. Phased implementation
+- Inspect the current star catalogue, its epoch, coordinate convention, source and date handling.
+- Correct the fixed 2026 star data where the current catalogue values are demonstrated to be wrong.
+- Do not treat a fixed 2026 catalogue as valid for every observation date.
+- Calculate each star's position for the entered observation date using the catalogue epoch and proper-motion data, with the appropriate coordinate propagation and date conversion.
+- Confirm whether the astronomy engine expects mean-of-date, apparent-of-date or another coordinate representation, and apply transformations consistently.
+- Preserve sufficient precision internally; round only for display or comparison with a printed reference.
+- If required catalogue metadata is unavailable, identify the affected entry and resolve the data gap. Do not silently invent an epoch or proper motion.
 
-### F0 — Baseline, repository reconnaissance and scope lock
+#### 1.2 Elnath reference and regression test
 
-**Tasks**
+- Re-examine the existing Elnath test. Its expected SHA of **278°08′** matches the reported incorrect application value and is therefore not an independent reference.
+- Establish the correct reference independently before changing the expected value. The reported Air Almanac value is **278°00′**; verify its date, convention and printed precision before using it as a fixture.
+- Add a regression test that fails against the current incorrect value and passes against the independently verified value.
+- Ensure the test does not derive its expected value from the same catalogue or calculation function being tested.
 
-- Confirm current `main` SHA and inspect the actual current source, tests and documentation.
-- Map each supported sight method to its calculation module, input contract, outputs and test coverage.
-- Record current outputs for representative reference cases before changing code.
-- Identify duplicated calculations, unit conversions, sign conventions and rounding points.
-- Review the existing correction engine and automatic-value lifecycle.
-- Review saved calculation inputs, result snapshots and restore behaviour.
-- Identify current gaps and classify them as confirmed defect, validation gap, usability gap or unsupported feature.
+#### 1.3 US Moon augmentation counted twice
 
-**Deliverables**
+- Trace the US correction workflow and identify where lunar augmentation is applied.
+- Confirm the duplicate application with a reproducible case and independent reference.
+- Apply augmentation exactly once in the correct stage of the correction sequence.
+- Add a regression test that fails before the fix and verifies the corrected result and correction ledger.
 
-- Updated baseline and calculation inventory in `docs/sight-calculation/`.
-- Prioritised findings register.
-- Baseline test and build results.
+#### 1.4 Time truncation
 
-**Gate:** no formula changes until an issue is supported by a reproducible failing case or a clearly demonstrated mathematical defect.
+- Trace time input parsing, intermediate conversions, Julian-date/time-scale handling and display formatting.
+- Identify where fractional seconds or other required precision are truncated before the calculation is complete.
+- Preserve full practical precision through calculation stages; round only at documented boundaries.
+- Add tests around the truncation point, including values immediately on either side of a boundary and a date rollover case where relevant.
 
-### F1 — Independent verification framework
+#### 1.5 Visible-horizon amplitude
 
-**Tasks**
+- Inspect the amplitude calculation and its horizon assumptions.
+- Verify the visible-horizon treatment against the applicable method and an independent reference.
+- Correct the calculation where the current implementation uses an inappropriate horizon assumption or omits a required adjustment.
+- Add tests that distinguish visible-horizon amplitude from any other supported horizon or altitude convention. Document the convention in the result.
 
-- Create a consistent test-fixture format containing inputs, expected outputs, units, provenance, method and tolerance.
-- Validate representative cases for:
-  - Sun, Moon, stars and supported planets.
-  - Meridian altitude and passage.
-  - Longitude by chronometer.
-  - Intercept method.
-  - Ex-meridian method.
-  - Sextant altitude corrections.
-  - US and UK correction conventions.
-  - Forward and reverse workflows.
-- Use independent analytical calculations or trusted external references where available.
-- Avoid calling two implementations independent when both rely on the same astronomy engine or source data.
-- Record the reason for each tolerance; do not use one arbitrary tolerance for every output.
-- Separate source-data disagreement, algorithm disagreement, interpolation differences and display rounding.
+#### PR 1 acceptance gate
 
-**Fixture policy**
+- Every listed defect has a reproducible failing test from the pre-fix implementation.
+- Every corrected result is supported by an independent reference or derivation.
+- The Elnath fixture is not copied from the current application output.
+- Star positions use the observation date and proper motion where the source data supports it.
+- No unrelated calculation or UI changes are included.
+- Relevant tests, TypeScript checks and production build pass on the latest PR head.
+- The PR description records before/after values, reference provenance, tolerances and test evidence.
 
-- Use public-domain, openly licensed or independently generated data in committed fixtures.
-- Do not commit copyrighted textbook tables or identifying source-derived text without permission.
-- Keep private textbook verification material outside the public repository.
-- Preserve exact reference provenance in internal audit notes where legally appropriate.
+### PR 2 — Wider independent verification and compass-error coverage
 
-**Deliverables**
+**Suggested branch:** `test/sight-calculation-independent-verification`  
+**Suggested title:** `Expand independent sight and compass-error verification`
 
-- Automated independent-reference test suite.
-- Reference-case register with tolerances and pass/fail status.
-- Reproducible discrepancy reports.
+This PR broadens the validation framework after the known defects have been corrected and merged.
 
-### F2 — Astronomical coordinates and time accuracy
+#### 2.1 Independent fixture framework
 
-**Tasks**
+Each reference fixture must record:
 
-1. Audit UTC input, chronometer correction, date rollover and Julian-date conversion.
-2. Audit time-scale assumptions and conversion requirements for the astronomy engine.
-3. Verify GHA, LHA, SHA and declination conventions, including angle normalisation.
-4. Verify whether returned coordinates are mean-of-date, apparent-of-date or catalogue-epoch values.
-5. Review star catalogue epoch, proper motion and coordinate propagation.
-6. Validate Sun, Moon and planet positions against independent ephemeris references.
-7. Check geocentric versus topocentric quantities and where parallax is applied.
-8. Document the model's supported date range and known accuracy limitations.
+- Method and calculation convention.
+- Input values and units.
+- Expected output and units.
+- Reference source, edition/date and relevant page/table or public URL where legally appropriate.
+- Whether the reference is independent of the application engine and catalogue.
+- Comparison tolerance and why that tolerance is appropriate.
+- Any assumptions, interpolation or printed-value limitations.
 
-**Rules**
+Do not call two calculations independent if they share the same underlying astronomy engine, catalogue or copied expected values.
 
-- Never silently treat catalogue-epoch coordinates as current-of-date coordinates.
-- Do not invent an epoch for catalogue entries whose epoch is unknown.
-- Mark approximate or unpropagated coordinates as approximate and prevent them from being presented as precision-grade results without an explicit teaching-only override.
-- Do not add a large historical dataset or a new astronomy dependency unless a failing validation case proves it is needed.
-- Keep the application usable offline.
+#### 2.2 Required calculation coverage
 
-**Deliverables**
+Verify supported methods and workflows, including:
 
-- Corrected coordinate/time handling only where proven necessary.
-- Coordinate provenance and precision metadata.
-- Tests for historical dates, date boundaries and supported bodies.
+- Sun, Moon, stars and supported planets.
+- Meridian altitude and passage.
+- Longitude by chronometer.
+- Intercept method.
+- Ex-meridian method.
+- Sextant altitude corrections.
+- US and UK correction conventions.
+- Forward and reverse workflows.
+- Amplitude and compass-error calculations.
 
-### F3 — Calculation-engine and numerical audit
+#### 2.3 Compass error and amplitude
 
-Audit and improve the existing calculation paths.
+Explicitly include the full chain and its conventions:
 
-| Area | Required checks |
-|---|---|
-| Sextant corrections | Index correction, dip, refraction, parallax, semidiameter, lunar augmentation and correction order |
-| Meridian methods | Upper/lower transit, latitude, longitude and applicable assumptions |
-| Intercept | Hc, Ho, azimuth, intercept magnitude and towards/away direction |
-| Longitude by chronometer | Both inverse-trigonometric branches and meridian-side selection |
-| Ex-meridian | Formula validity, sign, limiting cases and method applicability |
-| Reverse calculations | Multiple solutions, branch selection and forward/reverse consistency |
-| Angular operations | Normalisation, wrap-around, sign and trigonometric domain safety |
-| Precision | Intermediate precision, final rounding and displayed units |
+- **Amplitude:** calculate and verify amplitude using the correct visible-horizon convention and the applicable body/observation assumptions.
+- **True azimuth:** verify the calculated true azimuth and its reference direction.
+- **Azimuth error:** verify the signed angular difference between the observed/referenced compass bearing and true azimuth, using a clearly stated sign convention and correct angular wrap-around.
+- **Deviation:** verify the applied deviation value and its sign convention.
+- **Compass error:** verify the relationship between deviation and variation, including east/west signs and the conversion to the required compass correction.
+- Test both east and west cases, angle wrap-around near 0°/360°, and limiting cases where the method is not applicable.
 
-Add boundary and stress cases for:
+Do not collapse amplitude, azimuth error, deviation and compass error into one ambiguous field. State which quantities are observed, calculated, entered or derived.
+
+#### 2.4 Date, time and astronomical data
+
+- Verify stellar positions across dates, including proper motion and epoch handling.
+- Verify SHA and declination against independent almanac references.
+- Verify GHA/LHA and date rollover.
+- Verify Sun, Moon and planet positions against independent ephemeris references.
+- Check geocentric/topocentric quantities and where parallax is applied.
+- Include historical and future dates only within the supported accuracy of the selected data and model.
+
+#### 2.5 Tolerances — define before running comparisons
+
+Use the reference's precision and the calculation's purpose. Do not choose tolerances after seeing the result.
+
+Initial comparison policy:
+
+| Quantity | Initial tolerance / rule | Reason |
+|---|---:|---|
+| Printed almanac SHA | ±1′ | Compare at the almanac's stated printed precision. |
+| Printed almanac declination | ±1′ | Compare at the almanac's stated printed precision. |
+| Values printed to a different resolution | Half of the last printed unit, unless the source specifies another rounding rule | Avoid claiming precision the reference does not provide. |
+| Derived angles and corrections | Set per method from the independent reference's precision and documented algorithm | No universal tolerance is valid for every method. |
+| Exact sign, branch, direction and convention | Exact agreement | A sign or branch mismatch is not a rounding difference. |
+| Internal round-trip consistency | Set a numerical threshold from the solver's precision and conditioning; report separately from external accuracy | Self-consistency is not independent accuracy. |
+
+Before accepting a fixture, document the exact rounding convention and whether the reference is rounded, truncated or interpolated. If the almanac precision is insufficient to distinguish two implementations, mark the case inconclusive rather than widening the tolerance silently.
+
+#### 2.6 Boundary and stress coverage
+
+Include:
 
 - Low altitudes and refraction-sensitive observations.
+- Visible-horizon and other supported horizon assumptions.
 - Near-zenith observations and unstable azimuth.
 - High latitudes and polar singularities.
 - Angles close to 0°, 180° and 360°.
@@ -176,35 +197,31 @@ Add boundary and stress cases for:
 - Both lunar limbs and centre observations.
 - Atmospheric input boundaries and missing inputs.
 - Large intercepts and multiple inverse solutions.
+- Compass-error sign combinations and wrap-around.
 
-**Precision policy**
+#### PR 2 acceptance gate
 
-- Retain full practical floating-point precision internally.
-- Round only at explicitly defined output or presentation boundaries.
-- Do not round intermediate values merely to imitate a printed table.
-- Keep calculation precision and display precision separate.
-- Document the expected rounding convention for each method.
+- Every fixture has traceable provenance and a justified tolerance.
+- All required compass-error quantities and sign conventions are covered.
+- Star-date propagation and almanac comparisons are tested independently.
+- Reference disagreements are classified as data, algorithm, interpolation, convention or display-rounding differences.
+- Unsupported and inconclusive cases are labelled honestly.
+- Tests and build pass on the latest PR head.
 
-**Correction policy**
+### PR 3 — Calculation worksheets and original diagrams
 
-- Keep US and UK correction paths distinct where their rules differ.
-- Prevent duplicate refraction, parallax or semidiameter corrections.
-- Preserve correction provenance and signed values.
-- Do not alter a correction sequence unless an independent case demonstrates the need.
+**Suggested branch:** `feat/sight-calculation-worksheets`  
+**Suggested title:** `Add transparent sight calculation worksheets and diagrams`
 
-**Deliverables**
+Only after PR 1 and PR 2 are merged should explanatory UI work begin. The worksheet must explain the verified calculation; it must not become a second implementation of it.
 
-- Surgical fixes for confirmed defects.
-- Regression tests for every corrected defect.
-- Explicit warnings for invalid, ambiguous or unstable cases.
+#### 3.1 Calculation worksheets
 
-### F4 — Transparent calculation worksheets
+Reuse existing types and calculation outputs wherever possible.
 
-Create or extend a shared presentation model for calculation steps, reusing existing types where possible.
+For each supported workflow, show:
 
-Each supported workflow should expose:
-
-- Inputs and their units.
+- Inputs and units.
 - Formula used.
 - Values substituted into the formula.
 - Intermediate result and unit.
@@ -219,19 +236,11 @@ Provide three levels of detail:
 2. **Working:** ordered steps with substituted values and short explanations.
 3. **Technical details:** full-precision values, formulas, provenance, model assumptions and warnings.
 
-Use consistent terminology and explain terms such as GHA, LHA, SHA, Hs, Ha, Ho, Hc, dip, refraction, parallax and intercept.
+Displayed working must come from the same solver execution and intermediate values as the actual result. Do not independently recalculate display-only values or hardcode live worksheet values.
 
-**Important:** displayed working must be generated from the same calculation result and intermediate values as the actual solver. Do not independently recalculate display-only values or hardcode example values into live worksheets.
+#### 3.2 Original SVG diagrams
 
-**Deliverables**
-
-- Reusable calculation-step presentation model.
-- Clear worksheets for supported sight methods.
-- Accessible labels, units and explanations.
-
-### F5 — Visual explanations and usability
-
-Add only visuals that materially improve understanding.
+Create original project-owned SVG diagrams. Do not paste or hotlink the four externally supplied images or other images with unknown licences.
 
 Potential diagrams:
 
@@ -239,72 +248,38 @@ Potential diagrams:
 - Sextant corrections: Hs, Ha, Ho and correction sequence.
 - Celestial geometry: GHA, LHA, declination and observer position.
 - Meridian passage: upper/lower transit and latitude relationship.
+- Amplitude and compass error: horizon, body bearing, true azimuth, compass bearing, variation and deviation with explicit sign conventions.
 
 Requirements:
 
-- Prefer lightweight SVG or existing project visualisation components.
-- Keep diagrams responsive and legible on mobile.
-- Use the actual calculation values when rendering a live diagram.
+- Draw diagrams from original geometry and project-authored labels.
+- Use live calculation values when rendering a live diagram.
+- Keep SVGs local, lightweight and offline-compatible.
+- Make them responsive and legible on mobile.
 - Provide text alternatives and accessible descriptions.
-- Do not rely on external images or network requests.
-- Ensure diagrams do not obscure the numerical answer or working.
-- Keep all calculation functionality available when a diagram cannot render.
+- Use theme-aware contrast without relying on colour alone.
+- Keep diagrams secondary to the numerical answer and working.
+- Ensure calculation functionality remains available if a diagram cannot render.
 
-Also verify that the worksheet is usable in light and dark themes and does not create excessive vertical congestion on mobile.
+#### 3.3 Presentation and regression
 
-### F6 — Provenance, validation status and warnings
+- Verify light and dark themes.
+- Avoid excessive vertical congestion on mobile.
+- Check keyboard access, screen-reader labels and reduced-motion preferences where relevant.
+- Preserve saved calculation inputs, restore behaviour and offline operation.
+- Do not introduce mandatory network requests or external image dependencies.
 
-Introduce clear user-facing status only where supported by evidence.
+#### PR 3 acceptance gate
 
-Suggested distinctions:
+- Worksheets display the actual solver's formulas and intermediate values.
+- Diagrams are original, accurate, accessible and local.
+- No unlicensed external images or network-loaded visual assets are introduced.
+- Mobile, theme, persistence and offline checks pass.
+- Tests and production build pass on the latest PR head.
 
-- **Verified:** covered by independent reference cases within documented tolerances.
-- **Approximate:** uses an approximation or data with known limitations.
-- **Ambiguous:** multiple valid mathematical solutions remain.
-- **Unsupported:** required inputs, data or method assumptions are not satisfied.
+## 4. Shared technical contracts
 
-Warnings should explain the cause and what the user should check. Examples include:
-
-- Historical star coordinates lack epoch or proper-motion metadata.
-- Observation is near the zenith and azimuth is unstable.
-- Low altitude makes refraction/horizon conditions important.
-- More than one longitude solution is possible.
-- A required atmospheric or almanac input is missing.
-- The observation is outside a validated date or model range.
-
-Do not label a calculation operationally safe or universally accurate based on a small test suite.
-
-### F7 — Full regression, mobile and offline verification
-
-Run and record:
-
-- Full unit and integration tests.
-- Independent reference fixtures.
-- TypeScript checks.
-- Production build.
-- Forward/reverse round-trip tests.
-- US/UK convention tests.
-- Saved calculation, restore and persistence tests.
-- Offline and constrained-network tests.
-- Android and iOS browser checks where available.
-- Mobile layout and accessibility checks.
-- Light and dark theme checks.
-- Existing calculator regression checks.
-
-Test the PR's latest commit, not an earlier commit. Report any unavailable physical-device checks honestly.
-
-**Deliverables**
-
-- Final test report.
-- Updated validation guide.
-- Known limitations and unresolved findings list.
-- PR verification checklist.
-
-## 5. Shared technical contracts
-
-Reuse the existing calculation contracts and avoid introducing duplicate domain models.
-
-Maintain these conventions unless the current code and verified method require a documented exception:
+Confirm these conventions against the existing contracts and applicable methods before changing code. Preserve them unless a verified method-specific requirement justifies a documented exception.
 
 - Angular inputs and outputs: decimal degrees.
 - Altitude corrections and intercept: arcminutes.
@@ -321,81 +296,42 @@ Maintain these conventions unless the current code and verified method require a
 
 Use signed numeric values internally; hemisphere and direction labels belong in presentation. Preserve source/provenance metadata for manually supplied, computed and reference values.
 
-## 6. Suggested code and documentation areas
+Compass-error conventions must be stated explicitly in the relevant domain contract and tests. Do not infer sign conventions from labels alone.
 
-Final paths must be confirmed during F0. Expected areas include:
+## 5. Scope safeguards
 
-- `src/utils/sightCalculations/` — calculation logic, shared types and warnings.
-- Existing astronomy utilities and star catalogue — only if the audit identifies a verified issue.
-- Existing sight-calculation components — worksheet and explanation presentation.
-- `tests/` — independent references, boundaries, round trips and UI regressions.
-- `docs/sight-calculation/` — baseline, references, validation guide, worked examples and known limitations.
-
-Keep changes surgical. Avoid unrelated refactors and broad formatting churn.
-
-## 7. Single-PR delivery strategy
-
-All phases F0–F7 are delivered in **one branch and one PR**.
-
-Suggested branch:
-
-`feat/sight-calculation-accuracy-and-clarity`
-
-Suggested PR title:
-
-`Improve sight calculation accuracy, verification and explanations`
-
-Implementation sequence:
-
-1. Complete F0 and record the actual baseline.
-2. Add F1 independent fixtures before changing calculation logic.
-3. Implement F2/F3 fixes only when supported by failing references.
-4. Implement F4/F5 using the verified calculation outputs.
-5. Add F6 warnings and provenance.
-6. Complete F7 regression and platform verification.
-7. Update this plan with completed items, commit references, test evidence and any deferred findings.
-
-Keep commits logically grouped by phase, but do not split the work into separate PRs. If a discovered defect cannot be safely resolved within the agreed scope, document it as a blocker or defer it explicitly rather than making an unverified change.
-
-## 8. Acceptance criteria
-
-The PR is ready to merge only when:
-
-- [ ] The baseline is recorded against the actual starting `main` commit.
-- [ ] Each supported method has a documented validation status.
-- [ ] Independent reference cases and justified tolerances are committed.
-- [ ] Every formula correction has a regression test.
-- [ ] No known critical mathematical discrepancy remains unresolved.
-- [ ] Coordinate epoch, time and provenance limitations are handled honestly.
-- [ ] Ambiguous and unstable results are clearly identified.
-- [ ] Worksheets show formulas, substituted values, units and signs.
-- [ ] Displayed working uses the actual solver's intermediate values.
-- [ ] Diagrams are accurate, responsive and accessible.
-- [ ] Existing saved data and restore behaviour remain compatible.
-- [ ] Offline functionality remains intact.
-- [ ] TypeScript, tests and production build pass on the latest PR head.
-- [ ] Mobile and theme regressions are checked.
-- [ ] Documentation describes actual implemented behaviour, not planned behaviour.
-- [ ] No unrelated changes or unlicensed reference data are included.
-
-## 9. Safety and scope safeguards
-
-- Preserve existing calculation behaviour unless a defect is demonstrated.
-- Do not silently change sign conventions, units or rounding.
-- Do not claim universal or operational accuracy from limited fixtures.
-- Do not expose copyrighted textbook material in public fixtures.
-- Do not add network dependencies to core calculations.
+- Preserve the existing astronomy engine unless independent evidence proves it cannot meet the required accuracy.
+- Do not treat a fixed 2026 star catalogue as date-independent.
+- Do not issue broad warnings as a substitute for calculating date-appropriate stellar positions when the necessary data is available.
+- Do not silently invent catalogue epochs or proper-motion values.
+- Do not use the current application output as its own independent expected value.
+- Do not silently change sign conventions, units, correction order or rounding.
+- Do not commit copyrighted textbook tables, copied diagrams or identifying source-derived text without permission.
+- Use only public-domain, openly licensed or independently generated fixtures in the public repository.
+- Do not add mandatory network services or calculation dependencies.
 - Do not change saved-data schemas unless unavoidable and migration-safe.
-- Do not merge the PR until the acceptance criteria and required checks are satisfied.
+- Do not include unrelated redesign, SEO, branding or other calculator work.
+- Do not merge a PR until its own acceptance criteria and required checks pass.
 
-## 10. Final report required
+## 6. Final reporting requirements
 
-At completion, report:
+For each implementation PR, report:
 
-- PR URL and final head commit.
-- Files and calculation methods changed.
-- Confirmed defects fixed and supporting reference cases.
-- Test commands/workflows and results.
-- Mobile, offline and persistence verification results.
-- Known limitations and anything requiring user/device action.
+- PR URL, branch and final head commit.
+- Exact files and calculation methods changed.
+- Each defect fixed or verification area covered.
+- Before/after values for corrected cases.
+- Independent reference provenance and tolerances.
+- Regression tests added, including confirmation that each known-defect test failed before its fix.
+- Test commands/workflows and results on the latest PR head.
+- Mobile, offline, theme and persistence checks where in scope.
+- Known limitations, inconclusive references and anything requiring user/device action.
 - Explicit confirmation that no unrelated work was included.
+
+## 7. Current status and next action
+
+This document is a plan only. It does not claim that any calculation defect has been fixed or independently re-verified.
+
+PR #121 is the planning PR. Update this document there. Do not begin implementation from the old single-PR F0–F7 sequence.
+
+After this revised plan is reviewed, start with **PR 1 only**. Reproduce each known defect and capture failing tests before applying the corresponding fix. Do not start PR 2 or PR 3 until the preceding PR has passed its acceptance gate and merged.
