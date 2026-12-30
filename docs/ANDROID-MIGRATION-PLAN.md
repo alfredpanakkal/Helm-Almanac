@@ -311,10 +311,10 @@ This estimate excludes Play Store review time, account setup, and any unexpected
 
 ## Phase 5 completion evidence
 
-- Capacitor core, CLI and Android platform are pinned to 9.2.1. Android uses Node 24, JDK 21, Gradle 9.8.2, AGP 9.4.1, min SDK 26, and stable compile/target SDK 36.
-- AndroidX Core is pinned to 1.17.0 because Core 1.19.1 requires compile SDK 37, which is not available in the runner's stable SDK repository. The API 36-compatible pin is deliberate; no validation was weakened.
+- Capacitor core, CLI and Android platform are pinned to 9.2.1. Android uses Node 24, JDK 21, Gradle 9.8.2, AGP 9.4.1 and min SDK 26. Capacitor 9's Android template requires compile/target SDK 37; the Android 17 SDK is currently preview and is installed from SDK Manager channel 3 for CI. This is build compatibility evidence, not a claim that Android 17 is stable.
+- AndroidX Core is aligned to 1.19.1, matching the Capacitor 9 Android template. The former 1.17.0/API 36 workaround did not resolve the full transitive graph: the Geolocation plugin's `iongeolocation-android:4.1.2` and Compose dependencies also require API 37.
 - The native shell uses the local Vite dist bundle; no production website URL or remote server.url is configured.
-- bun.lock and Capacitor-generated Gradle integration files are committed. Clean-checkout CI uses bun install --frozen-lockfile.
+- `bun.lock` was regenerated with Bun 1.4.4 to include all five Capacitor plugins (`app`, `filesystem`, `geolocation`, `share`, `splash-screen`) and committed. Clean-checkout CI and Cloudflare Workers Builds can continue using frozen-lockfile installs.
 - Exact-head CI run #971 passed 609 unit tests, TypeScript, production build, 41 Playwright tests, Lighthouse assertions and Android debug APK compilation.
 - The APK uses the repository-owned transparent Helm monogram PNG. No external icon/image licence dependency was introduced.
 - Provisional application ID: com.helmology.almanac; owner confirmation is required before public release.
