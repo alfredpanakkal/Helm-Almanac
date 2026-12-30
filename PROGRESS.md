@@ -46,7 +46,7 @@ Constraints preserved:
 | 2 — Platform services and data compatibility | Done | Typed platform ports, browser adapter and backup/storage compatibility tests. |
 | 3 — Mobile web and accessibility | Done | Responsive, theme, accessibility and browser regression checks passed. |
 | 4 — Offline and lifecycle reliability | Partial | Browser/offline CI passed 41/41; packaged local assets are verified. Runtime Android offline relaunch and lifecycle checks remain for emulator/device verification. |
-| 5 — Capacitor and Android project | Done | Clean frozen-lock install, local bundle verifier and Android API 36 debug APK passed in exact-head CI #971. |
+| 5 — Capacitor and Android project | Done | Bun lockfile regenerated; Android API 37 preview SDK debug APK passed in Bootstrap #12. Latest CI #981 passed tests, type-check, build and Playwright 41/41; Lighthouse was cancelled by a subsequent branch update and needs a fresh run. |
 | 6 — Native Android integration | Not started | App lifecycle/back, geolocation, backup export/share, splash and SystemBars adapter remain. |
 | 7 — Device verification | Not started | Emulator and physical-device evidence remain. |
 | 8 — Release engineering | Not started | Signed release AAB, signing configuration and release verification remain; no signing credentials are available here. |
@@ -56,20 +56,22 @@ Constraints preserved:
 ### Implementation
 
 - Capacitor core, CLI and Android platform: 9.2.1.
-- Android toolchain: Node 24, JDK 21, Gradle 9.8.2, Android Gradle Plugin 9.4.1, min SDK 26, compile/target SDK 36.
-- AndroidX Core pinned to 1.17.0. Core 1.19.1 requires compile SDK 37, which was unavailable in the runner's stable SDK repository. API 36 is the deliberate stable target; no checks were weakened.
+- Android toolchain: Node 24, JDK 21, Gradle 9.8.2, Android Gradle Plugin 9.4.1, min SDK 26, compile/target SDK 37 (Android 17 preview SDK installed from SDK Manager channel 3, as required by Capacitor 9).
+- AndroidX Core aligned to 1.19.1, matching the Capacitor 9 Android template. The earlier 1.17.0 pin was insufficient because the Geolocation plugin's `iongeolocation-android:4.1.2` and Compose transitive dependencies also require API 37.
 - Provisional application ID: com.helmology.almanac. Owner confirmation is required before public release.
 - The native shell loads the local Vite dist bundle; no remote server.url is configured.
 - Android OS auto-backup is disabled. Existing user-controlled backup/import remains the backup path.
 - Launcher and splash use the repository-owned public/branding/monogram-white.png. The oversized SVG VectorDrawable was removed after AAPT2 warned that its path string was too large; the final build has no such warning.
-- bun.lock and Capacitor-generated Gradle integration files are committed.
+- `bun.lock` was regenerated with Bun 1.4.4 and now includes all five Capacitor plugins. Capacitor-generated Gradle integration files are committed.
+- Android Bootstrap run #12 passed SDK setup, lockfile generation, Capacitor sync and `:app:assembleDebug`; artifact ID `18249446569` contains the 15.3 MB unsigned debug APK (1-day retention).
 - Temporary Android bootstrap workflow was removed after lock generation and native sync files were committed.
 - No signing key or release credential is committed. No production deploy or hosting setting was changed.
 
 ### Verification
 
-- Exact-head PR CI run #971: 52743192306.
-- verify job: 609/609 unit tests; TypeScript passed; production/SEO build passed; Playwright 41/41 passed; Lighthouse assertions passed; reports uploaded.
+- Historical exact-head PR CI run #971: 52743192306 passed 609 tests, TypeScript, production build, Playwright 41/41 and Lighthouse.
+- Latest code CI #981 on commit `c8714d1`: frozen-lock install, 622 unit tests, TypeScript, production build and Playwright 41/41 passed. Lighthouse was cancelled when the temporary bootstrap workflow was removed; a fresh latest-head CI run is required.
+- Cloudflare preview build succeeded for lockfile-synced commit `2fface4` and follow-up commit `c8714d1`; production was not deployed.
 - Android debug build job: frozen-lock dependency install, local Vite build, cap sync android, local-bundle verification and Gradle :app:assembleDebug all passed.
 - Android artifact: helm-almanac-android-debug, artifact ID 18236679146, 4,725,478 bytes, 7-day retention. This is an unsigned debug APK, not a release build.
 - Vercel preview was Ready. Mobile-mode page load succeeded; desktop interactive checks opened My Helm and Compass Error. Mobile interactive verification was not completed.
@@ -79,8 +81,8 @@ Constraints preserved:
 
 1. The first Android bootstrap attempt failed because android-actions/setup-android@v3 tried to install the retired SDK package tools. Replaced it with the runner's preinstalled sdkmanager.
 2. The licence-acceptance pipeline failed under pipefail when yes received the expected SIGPIPE. Disabled pipefail only around that pipeline.
-3. Android API 37 was unavailable in the stable SDK repository. Selected stable API 36.
-4. AndroidX Core 1.19.1 required API 37. Pinned Core 1.17.0, compatible with API 36.
+3. Capacitor 9's dependency graph requires Android API 37. Android 17 is currently preview, so CI installs its SDK from SDK Manager channel 3. This is not a stable public-release validation.
+4. Aligned AndroidX Core to 1.19.1, matching the Capacitor 9 Android template; kept the full AndroidX and Geolocation dependency graph on API 37.
 5. AAPT2 warned about the oversized SVG VectorDrawable path. Replaced it with the existing project-owned 512×512 transparent monogram PNG. Final CI build contains no string-too-large warning.
 
 ## Phase 6 — next execution
