@@ -48,7 +48,7 @@ Constraints preserved:
 | 4 — Offline and lifecycle reliability | Partial | Browser/offline CI passed 41/41; packaged local assets are verified. Runtime Android offline relaunch and lifecycle checks remain for emulator/device verification. |
 | 5 — Capacitor and Android project | Done | Bun frozen-lock install and API 37 preview SDK debug build pass. Latest exact-head CI #983 and Cloudflare preview build pass. |
 | 6 — Native Android integration | Done | Native geolocation, backup export/share, app lifecycle/back, splash and SystemBars adapters implemented; automated adapter tests pass. Emulator/physical-device verification remains in Phase 7. |
-| 7 — Device verification | Not started | Emulator and physical-device evidence remain. |
+| 7 — Device verification | In progress | Replaced the incorrect placeholder instrumentation test with package-ID and packaged-WebView smoke tests; added an API 36 emulator CI step. Emulator result and physical-device evidence are still pending. |
 | 8 — Release engineering | Not started | Signed release AAB, signing configuration and release verification remain; no signing credentials are available here. |
 
 ## Phase 5 — Capacitor and Android project (complete)
@@ -106,3 +106,11 @@ Phase 4's remaining Android offline relaunch check is deferred until the emulato
 ### Phase 6 completion
 - Native implementation and adapter tests are now present on the PR head. The earlier test-first checkpoint is superseded.
 - Phase 6 is complete at the code and automated-test level. Phase 7 device verification remains mandatory.
+
+
+## Phase 7 — emulator smoke-test preparation
+
+- Corrected the generated Android instrumentation test's placeholder package assertion to `com.helmology.almanac`.
+- Added a launch smoke test that starts `MainActivity`, locates the Capacitor WebView and waits for the packaged React root to mount.
+- Added an API 36 Google APIs x86_64 emulator job to run `connectedDebugAndroidTest` after the API 37 compile/debug build.
+- The emulator job has not yet been verified. Physical-device checks remain required and must not be inferred from the APK build.
