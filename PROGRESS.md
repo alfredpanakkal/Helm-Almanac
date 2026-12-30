@@ -46,8 +46,8 @@ Constraints preserved:
 | 2 — Platform services and data compatibility | Done | Typed platform ports, browser adapter and backup/storage compatibility tests. |
 | 3 — Mobile web and accessibility | Done | Responsive, theme, accessibility and browser regression checks passed. |
 | 4 — Offline and lifecycle reliability | Partial | Browser/offline CI passed 41/41; packaged local assets are verified. Runtime Android offline relaunch and lifecycle checks remain for emulator/device verification. |
-| 5 — Capacitor and Android project | Done | Bun lockfile regenerated; Android API 37 preview SDK debug APK passed in Bootstrap #12. Latest CI #981 passed tests, type-check, build and Playwright 41/41; Lighthouse was cancelled by a subsequent branch update and needs a fresh run. |
-| 6 — Native Android integration | Not started | App lifecycle/back, geolocation, backup export/share, splash and SystemBars adapter remain. |
+| 5 — Capacitor and Android project | Done | Bun frozen-lock install and API 37 preview SDK debug build pass. Latest exact-head CI #983 and Cloudflare preview build pass. |
+| 6 — Native Android integration | Done | Native geolocation, backup export/share, app lifecycle/back, splash and SystemBars adapters implemented; automated adapter tests pass. Emulator/physical-device verification remains in Phase 7. |
 | 7 — Device verification | Not started | Emulator and physical-device evidence remain. |
 | 8 — Release engineering | Not started | Signed release AAB, signing configuration and release verification remain; no signing credentials are available here. |
 
@@ -70,7 +70,7 @@ Constraints preserved:
 ### Verification
 
 - Historical exact-head PR CI run #971: 52743192306 passed 609 tests, TypeScript, production build, Playwright 41/41 and Lighthouse.
-- Latest code CI #981 on commit `c8714d1`: frozen-lock install, 622 unit tests, TypeScript, production build and Playwright 41/41 passed. Lighthouse was cancelled when the temporary bootstrap workflow was removed; a fresh latest-head CI run is required.
+- Latest exact-head CI #983 on commit `c9be052adf60b6c01390b63a79486afdb45d91d7`: frozen-lock install, 622 unit tests, TypeScript, production build, Playwright 41/41 and Lighthouse all passed. Android debug build and Cloudflare preview checks also passed.
 - Cloudflare preview build succeeded for lockfile-synced commit `2fface4` and follow-up commit `c8714d1`; production was not deployed.
 - Android debug build job: frozen-lock dependency install, local Vite build, cap sync android, local-bundle verification and Gradle :app:assembleDebug all passed.
 - Android artifact: helm-almanac-android-debug, artifact ID 18236679146, 4,725,478 bytes, 7-day retention. This is an unsigned debug APK, not a release build.
@@ -85,25 +85,14 @@ Constraints preserved:
 4. Aligned AndroidX Core to 1.19.1, matching the Capacitor 9 Android template; kept the full AndroidX and Geolocation dependency graph on API 37.
 5. AAPT2 warned about the oversized SVG VectorDrawable path. Replaced it with the existing project-owned 512×512 transparent monogram PNG. Final CI build contains no string-too-large warning.
 
-## Phase 6 — next execution
+## Phase 6 — native integration (complete)
 
-Follow docs/ANDROID-MIGRATION-PLAN.md. Implement the native adapter with failing tests first.
-
-Verified Capacitor 9 plugin versions for the planned native work:
-- @capacitor/app 9.0.3
-- @capacitor/filesystem 9.0.0
-- @capacitor/share 9.0.3
-- @capacitor/geolocation 9.0.1
-- @capacitor/splash-screen 9.0.3
-- Use SystemBars from @capacitor/core 9.2.1; do not add the legacy separate @capacitor/status-bar package.
-
-Planned adapter behaviour:
-- Register native services only on a Capacitor native platform; keep browser services as the default.
-- Use just-in-time foreground location permission and handle approximate/denied permission without blocking other features.
-- Keep the existing HTML file input for backup import (Android WebView opens the native chooser); use Filesystem cache writes and Share for export.
-- Handle app resume and Android back: close an open dialog or blur an active form control first; navigate back when WebView history exists; exit only at the root.
-- Hide the native splash after the React app mounts; use SystemBars to reflect the current light/dark theme.
-- Do not add background location, keyboard or network plugins unless tests prove they are required.
+- Implemented the Capacitor adapter in `src/platform/capacitor.ts` and plugin bindings in `src/platform/native.ts`; native registration remains isolated behind the platform check in `src/main.tsx`.
+- Foreground geolocation permission is requested just in time; approximate permission is accepted and denial falls back to manual coordinates.
+- Backup import keeps the existing file input and shared validation/restore flow. Android export writes the unchanged serialized backup to cache and opens the native share sheet.
+- Native share, SystemBars theme mapping, splash dismissal, app-state events and Android Back priority are wired to the shared platform ports.
+- `tests/capacitor-platform.test.ts` covers permissions, backup export/share, lifecycle cleanup, SystemBars, splash and Back behaviour.
+- Exact-head CI #983 passed 622 unit tests, TypeScript, production build, Playwright 41/41, Lighthouse and Android debug build; Cloudflare preview passed.
 
 Phase 4's remaining Android offline relaunch check is deferred until the emulator/device verification phase. Do not claim it passed until tested.
 
@@ -114,6 +103,6 @@ Phase 4's remaining Android offline relaunch check is deferred until the emulato
 - Release signing and Play Store publishing require owner-provided credentials/approval. No release signing or publishing will be attempted without them.
 
 
-### Phase 6 — native adapter test-first checkpoint
-- Added the native adapter contract tests before implementation. They specify foreground/approximate location permission handling, backup cache export and native sharing, back-button/minimize behavior, app-state listener cleanup, SystemBars theme mapping and splash dismissal.
-- This is the intentional red-test checkpoint: the adapter module does not exist yet, so the CI unit-test import is expected to fail until the next implementation commit. No production code has been changed in this checkpoint.
+### Phase 6 completion
+- Native implementation and adapter tests are now present on the PR head. The earlier test-first checkpoint is superseded.
+- Phase 6 is complete at the code and automated-test level. Phase 7 device verification remains mandatory.
