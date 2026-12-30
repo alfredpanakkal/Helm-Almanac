@@ -902,3 +902,8 @@ No plan implementation task remains in the sole repository plan. The remaining w
 - Android Bootstrap run #1 failed before dependency installation or project build. The `android-actions/setup-android@v3` action attempted to install the retired SDK package `tools`, which the current SDK repository no longer provides (exit code 1).
 - The failure is in runner setup, not the application or Gradle project. No unit tests, web build, Android sync or APK build ran in this attempt.
 - Corrective action: remove that action and use the Android SDK already preinstalled on GitHub's `ubuntu-24.04` runner; locate `sdkmanager`, accept licences and install API 37/build-tools 37.0.0 directly. The workflow remains read-only and uses no secrets.
+
+### Phase 5 bootstrap attempt 2
+- The Android SDK setup action was removed, but the replacement licence-acceptance pipeline failed: the runner uses `set -o pipefail`, and `yes` receives SIGPIPE after `sdkmanager --licenses` has accepted the available licences and closes stdin. The shell treated that expected broken pipe as a failure; SDK package installation and Android compilation did not run.
+- The same commit's Cloudflare Workers build also failed at `bun install --frozen-lockfile`, exactly because `package.json` now includes Capacitor packages while `bun.lock` is intentionally awaiting regeneration. Cloudflare logs confirm the lock mismatch; no Worker deployment was created.
+- Corrective action: disable `pipefail` only around the licence-acceptance pipeline, restore it immediately afterward, and upgrade the Android workflow actions to their Node 24-compatible v5 releases. Keep the frozen lockfile check in the final CI unchanged.
