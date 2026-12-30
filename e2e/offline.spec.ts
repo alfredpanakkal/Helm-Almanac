@@ -129,6 +129,12 @@ test('My Helm saves a deviation card and Compass Error uses it as the reference'
   ].join('\n'));
   await page.getByRole('button', { name: 'Save card' }).click();
 
+  // Compass is a lazy workspace. Load it once while online so this test checks
+  // offline use of an already-cached feature, rather than an uncached first visit.
+  await openNavigationTool(page, 'Compass Error');
+  await expect(page.getByRole('heading', { name: 'Quick Compass Error' })).toBeVisible();
+  await openMyHelm(page);
+
   // A force-close/relaunch must not lose local user data. Re-open the saved
   // card from the cached app shell while the browser context is offline.
   await context.setOffline(true);
