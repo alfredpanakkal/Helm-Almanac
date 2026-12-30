@@ -28,7 +28,12 @@
     "lucide-react": "^0.546.0",
     "motion": "^12.23.24",
     "react": "^19.0.1",
-    "react-dom": "^19.0.1"
+    "react-dom": "^19.0.1",
+    "@capacitor/app": "9.0.3",
+    "@capacitor/filesystem": "9.0.0",
+    "@capacitor/geolocation": "9.0.1",
+    "@capacitor/share": "9.0.3",
+    "@capacitor/splash-screen": "9.0.3"
   },
   "devDependencies": {
     "@capacitor/cli": "9.2.1",

@@ -1,5 +1,6 @@
-import { afterEach, describe, it } from 'node:test';
+import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { handleNativeBack } from '../src/platform/backButton';
 import {
   createCapacitorPlatformServices,
   type CapacitorPlatformDependencies,
@@ -226,5 +227,46 @@ describe('Capacitor native platform services', () => {
 
     assert.deepEqual(activeStates, [true, false]);
     assert.deepEqual(state.removed, ['appStateChange']);
+  });
+});
+
+
+describe('Android back-button priority', () => {
+  it('blurs an active form control before closing a dialog or navigating', () => {
+    const calls: string[] = [];
+    const handled = handleNativeBack(true, {
+      dialogOpen: true, activeElementTag: 'INPUT',
+      closeDialog: () => calls.push('close'), blurActiveElement: () => calls.push('blur'), goBack: () => calls.push('back'),
+    });
+    assert.equal(handled, true);
+    assert.deepEqual(calls, ['blur']);
+  });
+
+  it('closes a dialog before navigating WebView history', () => {
+    const calls: string[] = [];
+    const handled = handleNativeBack(true, {
+      dialogOpen: true, activeElementTag: 'BUTTON',
+      closeDialog: () => calls.push('close'), blurActiveElement: () => calls.push('blur'), goBack: () => calls.push('back'),
+    });
+    assert.equal(handled, true);
+    assert.deepEqual(calls, ['close']);
+  });
+
+  it('uses WebView history when no dialog or form control is active', () => {
+    const calls: string[] = [];
+    const handled = handleNativeBack(true, {
+      dialogOpen: false, activeElementTag: 'DIV',
+      closeDialog: () => calls.push('close'), blurActiveElement: () => calls.push('blur'), goBack: () => calls.push('back'),
+    });
+    assert.equal(handled, true);
+    assert.deepEqual(calls, ['back']);
+  });
+
+  it('leaves root-level Back unhandled so the native adapter minimizes the app', () => {
+    const handled = handleNativeBack(false, {
+      dialogOpen: false, activeElementTag: 'DIV',
+      closeDialog() {}, blurActiveElement() {}, goBack() {},
+    });
+    assert.equal(handled, false);
   });
 });

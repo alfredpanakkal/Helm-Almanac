@@ -1,32 +1,21 @@
 import { getDeviceTimeAndOffset } from '../utils/deviceTime';
 import type {
-  AppLifecyclePort,
-  BackupFilePort,
-  DeviceTimePort,
-  GeolocationPort,
-  PlatformServices,
-  SharePort,
-  StoragePort,
+  AppLifecyclePort, BackupFilePort, DeviceTimePort, GeolocationPort,
+  PlatformServices, SharePort, SplashScreenPort, StoragePort, SystemBarsPort,
 } from './types';
 
 const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
-
 function getBrowserStorage(): StoragePort {
   const storage = globalThis.localStorage;
   if (!storage) throw new Error('Local storage is unavailable on this device.');
   return storage;
 }
-
 const storage: StoragePort = {
   getItem: key => getBrowserStorage().getItem(key),
   setItem: (key, value) => getBrowserStorage().setItem(key, value),
   removeItem: key => getBrowserStorage().removeItem(key),
 };
-
-const deviceTime: DeviceTimePort = {
-  getDeviceTimeAndOffset,
-};
-
+const deviceTime: DeviceTimePort = { getDeviceTimeAndOffset };
 const geolocation: GeolocationPort = {
   getCurrentPosition(options = {}) {
     return new Promise((resolve, reject) => {
@@ -35,27 +24,19 @@ const geolocation: GeolocationPort = {
         reject(new Error('Geolocation is not supported by this browser.'));
         return;
       }
-
       api.getCurrentPosition(
-        position => resolve({
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-        }),
+        position => resolve({ latitude: position.coords.latitude, longitude: position.coords.longitude }),
         () => reject(new Error('GPS location is unavailable or permission was denied. Enter coordinates manually.')),
         options,
       );
     });
   },
 };
-
 const backupFiles: BackupFilePort = {
   async readBackupFile(file) {
-    if (file.size > MAX_BACKUP_BYTES) {
-      throw new Error('Backup files must be 5 MB or smaller.');
-    }
+    if (file.size > MAX_BACKUP_BYTES) throw new Error('Backup files must be 5 MB or smaller.');
     return file.text();
   },
-
   async exportBackup(fileName, serialized) {
     const blob = new Blob([serialized], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -71,29 +52,22 @@ const backupFiles: BackupFilePort = {
     }
   },
 };
-
 const share: SharePort = {
   async share(payload) {
-    if (typeof navigator.share !== 'function') {
-      throw new Error('Sharing is not supported by this browser.');
-    }
+    if (typeof navigator.share !== 'function') throw new Error('Sharing is not supported by this browser.');
     await navigator.share(payload);
   },
 };
-
 const lifecycle: AppLifecyclePort = {
-  async onBackButton() {
-    // Browser navigation already owns the Back action.
-    return () => {};
-  },
-
+  async onBackButton() { return () => {}; },
   onAppStateChange(handler) {
     const update = () => handler(document.visibilityState === 'visible');
     document.addEventListener('visibilitychange', update);
     return () => document.removeEventListener('visibilitychange', update);
   },
 };
-
+const systemBars: SystemBarsPort = { async setStyle() {} };
+const splashScreen: SplashScreenPort = { async hide() {} };
 export function createWebPlatformServices(): PlatformServices {
-  return { storage, deviceTime, geolocation, backupFiles, share, lifecycle };
+  return { storage, deviceTime, geolocation, backupFiles, share, lifecycle, systemBars, splashScreen };
 }

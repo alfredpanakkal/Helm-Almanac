@@ -5,8 +5,15 @@ const config: CapacitorConfig = {
   appName: 'Helm Almanac',
   webDir: 'dist',
   plugins: {
+    App: { disableBackButtonHandler: true },
+    SplashScreen: {
+      launchAutoHide: false,
+      backgroundColor: '#0E1210',
+      showSpinner: false,
+    },
     SystemBars: {
       insetsHandling: 'native',
+      style: 'LIGHT',
     },
   },
 };
