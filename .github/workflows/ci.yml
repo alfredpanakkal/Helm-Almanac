@@ -120,7 +120,15 @@ jobs:
           set +o pipefail
           yes | "$SDKMANAGER" --licenses >/dev/null
           set -o pipefail
-          "$SDKMANAGER" --install --channel=3 "platforms;android-37" "build-tools;37.0.0"
+          AVAILABLE_PACKAGES="$("$SDKMANAGER" --list --channel=3)"
+          printf '%s\n' "$AVAILABLE_PACKAGES" | grep -E 'platforms;android-37' || true
+          PLATFORM_PACKAGE="$(printf '%s\n' "$AVAILABLE_PACKAGES" | awk -F'|' '$1 ~ /platforms;android-37/ { gsub(/^[[:space:]]+|[[:space:]]+$/, "", $1); print $1 }' | sort -V | tail -n 1)"
+          if [ -z "$PLATFORM_PACKAGE" ]; then
+            echo "Android API 37 preview package not found in SDK Manager channel 3."
+            exit 1
+          fi
+          echo "Installing $PLATFORM_PACKAGE"
+          "$SDKMANAGER" --install --channel=3 "$PLATFORM_PACKAGE"
       - name: Install project dependencies
         run: bun install --frozen-lockfile
       - name: Build local web bundle and Android debug APK
